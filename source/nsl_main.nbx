@@ -203,7 +203,7 @@ funcao comando_emit_ir(
         exibir_linha("NSL: falha ao serializar Style-IR.");
         retornar 1;
     };
-    exibir_linha(serializado.text);
+    exibir(serializado.text);
     retornar 0;
 };
 
@@ -277,7 +277,7 @@ funcao comando_emit_ir_v2(
         para (diagnostico_serializacao em serializado.diagnostics): { exibir_linha(diagnostico_serializacao); };
         retornar 1;
     };
-    exibir_linha(serializado.text);
+    exibir(serializado.text);
     retornar 0;
 };
 
