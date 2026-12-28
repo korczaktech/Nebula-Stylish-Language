@@ -416,6 +416,13 @@ funcao principal() -> i32: {
         verificar(nao sem_gradiente_posicao_ruim.valido, "Semântica rejeita posição de parada acima de 100%");
     }; senao: { verificar(falso, "Parser aceita sintaxe de posição de gradiente inválida"); };
 
+    var fonte_gradiente_ordem_ruim: texto = "nsl visual(gradiente-ordem): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\\"#FFFFFF\\", 80%), parada(\\"#000000\\", 20%)]); }; };";
+    var parse_gradiente_ordem_ruim: ParseResult = parser_analisar(fonte_gradiente_ordem_ruim, "<gradient-order-invalid>");
+    se (parse_gradiente_ordem_ruim.valido): {
+        var sem_gradiente_ordem_ruim: SemanticResult = semantic_analyze(parse_gradiente_ordem_ruim.programa, "<gradient-order-invalid>");
+        verificar(nao sem_gradiente_ordem_ruim.valido, "Semântica rejeita posições de gradiente fora de ordem");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de posições de gradiente inválidas"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
