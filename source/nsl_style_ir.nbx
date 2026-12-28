@@ -257,7 +257,7 @@ publico funcao nsl_style_ir_validar(documento: StyleIRDocument) -> StyleIRBuildR
     retornar StyleIRBuildResult(ok = valido, document = resultado, diagnostics = diagnosticos);
 };
 
-publico publico funcao nsl_style_ir_numero_para_texto(valor: u64) -> texto: {
+publico funcao nsl_style_ir_numero_para_texto(valor: u64) -> texto: {
     se (valor < 10): {
         combinar valor: {
             caso 0: { retornar "0"; };
