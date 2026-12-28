@@ -57,4 +57,4 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 - [Catálogo de propriedades](docs/PROPRIEDADES-FASE-1.md)
 - [Roadmap NSL](docs/ROADMAP.md)
 
-A Fase 3 adiciona Style-IR v1, exportação pela CLI, atualização de estados/viewport/animações em runtime e consumo da Style-IR pelo layout e rasterizador CPU da NML. Os backends Taffy, HarfBuzz, Skia e GPU ainda não estão ligados como dependências nativas; ver a arquitetura da Fase 3.
+A Fase 3 adiciona Style-IR v1, doze tabelas especializadas tipadas (`source/nsl_style_ir_tables.nbx`), builder integrado, exportação pela CLI, atualização de estados/viewport/animações em runtime e consumo da Style-IR pelo layout e rasterizador CPU da NML. Os backends Taffy, HarfBuzz, Skia e GPU ainda não estão ligados como dependências nativas; ver a arquitetura da Fase 3.
