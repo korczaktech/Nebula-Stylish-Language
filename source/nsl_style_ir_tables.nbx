@@ -1,7 +1,6 @@
 importar nsl_ast(NodeKind);
 importar nsl_ast(Node);
 importar nsl_ast(StyleProgram);
-importar nsl_ast(StyleProgram);
 importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRBuildResult);
