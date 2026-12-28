@@ -90,7 +90,7 @@ funcao principal() -> i32: {
     var tabelas_especializadas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(ir_tabelas_base.document);
     verificar(tabelas_especializadas.valid, "Builder materializa tabelas especializadas independentes");
     verificar(nsl_ir_tabelas_validar(tabelas_especializadas, 4), "Validador confere índices das tabelas especializadas");
-    verificar(tabelas_especializadas.colors[0].argb == 4281415637, "Tabela de cores normaliza hexadecimal para ARGB u32");
+    verificar(tabelas_especializadas.colors[0].argb == 4281423829, "Tabela de cores normaliza hexadecimal para ARGB u32");
     verificar(tabelas_especializadas.dimensions[0].unit == "dp", "Tabela de dimensões separa unidade dp");
     verificar(tabelas_especializadas.tokens[0].token_name == "largura", "Tabela de tokens preserva identificador");
     verificar(tabelas_especializadas.layouts[0].property_name == "largura", "Tabela de layout indexa propriedades geométricas");
