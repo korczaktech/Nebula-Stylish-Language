@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 [[ "$(uname -s)" == "Linux" ]] || fail "esta versão do instalador suporta Linux. Outros sistemas ainda não possuem adaptador nativo validado."
 case "$(uname -m)" in
-  x86_64|amd64|aarch64|arm64) ;;
+  x86_64|amd64) ;;
   *) fail "arquitetura não suportada: $(uname -m)" ;;
 esac
 command -v git >/dev/null 2>&1 || fail "Git é obrigatório. Instale Git e execute novamente."
