@@ -148,6 +148,16 @@ funcao numero_inteiro_0_255(valor: Value) -> booleano: {
     se (tamanho == 0 ou tamanho > 3): { retornar falso; };
     retornar numero_prefixo_inteiro(valor.conteudo) <= 255;
 };
+funcao numero_inteiro_nao_negativo(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
+    var total: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    se (total == 0 ou total > 9): { retornar falso; };
+    var numero: u64 = numero_prefixo_inteiro(valor.conteudo);
+    retornar numero >= 0;
+};
+funcao dimensao_deve_ser_nao_negativa(nome: texto) -> booleano: {
+    retornar nome == "largura" ou nome == "altura" ou nome == "largura_minima" ou nome == "largura_maxima" ou nome == "altura_minima" ou nome == "altura_maxima" ou nome == "preenchimento" ou nome == "espacamento" ou nome == "raio" ou nome == "borda_largura" ou nome == "espessura_borda" ou nome == "sombra_desfoque" ou nome == "sombra_expansao" ou nome == "tamanho_fonte" ou nome == "largura_minima_tela" ou nome == "largura_maxima_tela" ou nome == "altura_minima_tela" ou nome == "altura_maxima_tela";
+};
 funcao quadro_percentual_valido(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "%"): { retornar falso; };
     se (comeca_com(valor.conteudo, "-") ou contem_texto(valor.conteudo, ".")): { retornar falso; };
@@ -257,14 +267,13 @@ funcao quadro_propriedades_animaveis(no: Node) -> booleano: {
 funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
     se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
     se ((nome == "colunas" ou nome == "linhas") e nao grid_tracks_validas(valor)): { retornar falso; };
-    se (nome == "repeticoes" e nao numero_inteiro_0_255(valor)): { retornar falso; };
-    se (nome == "linhas_maximas" e (nao numero_inteiro_0_255(valor) ou valor.conteudo == "0")): { retornar falso; };
+    se (nome == "repeticoes" e nao numero_inteiro_nao_negativo(valor)): { retornar falso; };
+    se (nome == "linhas_maximas" e (nao numero_inteiro_nao_negativo(valor) ou valor.conteudo == "0")): { retornar falso; };
     se (nome == "propriedades" e nao lista_propriedades_animaveis(valor)): { retornar falso; };
     se (nome == "duracao" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") ou numero_prefixo_inteiro(valor.conteudo) == 0)): { retornar falso; };
     se (nome == "atraso" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
-    se (nome == "opacidade" e valor.tipo == ValueKind.Numero): {
-        retornar valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0" ou valor.conteudo == "0.1" ou valor.conteudo == "0.2" ou valor.conteudo == "0.3" ou valor.conteudo == "0.4" ou valor.conteudo == "0.5" ou valor.conteudo == "0.6" ou valor.conteudo == "0.7" ou valor.conteudo == "0.8" ou valor.conteudo == "0.9";
-    };
+    se (nome == "opacidade" e valor.tipo == ValueKind.Numero): { retornar cor_alpha_valida(valor); };
+    se (tipo == PropertyType.Dimensao e valor.tipo == ValueKind.Numero e dimensao_deve_ser_nao_negativa(nome) e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         se (nome == "rotacao"): { retornar unidade == "" ou unidade == "deg"; };
