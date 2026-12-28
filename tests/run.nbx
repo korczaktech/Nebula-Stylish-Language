@@ -233,6 +233,13 @@ funcao principal() -> i32: {
         verificar(sem_recursos.valido, "Semântica valida estados, animações, transições e adaptações");
     };
 
+    var fonte_gradiente_ruim: texto = "nsl visual(gradiente-invalido): { estilo(fundo): { fundo_gradiente: linear(cores: [\"#3157D5\"]); }; };";
+    var parse_gradiente_ruim: ParseResult = parser_analisar(fonte_gradiente_ruim, "<invalid-gradient>");
+    se (parse_gradiente_ruim.valido): {
+        var sem_gradiente_ruim: SemanticResult = semantic_analyze(parse_gradiente_ruim.programa, "<invalid-gradient>");
+        verificar(nao sem_gradiente_ruim.valido, "Semântica rejeita gradiente sem direção e sem múltiplas cores");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de gradiente"); };
+
     var fonte_ciclo_estilos: texto = "nsl visual(ciclo-estilo): { estilo(a): { herda: @estilo.b; }; estilo(b): { herda: @estilo.a; }; };";
     var parse_ciclo_estilos: ParseResult = parser_analisar(fonte_ciclo_estilos, "<style-cycle>");
     se (parse_ciclo_estilos.valido): {
