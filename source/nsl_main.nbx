@@ -301,12 +301,14 @@ funcao comando_export_css(caminho: texto) -> i32: {
     retornar 0;
 };
 funcao texto_ajuda() -> texto: {
-    retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl emit-ir-v2 <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl inspect-ir <arquivo.nslir>\n  nsl debug-ir <arquivo.nslir>\n  nsl export-css <arquivo.nslir>\n  nsl help";
+    retornar "Nebula Stylish Language v1.0.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl emit-ir-v2 <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl inspect-ir <arquivo.nslir>\n  nsl debug-ir <arquivo.nslir>\n  nsl export-css <arquivo.nslir>\n  nsl help";
 };
 funcao executar() -> i32: {
     var args: lista_texto = obter_argumentos_cli();
     se (contar_textos(args) == 0): { exibir_linha(texto_ajuda()); retornar 0; };
     combinar args[0]: {
+        caso "version": { exibir_linha("NSL 1.0.0"); retornar 0; };
+        caso "--version": { exibir_linha("NSL 1.0.0"); retornar 0; };
         caso "help": { exibir_linha(texto_ajuda()); retornar 0; };
         caso "--help": { exibir_linha(texto_ajuda()); retornar 0; };
         caso "-h": { exibir_linha(texto_ajuda()); retornar 0; };
