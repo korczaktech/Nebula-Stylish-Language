@@ -229,7 +229,10 @@ funcao cor_gradiente_stop_valida(valor: Value) -> booleano: {
     se (valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
     se (valor.tipo == ValueKind.Chamada e (valor.conteudo == "rgb" ou valor.conteudo == "rgba")): { retornar cor_rgb_valida(valor); };
     se (valor.tipo == ValueKind.Chamada e valor.conteudo == "parada" e contar_valores_gradiente(valor.itens) == 2): {
-        se (nao cor_gradiente_stop_valida(valor.itens[0])): { retornar falso; };
+        var cor_parada: Value = valor.itens[0];
+        se (cor_parada.tipo == ValueKind.Texto): { se (nao cor_hex_valida(cor_parada.conteudo)): { retornar falso; }; };
+        se (cor_parada.tipo == ValueKind.Chamada): { se (nao cor_rgb_valida(cor_parada)): { retornar falso; }; };
+        se (cor_parada.tipo != ValueKind.Texto e cor_parada.tipo != ValueKind.Chamada): { retornar falso; };
         var posicao: Value = valor.itens[1];
         se (posicao.tipo != ValueKind.Numero ou sufixo_numero(posicao.conteudo) != "%" ou comeca_com(posicao.conteudo, "-") ou contem_texto(posicao.conteudo, ".")): { retornar falso; };
         retornar numero_prefixo_inteiro(posicao.conteudo) <= 100;
