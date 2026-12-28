@@ -153,6 +153,47 @@ funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
     retornar verdadeiro;
 };
 
+funcao nsl_ir_magnitude_decimal(valor: texto) -> d64: {
+    var caracteres_magnitude: lista_car = caracteres_texto(valor);
+    var tamanho_magnitude: u64 = tamanho_lista_car(caracteres_magnitude);
+    var indice_magnitude: u64 = 0;
+    var resultado_magnitude: d64 = 0.0;
+    var fator_decimal: d64 = 0.1;
+    var parte_decimal: booleano = falso;
+    var negativo_magnitude: booleano = falso;
+    var encontrou_digito: booleano = falso;
+    enquanto (indice_magnitude < tamanho_magnitude): {
+        var atual: texto = car_para_texto(caracteres_magnitude[indice_magnitude]);
+        se (atual == "-" e indice_magnitude == 0): {
+            negativo_magnitude = verdadeiro;
+        }; senao: {
+            se (atual == "." e nao parte_decimal): {
+                parte_decimal = verdadeiro;
+            }; senao: {
+                var digito: u32 = nsl_ir_hex_nibble(atual);
+                se (digito > 9): { retornar 0.0; };
+                encontrou_digito = verdadeiro;
+                se (parte_decimal): {
+                    resultado_magnitude = resultado_magnitude + digito * fator_decimal;
+                    fator_decimal = fator_decimal * 0.1;
+                }; senao: {
+                    resultado_magnitude = resultado_magnitude * 10.0 + digito;
+                };
+            };
+        };
+        indice_magnitude = indice_magnitude + 1;
+    };
+    se (nao encontrou_digito): { retornar 0.0; };
+    se (negativo_magnitude): { retornar -resultado_magnitude; };
+    retornar resultado_magnitude;
+};
+
+funcao nsl_ir_tabelas_token_count(tabelas: StyleIRSpecializedTables) -> u64: {
+    var total_tokens: u64 = 0;
+    para (token_existente em tabelas.tokens): { total_tokens = total_tokens + 1; };
+    retornar total_tokens;
+};
+
 funcao nsl_ir_unidade(valor: texto) -> texto: {
     se (nsl_ir_texto_termina(valor, "dp")): { retornar "dp"; };
     se (nsl_ir_texto_termina(valor, "%")): { retornar "%"; };
@@ -440,12 +481,15 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
             se (unidade != ""): {
                 tabelas.dimensions = tabelas.dimensions + [StyleIRDimensionEntry(
                     node_id = no.id, property_index = indice_global,
-                    magnitude_text = substituir_texto(propriedade.value, unidade, ""), unit = unidade
+                    magnitude_text = substituir_texto(propriedade.value, unidade, ""),
+                    magnitude = nsl_ir_magnitude_decimal(substituir_texto(propriedade.value, unidade, "")),
+                    unit = unidade
                 )];
             };
             se (nsl_ir_contem(propriedade.origin, "token")): {
                 tabelas.tokens = tabelas.tokens + [StyleIRTokenEntry(
                     node_id = no.id, property_index = indice_global,
+                    token_id = nsl_ir_tabelas_token_count(tabelas),
                     token_name = propriedade.name, value = propriedade.value
                 )];
             };
@@ -890,6 +934,7 @@ funcao nsl_ir_ast_processar_no(
             se (token_ast.tipo == NodeKind.Propriedade): {
             atualizado.tokens = atualizado.tokens + [StyleIRTokenEntry(
                 node_id = 0, property_index = 0,
+                token_id = nsl_ir_tabelas_token_count(atualizado),
                 token_name = grupo + "." + token_ast.nome,
                 value = token_ast.valor.conteudo
             )];
