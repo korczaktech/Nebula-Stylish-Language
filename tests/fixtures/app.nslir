@@ -1,5 +1,5 @@
 NSL-STYLE-IR|1|1|3
 N|1|42|cartao|-|0|3
 P|1|fundo|texto|#3157D5|3|cartao|3
-P|1|preenchimento|lista|[numero%3A12dp%2Cnumero%3A24dp]|3|cartao|5
+P|1|preenchimento|lista|[numero:12dp,numero:24dp]|3|cartao|5
 P|1|raio|numero|12dp|3|cartao|6
