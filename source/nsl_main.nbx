@@ -319,8 +319,14 @@ funcao executar() -> i32: {
         caso "inspect-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], falso); };
         caso "debug-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], verdadeiro); };
         caso "export-css": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_export_css(args[1]); };
+        caso "emit-ir-v2": {
+            se (contar_textos(args) != 11): { exibir_linha(texto_ajuda()); retornar 2; };
+            retornar comando_emit_ir_v2(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10]);
+        };
         caso "emit-ir": {
+            se (contar_textos(args) != 11): { exibir_linha(texto_ajuda()); retornar 2; };
             retornar comando_emit_ir(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10]);
+        };
         padrao: { exibir_linha("Comando desconhecido: " + args[0] + "\n\n" + texto_ajuda()); retornar 2; };
     };
 };
