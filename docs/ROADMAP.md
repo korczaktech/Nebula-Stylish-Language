@@ -61,10 +61,26 @@ Critério: NSL descreve e resolve sistemas visuais completos sem depender de bac
 
 ## Fase 4 — Consolidação e maturidade (25%)
 
-- [ ] Compilação incremental, cache e invalidação seletiva
-- [ ] Otimização de memória, layout e tipografia
-- [ ] Gerenciamento de recursos gráficos
-- [ ] Acessibilidade e preferências do ambiente
-- [ ] Compatibilidade multiplataforma e ZenithOS
-- [ ] Exportação CSS opcional, inspetores e depuração
-- [ ] Testes de estresse/regressão, documentação e estabilização 1.0
+- [x] Compilação incremental da Style-IR por fingerprint exato de fonte e dependências
+- [x] Cache de resultados compilados com métricas de hits, misses e evictions
+- [x] Invalidação seletiva e transitiva de módulos dependentes
+- [x] Otimização de memória com orçamento configurável e política LRU
+- [x] Cache de layout separado por árvore e constraints
+- [x] Cache tipográfico separado por fonte e fingerprint do texto
+- [x] Gerenciamento do ciclo de vida e orçamento estimado de recursos gráficos
+- [x] Verificador de contraste WCAG com luminância sRGB
+- [x] Política de alto contraste (7:1 texto normal, 4.5:1 texto grande)
+- [x] Escalonamento tipográfico configurável (0.5× a 3×)
+- [x] Preferência de movimento reduzido aplicada às timelines
+- [x] Seleção de backend por capacidades, com fallback GPU/CPU
+- [x] Integração com framebuffer ZenithOS por `graphics_info` e `graphics_present`
+- [x] Exportação CSS opcional e explícita, sem dependência no núcleo
+- [x] Inspetor textual da Style-IR
+- [x] Trace de depuração com origem e prioridade das propriedades
+- [x] Testes automatizados do verificador de acessibilidade e preferências
+- [x] Testes de estresse e regressão para cache, invalidação, recursos e CSS
+- [x] Documentação definitiva de arquitetura, contrato, limites e execução
+- [x] Estabilização da versão 1.0.0, com `VERSION`, changelog e CLI `--version`
+
+**Estado de implementação: 20 de 20 entregas (100%).** A suíte de Fase 4 verifica cache incremental, invalidação, gestão de recursos, acessibilidade, seleção de backend, contrato de framebuffer, exportação CSS e ferramentas de inspeção. O CI valida as fontes e executa as suítes de Fases 1 a 4, a integração NML e os motores nativos. A apresentação física em ZenithOS depende de boot com framebuffer ativo; o CI Linux valida o contrato sem alegar possuir o dispositivo. O orçamento de cache é estimado em caracteres e o custo de recursos é informado pelo host, não representa medição exata do heap.
+
