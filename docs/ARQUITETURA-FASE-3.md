@@ -20,7 +20,7 @@ O contrato v1 usa registros textuais versionados. Campos com separadores, percen
 
 ## Contrato com NML
 
-O documento `docs/CONTRATO-NSL-NML.md` define o formato compartilhado. O adaptador `source/nsl_nml_adapter.nbx` normaliza nomes de propriedades para o vocabulário visual consumido pela NML.
+O documento `docs/CONTRATO-NSL-NML.md` define o formato compartilhado. O adaptador `source/nsl_nml_adapter.nbx` normaliza nomes de propriedades para o vocabulário visual consumido pela NML. A CLI oferece `nsl emit-ir` para compilar um elemento, resolver seu estilo e exportar o documento serializado para stdout.
 
 Na NML, `nml_external_style_desserializar` lê a Style-IR v1 e valida cabeçalho, registros, referências e contagens. `nml_layout_calcular_ir_com_estilos` associa cada propriedade ao ID determinístico do elemento NML e aplica o estilo antes do cálculo de layout. O layout resultante segue para o rasterizador já existente.
 
@@ -32,6 +32,7 @@ O módulo `source/nsl_style_runtime.nbx` implementa:
 - recomposição após mudanças de largura, altura, orientação ou densidade;
 - atualização de estados visuais sem alterar a árvore NML;
 - compilação de declarações `animacao` em timelines;
+- criação de transições entre dois documentos Style-IR por comparação de propriedades;
 - avanço temporal com atraso, duração, repetição e direção alternada;
 - interpolação numérica e dimensional;
 - aplicação de frames sobre a Style-IR, mantendo as tabelas contíguas;
@@ -64,7 +65,7 @@ NSL source
 
 - `tests/run-phase3.nbx`: builder, validação, round-trip, adaptador NML, viewport, estados e animações.
 - NML: teste ponta a ponta cria uma Style-IR serializada, associa a cor ao ID do botão, executa layout e confirma que o pixel chega ao rasterizador.
-- CI da NSL valida os módulos de IR/runtime/adaptador e executa as três suítes.
+- CI da NSL valida os módulos de IR/runtime/adaptador, executa as três suítes, gera a Style-IR pela CLI, compara os fixtures dos dois repositórios e executa os testes NML com o documento gerado.
 - CI da NML valida a implementação, gera o executor C11 de testes e executa a suíte de layout/renderização.
 
 ## Limites explícitos
