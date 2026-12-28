@@ -69,9 +69,12 @@ funcao valor_dimensao_valido(valor: Value) -> booleano: {
         retornar valor.conteudo == "automatico" ou valor.conteudo == "minimo" ou valor.conteudo == "maximo" ou valor.conteudo == "preencher";
     };
     se (valor.tipo == ValueKind.Lista): {
-        se (contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
-        para (item em valor.itens): { se (nao valor_dimensao_valido(item)): { retornar falso; }; };
-        retornar verdadeiro;
+        var possui_item: booleano = falso;
+        para (item em valor.itens): {
+            possui_item = verdadeiro;
+            se (nao valor_dimensao_valido(item)): { retornar falso; };
+        };
+        retornar possui_item;
     };
     retornar falso;
 };
@@ -257,7 +260,7 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     se (nome == "repeticoes" e nao numero_inteiro_0_255(valor)): { retornar falso; };
     se (nome == "linhas_maximas" e (nao numero_inteiro_0_255(valor) ou valor.conteudo == "0")): { retornar falso; };
     se (nome == "propriedades" e nao lista_propriedades_animaveis(valor)): { retornar falso; };
-    se (nome == "duracao" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (nome == "duracao" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") ou numero_prefixo_inteiro(valor.conteudo) == 0)): { retornar falso; };
     se (nome == "atraso" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "opacidade" e valor.tipo == ValueKind.Numero): {
         retornar valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0" ou valor.conteudo == "0.1" ou valor.conteudo == "0.2" ou valor.conteudo == "0.3" ou valor.conteudo == "0.4" ou valor.conteudo == "0.5" ou valor.conteudo == "0.6" ou valor.conteudo == "0.7" ou valor.conteudo == "0.8" ou valor.conteudo == "0.9";
