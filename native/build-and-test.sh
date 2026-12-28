@@ -14,12 +14,12 @@ g++ -std=c++20 -O2 \
   $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
-  -o timeout 300s "$ROOT/native/tests/nsl-native-tests"
+  -o "$ROOT/native/tests/nsl-native-tests"
 
 export LD_LIBRARY_PATH="$ROOT/native/taffy/target/release:${LD_LIBRARY_PATH:-}"
 export LIBGL_ALWAYS_SOFTWARE=1
 export EGL_PLATFORM=surfaceless
-"$ROOT/native/tests/nsl-native-tests"
+timeout 300s "$ROOT/native/tests/nsl-native-tests"
 
 g++ -std=c++20 -O2 \
   -I native/include -I /usr/include/skia \
@@ -43,5 +43,5 @@ g++ -std=c++20 -O2 \
   $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread -lm \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
-  -o timeout 300s "$ROOT/native/tests/nsl-native-ffi-tests"
-"$ROOT/native/tests/nsl-native-ffi-tests"
+  -o "$ROOT/native/tests/nsl-native-ffi-tests"
+timeout 300s "$ROOT/native/tests/nsl-native-ffi-tests"
