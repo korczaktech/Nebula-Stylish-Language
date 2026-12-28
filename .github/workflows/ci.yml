@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'
 
 concurrency:
   group: nsl-ci-${{ github.ref }}
@@ -161,4 +163,5 @@ jobs:
           bash tools/build-native-cli.sh
           bash tests/test-native-cli.sh
       - name: Build and test Taffy, HarfBuzz and Skia against generated NSL IR
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: NSL_STYLE_IR_V2_PATH="$RUNNER_TEMP/app.nslir.v2" bash native/build-and-test.sh
