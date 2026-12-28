@@ -109,13 +109,13 @@ publico funcao nsl_ir_tabelas_vazias() -> StyleIRSpecializedTables: {
 
 funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
     var alvo: lista_car = caracteres_texto(texto_alvo);
-    var final: lista_car = caracteres_texto(sufixo);
+    var sufixo_lista: lista_car = caracteres_texto(sufixo);
     var tamanho_alvo: u64 = tamanho_lista_car(alvo);
-    var tamanho_final: u64 = tamanho_lista_car(final);
+    var tamanho_final: u64 = tamanho_lista_car(sufixo_lista);
     se (tamanho_final == 0 ou tamanho_alvo < tamanho_final): { retornar falso; };
     var indice: u64 = 0;
     enquanto (indice < tamanho_final): {
-        se (car_para_texto(alvo[tamanho_alvo - tamanho_final + indice]) != car_para_texto(final[indice])): {
+        se (car_para_texto(alvo[tamanho_alvo - tamanho_final + indice]) != car_para_texto(sufixo_lista[indice])): {
             retornar falso;
         };
         indice = indice + 1;
