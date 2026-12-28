@@ -9,7 +9,7 @@ REPO="$TMP/repo"
 HOME_DIR="$TMP/home"
 BIN="$HOME_DIR/.local/bin"
 mkdir -p "$REPO/source" "$HOME_DIR" "$TMP/mock-bin"
-printf 'publico funcao principal() -> i32: { retornar 0; };\\n' > "$REPO/source/nsl_main.nbx"
+printf 'publico funcao principal() -> i32: { retornar 0; };\n' > "$REPO/source/nsl_main.nbx"
 git -C "$REPO" init -q -b main
 git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' add .
 git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' commit -qm 'fixture'
