@@ -10,6 +10,7 @@ importar nsl_scanner(scanner_tokenizar);
 importar nsl_parser(ParseResult);
 importar nsl_parser(parser_analisar);
 importar nsl_ast(Value);
+importar nsl_ast(StyleProgram);
 importar nsl_ast(ValueKind);
 importar nsl_semantic(SemanticResult);
 importar nsl_semantic(semantic_analyze);
@@ -34,7 +35,7 @@ importar nsl_style_ir(nsl_style_ir_serializar);
 importar nsl_style_ir(nsl_style_ir_numero_texto);
 importar nsl_style_ir_tables(StyleIRCompleteBuildResult);
 importar nsl_style_ir_tables(StyleIRCompleteTextResult);
-importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas);
+importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas_ast);
 importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
 
 funcao token_nome(tipo: TokenKind) -> texto: {
@@ -251,7 +252,13 @@ funcao comando_emit_ir_v2(
         element_id = element_id, tag = tipo_elemento,
         reference = referencia, styles = resolvido
     );
-    var compilado: StyleIRCompleteBuildResult = nsl_style_ir_compilar_com_tabelas([binding]);
+    var programas_ast: lista_StyleProgram = [];
+    para (unidade_ast em projeto.unidades): {
+        programas_ast = programas_ast + [unidade_ast.programa];
+    };
+    var compilado: StyleIRCompleteBuildResult = nsl_style_ir_compilar_com_tabelas_ast(
+        [binding], programas_ast
+    );
     se (nao compilado.ok): {
         exibir_linha("NSL: falha ao construir Style-IR v2.");
         para (diagnostico em compilado.diagnostics): { exibir_linha(diagnostico); };
