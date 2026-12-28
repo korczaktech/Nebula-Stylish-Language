@@ -461,6 +461,9 @@ publico funcao nsl_zenithos_apresentar(
     se (width == 0 ou height == 0 ou stride < width * 4 ou nsl_a11y_lista_contar(info) < 4): {
         retornar NslZenithPresentResult(ok = falso, status = -1, diagnostics = ["NSL-ZEN-001: framebuffer ou metadados do ZenithOS inválidos."]);
     };
+    se (info[0] != width ou info[1] != height ou info[2] != stride ou info[3] != format): {
+        retornar NslZenithPresentResult(ok = falso, status = -3, diagnostics = ["NSL-ZEN-004: dimensões, stride ou formato divergem do DisplayInfo do ZenithOS."]);
+    };
     se (nsl_a11y_lista_contar(pixels) < stride * height): {
         retornar NslZenithPresentResult(ok = falso, status = -2, diagnostics = ["NSL-ZEN-002: buffer de pixels menor que a superfície declarada."]);
     };
