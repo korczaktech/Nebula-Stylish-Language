@@ -71,7 +71,7 @@ jobs:
       - name: Run NSL conformance tests
         shell: bash
         run: |
-          for suite in tests/run.nbx tests/run-phase2.nbx tests/run-phase3.nbx tests/run-phase4.nbx; do
+          for suite in tests/run.nbx tests/run-phase2.nbx tests/run-phase3.nbx tests/run-phase4.nbx tests/run-phase4-stress.nbx; do
             echo "Running $suite"
             set +e
             output="$(nebula run "$suite" 2>&1)"
@@ -86,7 +86,7 @@ jobs:
               echo "$suite reported test failures."
               exit 1
             fi
-            if ! printf '%s\n' "$output" | grep -Eq 'NSL tests: [0-9]+ verificações aprovadas|NSL Phase 4: [0-9]+ verificações aprovadas'; then
+            if ! printf '%s\n' "$output" | grep -Eq 'NSL tests: [0-9]+ verificações aprovadas|NSL Phase 4: [0-9]+ verificações aprovadas|NSL Phase 4 Stress: [0-9]+ verificações aprovadas'; then
               echo "$suite did not produce a test summary."
               exit 1
             fi
