@@ -287,14 +287,14 @@ publico funcao nsl_style_ir_serializar(documento: StyleIRDocument) -> StyleIRTex
     se (nao validacao.ok): {
         retornar StyleIRTextResult(ok = falso, text = "", diagnostics = validacao.diagnostics);
     };
-    var saida: texto = "NSL-STYLE-IR|1|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_nodes(documento.nodes)) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_properties(documento.properties)) + "\n";
+    var texto_serializado: texto = "NSL-STYLE-IR|1|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_nodes(documento.nodes)) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_properties(documento.properties)) + "\n";
     para (no em documento.nodes): {
-        saida = saida + "N|" + nsl_style_ir_numero_para_texto(no.id) + "|" + nsl_style_ir_numero_para_texto(no.element_id) + "|" + nsl_style_ir_escapar(no.tag) + "|" + nsl_style_ir_escapar(no.reference) + "|" + nsl_style_ir_numero_para_texto(no.property_start) + "|" + nsl_style_ir_numero_para_texto(no.property_count) + "\n";
+        texto_serializado = texto_serializado + "N|" + nsl_style_ir_numero_para_texto(no.id) + "|" + nsl_style_ir_numero_para_texto(no.element_id) + "|" + nsl_style_ir_escapar(no.tag) + "|" + nsl_style_ir_escapar(no.reference) + "|" + nsl_style_ir_numero_para_texto(no.property_start) + "|" + nsl_style_ir_numero_para_texto(no.property_count) + "\n";
     };
     para (propriedade em documento.properties): {
-        saida = saida + "P|" + nsl_style_ir_numero_para_texto(propriedade.node_id) + "|" + nsl_style_ir_escapar(propriedade.name) + "|" + nsl_style_ir_escapar(propriedade.value_kind) + "|" + nsl_style_ir_escapar(propriedade.value) + "|" + nsl_style_ir_numero_para_texto(propriedade.priority) + "|" + nsl_style_ir_escapar(propriedade.origin) + "|" + nsl_style_ir_numero_para_texto(propriedade.source_line) + "\n";
+        texto_serializado = texto_serializado + "P|" + nsl_style_ir_numero_para_texto(propriedade.node_id) + "|" + nsl_style_ir_escapar(propriedade.name) + "|" + nsl_style_ir_escapar(propriedade.value_kind) + "|" + nsl_style_ir_escapar(propriedade.value) + "|" + nsl_style_ir_numero_para_texto(propriedade.priority) + "|" + nsl_style_ir_escapar(propriedade.origin) + "|" + nsl_style_ir_numero_para_texto(propriedade.source_line) + "\n";
     };
-    retornar StyleIRTextResult(ok = verdadeiro, text = saida, diagnostics = []);
+    retornar StyleIRTextResult(ok = verdadeiro, text = texto_serializado, diagnostics = []);
 };
 
 funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) -> StyleIRBuildResult: {
