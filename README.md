@@ -41,7 +41,7 @@ nebula run source/nsl_main.nbx check tema.nsl
 nebula run tests/run.nbx
 ```
 
-A suíte inclui análise léxica/sintática, tipagem, propriedades duplicadas/desconhecidas, importação relativa e exportação.
+A suíte inclui análise léxica/sintática, tipagem e contextos, propriedades duplicadas/desconhecidas, aliases do manifesto, múltiplos arquivos visuais, importação/exportação, namespaces, referências ambíguas e ciclos de tokens.
 
 ## Documentação
 
