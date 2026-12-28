@@ -1,0 +1,316 @@
+importar nsl_ast(StyleProgram);
+importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(StyleProperty);
+importar nsl_style_engine(nsl_style_resolver_ambiente_estados);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(StyleIRProperty);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(converter_d64);
+importar runtime_texto(texto_de_d64);
+importar runtime_texto(remover_prefixo);
+
+publico estrutura NslRuntimeElement: {
+    element_id: u64,
+    tag: texto,
+    style_name: texto,
+    reference: texto,
+    states: lista_texto;
+};
+
+publico estrutura NslRuntimeContext: {
+    program: StyleProgram,
+    elements: lista_NslRuntimeElement,
+    width: u64,
+    height: u64,
+    density_milli: u64,
+    orientation: texto,
+    theme: texto,
+    generation: u64,
+    lifecycle: texto;
+};
+
+publico estrutura NslRuntimeCompileResult: {
+    ok: booleano,
+    context: NslRuntimeContext,
+    styles: StyleIRDocument,
+    diagnostics: lista_texto;
+};
+
+publico estrutura NslRuntimeKeyframe: {
+    property: texto,
+    percentage: u64,
+    value_kind: texto,
+    value: texto;
+};
+
+publico estrutura NslRuntimeAnimation: {
+    element_id: u64,
+    duration_ms: u64,
+    delay_ms: u64,
+    repeat_count: u64,
+    elapsed_ms: u64,
+    alternate: booleano,
+    lifecycle: texto,
+    keyframes: lista_NslRuntimeKeyframe;
+};
+
+publico estrutura NslRuntimeAnimatedProperty: {
+    name: texto,
+    value_kind: texto,
+    value: texto;
+};
+
+publico estrutura NslRuntimeAnimationFrame: {
+    ok: booleano,
+    finished: booleano,
+    progress_milli: u64,
+    properties: lista_NslRuntimeAnimatedProperty,
+    diagnostics: lista_texto;
+};
+
+publico estrutura NslRuntimeAnimationResult: {
+    ok: booleano,
+    animation: NslRuntimeAnimation,
+    frame: NslRuntimeAnimationFrame;
+};
+
+funcao nsl_runtime_contar_elementos(valores: lista_NslRuntimeElement) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_runtime_contar_keyframes(valores: lista_NslRuntimeKeyframe) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_runtime_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
+    retornar falso;
+};
+
+publico funcao nsl_runtime_compilar(contexto: NslRuntimeContext) -> NslRuntimeCompileResult: {
+    se (contexto.lifecycle != "active" ou contexto.theme == "" ou contexto.density_milli == 0): {
+        retornar NslRuntimeCompileResult(ok = falso, context = contexto, styles = StyleIRDocument(version = 1, nodes = [], properties = [], valid = falso, diagnostics = []), diagnostics = ["NSL-RT-001: contexto visual inválido ou encerrado."]);
+    };
+    var bindings: lista_StyleIRBinding = [];
+    para (elemento em contexto.elements): {
+        se (elemento.element_id == 0 ou elemento.tag == ""): {
+            retornar NslRuntimeCompileResult(ok = falso, context = contexto, styles = StyleIRDocument(version = 1, nodes = [], properties = [], valid = falso, diagnostics = []), diagnostics = ["NSL-RT-002: elemento visual sem identidade ou tipo."]);
+        };
+        var estilo: StyleSet = nsl_style_resolver_ambiente_estados(
+            contexto.program, elemento.style_name, elemento.tag, elemento.reference,
+            contexto.width, contexto.height, contexto.orientation,
+            contexto.density_milli, elemento.states, contexto.theme
+        );
+        bindings = bindings + [StyleIRBinding(
+            element_id = elemento.element_id, tag = elemento.tag,
+            reference = elemento.reference, styles = estilo
+        )];
+    };
+    var compilado: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
+    se (nao compilado.ok): {
+        retornar NslRuntimeCompileResult(ok = falso, context = contexto, styles = compilado.document, diagnostics = ["NSL-RT-003: falha ao compilar estilos do runtime."]);
+    };
+    retornar NslRuntimeCompileResult(ok = verdadeiro, context = contexto, styles = compilado.document, diagnostics = []);
+};
+
+publico funcao nsl_runtime_viewport_atualizar(
+    contexto: NslRuntimeContext,
+    largura: u64,
+    altura: u64,
+    densidade_milli: u64,
+    orientacao: texto
+) -> NslRuntimeCompileResult: {
+    se (largura == 0 ou altura == 0 ou densidade_milli == 0 ou orientacao == ""): {
+        retornar NslRuntimeCompileResult(ok = falso, context = contexto, styles = StyleIRDocument(version = 1, nodes = [], properties = [], valid = falso, diagnostics = []), diagnostics = ["NSL-RT-004: métricas de viewport inválidas."]);
+    };
+    var atualizado: NslRuntimeContext = contexto;
+    atualizado.width = largura;
+    atualizado.height = altura;
+    atualizado.density_milli = densidade_milli;
+    atualizado.orientation = orientacao;
+    atualizado.generation = atualizado.generation + 1;
+    retornar nsl_runtime_compilar(atualizado);
+};
+
+publico funcao nsl_runtime_estado_atualizar(
+    contexto: NslRuntimeContext,
+    element_id: u64,
+    estados: lista_texto
+) -> NslRuntimeCompileResult: {
+    var atualizado: NslRuntimeContext = contexto;
+    var encontrado: booleano = falso;
+    var elementos: lista_NslRuntimeElement = [];
+    para (elemento em contexto.elements): {
+        se (elemento.element_id == element_id): {
+            var alterado: NslRuntimeElement = elemento;
+            alterado.states = estados;
+            elementos = elementos + [alterado];
+            encontrado = verdadeiro;
+        }; senao: {
+            elementos = elementos + [elemento];
+        };
+    };
+    se (nao encontrado): {
+        retornar NslRuntimeCompileResult(ok = falso, context = contexto, styles = StyleIRDocument(version = 1, nodes = [], properties = [], valid = falso, diagnostics = []), diagnostics = ["NSL-RT-005: elemento não encontrado ao atualizar estado visual."]);
+    };
+    atualizado.elements = elementos;
+    atualizado.generation = atualizado.generation + 1;
+    retornar nsl_runtime_compilar(atualizado);
+};
+
+funcao nsl_runtime_numero_prefixo(valor: texto) -> texto: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var indice: u64 = 0;
+    var resultado: texto = "";
+    var iniciou: booleano = falso;
+    enquanto (indice < total): {
+        var atual: texto = car_para_texto(caracteres[indice]);
+        se (atual == "0" ou atual == "1" ou atual == "2" ou atual == "3" ou atual == "4" ou atual == "5" ou atual == "6" ou atual == "7" ou atual == "8" ou atual == "9" ou atual == "." ou (atual == "-" e nao iniciou)): {
+            resultado = resultado + atual;
+            iniciou = verdadeiro;
+        }; senao: {
+            retornar resultado;
+        };
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
+funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: u64) -> texto: {
+    var numero_inicio: texto = nsl_runtime_numero_prefixo(inicio);
+    var numero_fim: texto = nsl_runtime_numero_prefixo(fim);
+    se (numero_inicio == "" ou numero_fim == ""): {
+        se (progresso_milli >= 1000): { retornar fim; };
+        retornar inicio;
+    };
+    var decimal_inicio = converter_d64(numero_inicio);
+    var decimal_fim = converter_d64(numero_fim);
+    se (nao decimal_inicio.ok ou nao decimal_fim.ok ou nao decimal_inicio.finito ou nao decimal_fim.finito): {
+        se (progresso_milli >= 1000): { retornar fim; };
+        retornar inicio;
+    };
+    var fracao: d64 = progresso_milli as d64 / 1000.0;
+    var valor_interpolado: d64 = decimal_inicio.valor + (decimal_fim.valor - decimal_inicio.valor) * fracao;
+    var unidade: texto = remover_prefixo(inicio, numero_inicio);
+    se (unidade != remover_prefixo(fim, numero_fim)): {
+        se (progresso_milli >= 1000): { retornar fim; };
+        retornar inicio;
+    };
+    retornar texto_de_d64(valor_interpolado) + unidade;
+};
+
+publico funcao nsl_runtime_animacao_validar(animacao: NslRuntimeAnimation) -> booleano: {
+    se (animacao.element_id == 0 ou animacao.duration_ms == 0 ou nsl_runtime_contar_keyframes(animacao.keyframes) < 2): {
+        retornar falso;
+    };
+    var propriedades: lista_texto = [];
+    para (quadro em animacao.keyframes): {
+        se (quadro.property == "" ou quadro.percentage > 100 ou quadro.value_kind == ""): { retornar falso; };
+        se (nao nsl_runtime_contem(propriedades, quadro.property)): {
+            propriedades = propriedades + [quadro.property];
+        };
+    };
+    para (nome in propriedades): {
+        var percentual_anterior: u64 = 0;
+        var primeiro: booleano = verdadeiro;
+        var quantidade: u64 = 0;
+        para (quadro in animacao.keyframes): {
+            se (quadro.property == nome): {
+                se (nao primeiro e quadro.percentage <= percentual_anterior): { retornar falso; };
+                percentual_anterior = quadro.percentage;
+                primeiro = falso;
+                quantidade = quantidade + 1;
+            };
+        };
+        se (quantidade < 2): { retornar falso; };
+    };
+    retornar verdadeiro;
+};
+
+publico funcao nsl_runtime_animacao_avancar(
+    animacao: NslRuntimeAnimation,
+    delta_ms: u64
+) -> NslRuntimeAnimationResult: {
+    se (nao nsl_runtime_animacao_validar(animacao) ou animacao.lifecycle == "disposed"): {
+        retornar NslRuntimeAnimationResult(
+            ok = falso, animation = animacao,
+            frame = NslRuntimeAnimationFrame(ok = falso, finished = falso, progress_milli = 0, properties = [], diagnostics = ["NSL-RT-006: animação inválida ou encerrada."])
+        );
+    };
+    var atualizado: NslRuntimeAnimation = animacao;
+    atualizado.elapsed_ms = atualizado.elapsed_ms + delta_ms;
+    var tempo_ativo: u64 = 0;
+    var terminado: booleano = falso;
+    var progresso: u64 = 0;
+    var ciclos: u64 = animacao.repeat_count + 1;
+    var duracao_total: u64 = animacao.duration_ms * ciclos;
+    se (atualizado.elapsed_ms <= animacao.delay_ms): {
+        tempo_ativo = 0;
+    }; senao: {
+        tempo_ativo = atualizado.elapsed_ms - animacao.delay_ms;
+    };
+    se (tempo_ativo >= duracao_total): {
+        terminado = verdadeiro;
+        progresso = 1000;
+        atualizado.lifecycle = "completed";
+        se (animacao.alternate e ciclos % 2 == 0): { progresso = 0; };
+    }; senao: {
+        var ciclo_atual: u64 = tempo_ativo / animacao.duration_ms;
+        var decorrido_ciclo: u64 = tempo_ativo % animacao.duration_ms;
+        progresso = decorrido_ciclo * 1000 / animacao.duration_ms;
+        se (animacao.alternate e ciclo_atual % 2 == 1): { progresso = 1000 - progresso; };
+        atualizado.lifecycle = "running";
+    };
+    var percentual: u64 = progresso * 100 / 1000;
+    var nomes: lista_texto = [];
+    var propriedades: lista_NslRuntimeAnimatedProperty = [];
+    para (quadro_nome em animacao.keyframes): {
+        se (nao nsl_runtime_contem(nomes, quadro_nome.property)): {
+            nomes = nomes + [quadro_nome.property];
+            var anterior: NslRuntimeKeyframe = quadro_nome;
+            var proximo: NslRuntimeKeyframe = quadro_nome;
+            var possui_anterior: booleano = falso;
+            var possui_proximo: booleano = falso;
+            para (candidato in animacao.keyframes): {
+                se (candidato.property == quadro_nome.property): {
+                    se (candidato.percentage <= percentual e (nao possui_anterior ou candidato.percentage >= anterior.percentage)): {
+                        anterior = candidato;
+                        possui_anterior = verdadeiro;
+                    };
+                    se (candidato.percentage >= percentual e (nao possui_proximo ou candidato.percentage <= proximo.percentage)): {
+                        proximo = candidato;
+                        possui_proximo = verdadeiro;
+                    };
+                };
+            };
+            var valor_animado: texto = anterior.value;
+            se (possui_proximo e possui_anterior): {
+                se (proximo.percentage == anterior.percentage): {
+                    valor_animado = anterior.value;
+                }; senao: {
+                    var progresso_segmento: u64 = (percentual - anterior.percentage) * 1000 / (proximo.percentage - anterior.percentage);
+                    valor_animado = nsl_runtime_interpolar_valor(anterior.value, proximo.value, progresso_segmento);
+                };
+            }; senao: {
+                se (possui_proximo): { valor_animado = proximo.value; };
+            };
+            propriedades = propriedades + [NslRuntimeAnimatedProperty(name = quadro_nome.property, value_kind = quadro_nome.value_kind, value = valor_animado)];
+        };
+    };
+    retornar NslRuntimeAnimationResult(
+        ok = verdadeiro, animation = atualizado,
+        frame = NslRuntimeAnimationFrame(ok = verdadeiro, finished = terminado, progress_milli = progresso, properties = propriedades, diagnostics = [])
+    );
+};
