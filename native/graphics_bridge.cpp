@@ -8,13 +8,13 @@
 #include <hb.h>
 #include <hb-ot.h>
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColor.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+#include "core/SkCanvas.h"
+#include "core/SkColor.h"
+#include "core/SkImageInfo.h"
+#include "core/SkPaint.h"
+#include "core/SkSurface.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/SkSurfaceGanesh.h"
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
