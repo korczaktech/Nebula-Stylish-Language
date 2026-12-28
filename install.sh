@@ -19,7 +19,7 @@ curl -fsSL "$BASE/nsl-linux-x86_64" -o "$TMP/nsl" || fail "binário nativo não 
 curl -fsSL "$BASE/SHA256SUMS" -o "$TMP/SHA256SUMS" || fail "checksum da release não encontrado."
 EXPECTED="$(awk '$2 == "nsl-linux-x86_64" { print $1 }' "$TMP/SHA256SUMS")"
 [[ -n "$EXPECTED" ]] || fail "checksum do binário NSL ausente."
-printf '%s  %s\\n' "$EXPECTED" "$TMP/nsl" | sha256sum -c - >/dev/null || fail "checksum do binário NSL inválido."
+printf '%s  %s\n' "$EXPECTED" "$TMP/nsl" | sha256sum -c - >/dev/null || fail "checksum do binário NSL inválido."
 chmod 0755 "$TMP/nsl"
 env -i "$TMP/nsl" --version | grep -Fq "NSL " || fail "o binário baixado não passou no teste de execução isolada."
 SHARE_DIR="${NSL_SHARE_DIR:-$PREFIX/share}"
@@ -54,7 +54,7 @@ case "${1:-}" in
     curl -fsSL "$BASE/SHA256SUMS" -o "$TMP_UPDATE/SHA256SUMS"
     EXPECTED="$(awk '$2 == "nsl-linux-x86_64" { print $1 }' "$TMP_UPDATE/SHA256SUMS")"
     [[ -n "$EXPECTED" ]]
-    printf '%s  %s\\n' "$EXPECTED" "$TMP_UPDATE/nsl" | sha256sum -c - >/dev/null
+    printf '%s  %s\n' "$EXPECTED" "$TMP_UPDATE/nsl" | sha256sum -c - >/dev/null
     chmod 0755 "$TMP_UPDATE/nsl"
     env -i "$TMP_UPDATE/nsl" --version >/dev/null
     install -m 0755 "$TMP_UPDATE/nsl" "$NSL_HOME/nsl.new"
