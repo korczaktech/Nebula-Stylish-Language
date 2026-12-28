@@ -263,27 +263,54 @@ funcao nsl_ir_cor_valida(valor: texto) -> booleano: {
 };
 
 funcao nsl_ir_nome_layout(nome: texto) -> booleano: {
-    retornar (nome == "modo_layout") ou (nome == "direcao") ou
-        (nome == "alinhar_itens") ou (nome == "alinhar_conteudo") ou
-        (nome == "distribuir") ou (nome == "espacamento") ou
-        (nome == "colunas") ou (nome == "linhas") ou (nome == "largura") ou
-        (nome == "altura") ou (nome == "largura_minima") ou (nome == "largura_maxima") ou
-        (nome == "altura_minima") ou (nome == "altura_maxima") ou (nome == "margem") ou
-        (nome == "preenchimento") ou (nome == "posicionamento") ou (nome == "overflow");
-};
-funcao nsl_ir_nome_tipografia(nome: texto) -> booleano: {
-    retornar (nome == "familia_fonte") ou (nome == "tamanho_fonte") ou
-        (nome == "peso_fonte") ou (nome == "altura_linha") ou
-        (nome == "espacamento_letras") ou (nome == "alinhamento_texto") ou
-        (nome == "decoracao_texto") ou (nome == "cor_texto");
-};
-funcao nsl_ir_nome_animacao(nome: texto) -> booleano: {
-    retornar (nome == "duracao") ou (nome == "atraso") ou (nome == "repeticoes") ou
-        (nome == "curva") ou (nome == "direcao") ou (nome == "opacidade") ou
-        (nome == "escala") ou (nome == "rotacao") ou (nome == "deslocamento_x") ou
-        (nome == "deslocamento_y");
-};
-funcao nsl_ir_contem(texto_alvo: texto, trecho: texto) -> booleano: {
+    combinar nome: {
+        caso "modo_layout": { retornar verdadeiro; };
+        caso "direcao": { retornar verdadeiro; };
+        caso "alinhar_itens": { retornar verdadeiro; };
+        caso "alinhar_conteudo": { retornar verdadeiro; };
+        caso "distribuir": { retornar verdadeiro; };
+        caso "espacamento": { retornar verdadeiro; };
+        caso "colunas": { retornar verdadeiro; };
+        caso "linhas": { retornar verdadeiro; };
+        caso "largura": { retornar verdadeiro; };
+        caso "altura": { retornar verdadeiro; };
+        caso "largura_minima": { retornar verdadeiro; };
+        caso "largura_maxima": { retornar verdadeiro; };
+        caso "altura_minima": { retornar verdadeiro; };
+        caso "altura_maxima": { retornar verdadeiro; };
+        caso "margem": { retornar verdadeiro; };
+        caso "preenchimento": { retornar verdadeiro; };
+        caso "posicionamento": { retornar verdadeiro; };
+        caso "overflow": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
+};funcao nsl_ir_nome_tipografia(nome: texto) -> booleano: {
+    combinar nome: {
+        caso "familia_fonte": { retornar verdadeiro; };
+        caso "tamanho_fonte": { retornar verdadeiro; };
+        caso "peso_fonte": { retornar verdadeiro; };
+        caso "altura_linha": { retornar verdadeiro; };
+        caso "espacamento_letras": { retornar verdadeiro; };
+        caso "alinhamento_texto": { retornar verdadeiro; };
+        caso "decoracao_texto": { retornar verdadeiro; };
+        caso "cor_texto": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
+};funcao nsl_ir_nome_animacao(nome: texto) -> booleano: {
+    combinar nome: {
+        caso "duracao": { retornar verdadeiro; };
+        caso "atraso": { retornar verdadeiro; };
+        caso "repeticoes": { retornar verdadeiro; };
+        caso "curva": { retornar verdadeiro; };
+        caso "direcao": { retornar verdadeiro; };
+        caso "opacidade": { retornar verdadeiro; };
+        caso "escala": { retornar verdadeiro; };
+        caso "rotacao": { retornar verdadeiro; };
+        caso "deslocamento_x": { retornar verdadeiro; };
+        caso "deslocamento_y": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
+};funcao nsl_ir_contem(texto_alvo: texto, trecho: texto) -> booleano: {
     retornar texto_alvo != "" e trecho != "" e
         texto_alvo != substituir_texto(texto_alvo, trecho, "");
 };
