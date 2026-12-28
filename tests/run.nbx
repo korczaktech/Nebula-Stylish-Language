@@ -5,6 +5,8 @@ importar nsl_scanner(scanner_tokenizar);
 importar nsl_parser(ParseResult);
 importar nsl_parser(parser_analisar);
 importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_ast(Node);
 importar nsl_semantic(SemanticResult);
 importar nsl_semantic(semantic_analyze);
 importar nsl_module_loader(ModuleProject);
