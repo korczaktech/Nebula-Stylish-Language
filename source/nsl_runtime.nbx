@@ -1,0 +1,112 @@
+importar nsl_module_loader(ModuleProject);
+importar nsl_module_loader(ModuleUnit);
+importar nsl_module_loader(module_project_load);
+importar nsl_semantic(SemanticResult);
+importar nsl_semantic(semantic_analyze);
+importar nsl_diagnostics(Diagnostic);
+importar nsl_diagnostics(diagnostico_formatar);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(nsl_style_resolver_projeto_ambiente);
+importar nsl_style_engine(nsl_tema_existe_projeto);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir_tables(StyleIRCompleteBuildResult);
+importar nsl_style_ir_tables(StyleIRCompleteTextResult);
+importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas_ast);
+importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
+
+publico estrutura NslRuntimeStyleResult: {
+    ok: booleano,
+    text: texto,
+    diagnostics: lista_texto;
+};
+
+funcao nsl_runtime_contar_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_runtime_contar_diagnosticos(valores: lista_Diagnostic) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+publico funcao nsl_runtime_emitir_style_ir_v2(
+    caminho: texto,
+    nome_estilo: texto,
+    element_id: u64,
+    tipo_elemento: texto,
+    referencia: texto,
+    tema: texto,
+    largura: u64,
+    altura: u64,
+    orientacao: texto,
+    densidade: u64,
+    estados: lista_texto
+) -> NslRuntimeStyleResult: {
+    se (caminho == "" ou nome_estilo == "" ou element_id == 0 or tipo_elemento == "" or
+        largura == 0 or altura == 0 or densidade == 0 or orientacao == ""): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, text = "",
+            diagnostics = ["NSL-RT-001: parametros de estilo ou viewport invalidos."]
+        );
+    };
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): {
+        var mensagens: lista_texto = [];
+        para (diagnostico_projeto em projeto.diagnosticos): {
+            mensagens = mensagens + [diagnostico_formatar(diagnostico_projeto)];
+        };
+        retornar NslRuntimeStyleResult(ok = falso, text = "", diagnostics = mensagens);
+    };
+    var erros: lista_Diagnostic = [];
+    para (unidade em projeto.unidades): {
+        var sem: SemanticResult = semantic_analyze(unidade.programa, unidade.caminho);
+        erros = erros + sem.diagnosticos;
+    };
+    se (nsl_runtime_contar_diagnosticos(erros) > 0): {
+        var mensagens_semanticas: lista_texto = [];
+        para (diagnostico_semantico em erros): {
+            mensagens_semanticas = mensagens_semanticas + [diagnostico_formatar(diagnostico_semantico)];
+        };
+        retornar NslRuntimeStyleResult(ok = falso, text = "", diagnostics = mensagens_semanticas);
+    };
+    se (tema != "" e tema != "-" e nao nsl_tema_existe_projeto(projeto, tema)): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, text = "",
+            diagnostics = ["NSL-RT-002: tema nao encontrado: " + tema]
+        );
+    };
+    var tema_ativo: texto = tema;
+    se (tema == "-"): { tema_ativo = ""; };
+    var estilos: StyleSet = nsl_style_resolver_projeto_ambiente(
+        projeto, nome_estilo, tipo_elemento, referencia, largura, altura,
+        orientacao, densidade, estados, tema_ativo
+    );
+    var binding: StyleIRBinding = StyleIRBinding(
+        element_id = element_id, tag = tipo_elemento,
+        reference = referencia, styles = estilos
+    );
+    var programas: lista_StyleProgram = [];
+    para (unidade_ast em projeto.unidades): {
+        programas = programas + [unidade_ast.programa];
+    };
+    var compilado: StyleIRCompleteBuildResult = nsl_style_ir_compilar_com_tabelas_ast(
+        [binding], programas
+    );
+    se (nao compilado.ok): {
+        return NslRuntimeStyleResult(
+            ok = falso, text = "", diagnostics = compilado.diagnostics
+        );
+    };
+    var serializado: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
+        compilado.document, compilado.tables
+    );
+    se (nao serializado.ok): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, text = "", diagnostics = serializado.diagnostics
+        );
+    };
+    retornar NslRuntimeStyleResult(ok = verdadeiro, text = serializado.text, diagnostics = []);
+};
