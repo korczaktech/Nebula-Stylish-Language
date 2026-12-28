@@ -330,6 +330,35 @@ funcao semantic_detectar_ciclos_tokens(itens: lista_Node, arquivo: texto, erros:
     };
     retornar acumulados;
 };
+funcao semantic_estilo_ref_ciclo(referencia: texto, itens: lista_Node, pilha: lista_texto) -> booleano: {
+    se (nsl_lista_contem(pilha, referencia)): { retornar verdadeiro; };
+    var nova_pilha: lista_texto = anexar_t(pilha, [referencia]);
+    para (estilo em itens): {
+        se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) > 0 e referencia == "@estilo." + estilo.argumentos[0].valor.conteudo): {
+            para (p in estilo.filhos): {
+                se (p.tipo == NodeKind.Propriedade e p.nome == "herda" e p.valor.tipo == ValueKind.Referencia): {
+                    se (semantic_estilo_ref_ciclo(p.valor.conteudo, itens, nova_pilha)): { retornar verdadeiro; };
+                };
+            };
+        };
+    };
+    retornar falso;
+};
+funcao semantic_detectar_ciclos_estilos(itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
+    var acumulados: lista_Diagnostic = erros;
+    para (estilo em itens): {
+        se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) > 0): {
+            para (p em estilo.filhos): {
+                se (p.tipo == NodeKind.Propriedade e p.nome == "herda" e p.valor.tipo == ValueKind.Referencia): {
+                    se (semantic_estilo_ref_ciclo(p.valor.conteudo, itens, [])): {
+                        acumulados = anexar_d(acumulados, [diagnostico_erro("NSL-S018", "Herança circular de estilos detectada em '" + estilo.argumentos[0].valor.conteudo + "'.", arquivo, p.intervalo.inicio.linha, p.intervalo.inicio.coluna)]);
+                    };
+                };
+            };
+        };
+    };
+    retornar acumulados;
+};
 publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> SemanticResult: {
     var erros: lista_Diagnostic = [];
     var grafo: ModuleGraph = nsl_modulo_grafo_vazio();
@@ -339,5 +368,6 @@ publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> Seman
     se (programa.nome == ""): { erros = anexar_d(erros, [diagnostico_erro("NSL-S009", "O documento precisa de um identificador.", arquivo, 1, 1)]); };
     erros = verificar_itens(programa.itens, programa.raiz, programa.raiz, programa.itens, arquivo, erros);
     erros = semantic_detectar_ciclos_tokens(programa.itens, arquivo, erros);
+    erros = semantic_detectar_ciclos_estilos(programa.itens, arquivo, erros);
     retornar SemanticResult(valido = semantic_contar_diagnosticos(erros) == 0, diagnosticos = erros, modulos = grafo);
 };
