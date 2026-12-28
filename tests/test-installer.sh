@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TMP="$(mktemp -d)"
@@ -6,13 +6,13 @@ trap 'rm -rf "$TMP"' EXIT
 HOME_DIR="$TMP/home"
 mkdir -p "$HOME_DIR" "$TMP/mock-bin"
 cat > "$TMP/mock-bin/nsl-native" <<'BIN'
-#!/usr/bin/env bash
+#!/bin/bash
 if [[ "${1:-}" == "--version" ]]; then echo "NSL 1.0.0"; exit 0; fi
 echo "NSL native test: ${*:-help}"
 BIN
 chmod 0755 "$TMP/mock-bin/nsl-native"
 cat > "$TMP/mock-bin/curl" <<'CURL'
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 out=""
 while (($#)); do
