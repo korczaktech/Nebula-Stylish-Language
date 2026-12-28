@@ -690,7 +690,7 @@ publico funcao nsl_style_ir_serializar_com_tabelas(
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.tokens): {
-        texto_saida = texto_saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.token_id) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.rules): {
@@ -741,10 +741,10 @@ funcao nsl_ir_linha_tabela_aplicar(linha: texto, tabelas: StyleIRSpecializedTabl
         atualizado.colors = atualizado.colors + [StyleIRColorEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), argb = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)))];
     }; senao: {
         se (tipo == "D" e campos == 5): {
-            atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), magnitude_text = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), unit = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
+            atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), magnitude_text = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), magnitude = nsl_ir_magnitude_decimal(nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3))), unit = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
         }; senao: {
-            se (tipo == "T" e campos == 5): {
-                atualizado.tokens = atualizado.tokens + [StyleIRTokenEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), token_name = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), value = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
+            se (tipo == "T" e campos == 6): {
+                atualizado.tokens = atualizado.tokens + [StyleIRTokenEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), token_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)), token_name = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)), value = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 5)))];
             }; senao: {
                 se (tipo == "R" e campos == 5): {
                     atualizado.rules = atualizado.rules + [StyleIRRuleEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), priority = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)), origin = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
