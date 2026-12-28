@@ -62,6 +62,7 @@ funcao sufixo_numero(valor: texto) -> texto: {
     retornar sufixo;
 };
 funcao valor_dimensao_valido(valor: Value) -> booleano: {
+    se (valor.tipo == ValueKind.Referencia): { retornar verdadeiro; };
     se (valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         retornar unidade == "dp" ou unidade == "%";
@@ -171,6 +172,7 @@ funcao quadro_percentual_valido(valor: Value) -> booleano: {
     retornar numero_prefixo_inteiro(valor.conteudo) <= 100;
 };
 funcao grid_track_valida(valor: Value) -> booleano: {
+    se (valor.tipo == ValueKind.Referencia): { retornar verdadeiro; };
     se (valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         se (unidade != "dp" e unidade != "%" e unidade != "fr"): { retornar falso; };
@@ -286,6 +288,7 @@ funcao propriedade_animavel(nome: texto) -> booleano: {
 funcao transicao_propriedades_validas(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Lista ou contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
     para (item_animado em valor.itens): {
+        se (item_animado.tipo == ValueKind.Referencia): { continuar; };
         se (item_animado.tipo != ValueKind.Texto ou nao propriedade_animavel(item_animado.conteudo)): { retornar falso; };
     };
     retornar verdadeiro;
@@ -298,6 +301,7 @@ funcao quadro_propriedades_animaveis(no: Node) -> booleano: {
 };
 funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
     se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
+    se (valor.tipo == ValueKind.Referencia): { retornar verdadeiro; };
     se ((nome == "colunas" ou nome == "linhas") e nao grid_tracks_validas(valor)): { retornar falso; };
     se (nome == "repeticoes" e nao numero_inteiro_nao_negativo(valor)): { retornar falso; };
     se (nome == "linhas_maximas" e (nao numero_inteiro_nao_negativo(valor) ou valor.conteudo == "0")): { retornar falso; };
