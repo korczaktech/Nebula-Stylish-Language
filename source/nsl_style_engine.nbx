@@ -373,9 +373,9 @@ publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: 
     var faixa_escolhida: texto = "";
     var maior_especificidade: u64 = 0;
     para (adaptacao em programa.itens): {
-        se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[0].valor.conteudo == tipo_elemento e adaptacao.argumentos[1].valor.conteudo == referencia): {
+        se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia): {
             para (faixa em adaptacao.filhos): {
-                se (faixa.tipo == NodeKind.DeclaracaoBloco e faixa.nome == "faixa" e nsl_style_faixa_corresponde(faixa, largura, altura, orientacao, densidade)): {
+                se (faixa.tipo == NodeKind.DeclaracaoBloco e faixa.nome == "faixa" e contar_argumentos_estilo(faixa.argumentos) == 1 e nsl_style_faixa_corresponde(faixa, largura, altura, orientacao, densidade)): {
                     var especificidade: u64 = nsl_style_faixa_especificidade(faixa);
                     se (faixa_escolhida == "" ou especificidade > maior_especificidade): {
                         faixa_escolhida = faixa.argumentos[0].valor.conteudo;
