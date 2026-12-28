@@ -15,6 +15,7 @@ publico estrutura StyleSet: { propriedades: lista_StyleProperty; };
 
 funcao anexar_propriedade(a: lista_StyleProperty, b: lista_StyleProperty) -> lista_StyleProperty: { retornar a + b; };
 funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+funcao contar_argumentos_estilo(valores: lista_Argument) -> u64: { var total: u64 = 0; para (v em valores): { total = total + 1; }; retornar total; };
 funcao propriedade_tem_nome(itens: lista_StyleProperty, nome: texto) -> booleano: {
     para (p em itens): { se (p.nome == nome): { retornar verdadeiro; }; };
     retornar falso;
@@ -60,7 +61,7 @@ publico funcao nsl_style_mesclar(base: StyleSet, camada: StyleSet) -> StyleSet: 
 
 funcao nsl_style_localizar_declaracao(programa: StyleProgram, nome: texto) -> Node: {
     para (n em programa.itens): {
-        se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == "estilo" e n.argumentos[0].valor.conteudo == nome): { retornar n; };
+        se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == "estilo" e contar_argumentos_estilo(n.argumentos) > 0 e n.argumentos[0].valor.conteudo == nome): { retornar n; };
     };
     retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = programa.intervalo), caminho = "", intervalo = programa.intervalo);
 };
@@ -81,7 +82,7 @@ funcao nsl_style_herdar_rec(programa: StyleProgram, nome: texto, pilha: lista_te
         se (filho.tipo == NodeKind.Propriedade e filho.nome == "herda" e filho.valor.tipo == ValueKind.Referencia): {
             var referencia: texto = filho.valor.conteudo;
             para (candidato em programa.itens): {
-                se (candidato.tipo == NodeKind.DeclaracaoBloco e candidato.nome == "estilo" e candidato.argumentos[0].valor.conteudo != ""): {
+                se (candidato.tipo == NodeKind.DeclaracaoBloco e candidato.nome == "estilo" e contar_argumentos_estilo(candidato.argumentos) > 0 e candidato.argumentos[0].valor.conteudo != ""): {
                     se (referencia == "@estilo." + candidato.argumentos[0].valor.conteudo): {
                         resultado = nsl_style_herdar_rec(programa, candidato.argumentos[0].valor.conteudo, nova_pilha, prioridade);
                     };
@@ -101,14 +102,14 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
 publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
     para (bloco em itens): {
-        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens"): {
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens" e contar_argumentos_estilo(bloco.argumentos) > 0): {
             para (grupo em bloco.filhos): {
                 se (grupo.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco.argumentos[0].valor.conteudo + "." + grupo.nome): {
                     retornar nsl_valor_resolver(grupo.valor, itens, profundidade + 1);
                 };
             };
             para (grupo em bloco.filhos): {
-                se (grupo.tipo == NodeKind.DeclaracaoBloco e grupo.nome == "tokens" e grupo.argumentos[0].valor.conteudo == bloco.argumentos[0].valor.conteudo): {
+                se (grupo.tipo == NodeKind.DeclaracaoBloco e grupo.nome == "tokens" e contar_argumentos_estilo(grupo.argumentos) > 0 e grupo.argumentos[0].valor.conteudo == bloco.argumentos[0].valor.conteudo): {
                     para (token em grupo.filhos): {
                         se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + grupo.argumentos[0].valor.conteudo + "." + token.nome): {
                             retornar nsl_valor_resolver(token.valor, itens, profundidade + 1);
