@@ -52,6 +52,7 @@ jobs:
         run: |
           nebula check source/nsl_style_runtime.nbx
           nebula check source/nsl_nml_adapter.nbx
+          nebula check source/nsl_native_engines.nbx
 
       - name: Validate semantic sources
         run: nebula check source/nsl_semantic.nbx
