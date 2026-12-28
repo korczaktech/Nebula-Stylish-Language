@@ -56,6 +56,7 @@ jobs:
       - name: Validate NSL runtime and NML adapter
         run: |
           nebula check source/nsl_style_runtime.nbx
+          nebula check source/nsl_runtime.nbx
           nebula check source/nsl_nml_adapter.nbx
           nebula check source/nsl_native_engines.nbx
 
