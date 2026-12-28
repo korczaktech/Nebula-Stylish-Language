@@ -21,6 +21,13 @@ publico funcao nsl_modulo_registrar(g: ModuleGraph, nome_modulo: texto, nome: te
     se (eh_publico): { vis = ModuleVisibility.Publico; };
     retornar ModuleGraph(simbolos = anexar_simbolo(g.simbolos, [ModuleSymbol(nome_modulo = nome_modulo, nome = nome, caminho = caminho, visibilidade = vis)]), imports = g.imports, exports = g.exports, diagnosticos = g.diagnosticos);
 };
+publico funcao nsl_modulo_exportar(g: ModuleGraph, nome_modulo: texto, recurso: texto, caminho: texto) -> ModuleGraph: {
+    var registrado: ModuleGraph = nsl_modulo_registrar(g, nome_modulo, recurso, caminho, verdadeiro);
+    retornar ModuleGraph(simbolos = registrado.simbolos, imports = registrado.imports, exports = anexar_texto(registrado.exports, [nome_modulo + "." + recurso]), diagnosticos = registrado.diagnosticos);
+};
+publico funcao nsl_modulo_importar_modulo(g: ModuleGraph, origem: texto, destino: texto) -> ModuleGraph: {
+    retornar ModuleGraph(simbolos = g.simbolos, imports = anexar_texto(g.imports, [origem + " -> " + destino]), exports = g.exports, diagnosticos = g.diagnosticos);
+};
 publico funcao nsl_modulo_exportado(g: ModuleGraph, nome_modulo: texto, nome: texto) -> booleano: {
     para (s em g.simbolos): { se (s.nome_modulo == nome_modulo e s.nome == nome e s.visibilidade == ModuleVisibility.Publico): { retornar verdadeiro; }; };
     retornar falso;

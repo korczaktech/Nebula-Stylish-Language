@@ -38,7 +38,7 @@ Os módulos executáveis ficam diretamente em `source/` e usam prefixo `nsl_`. E
 - `nsl_catalog.nbx`: catálogo de declarações e propriedades tipadas.
 - `nsl_semantic.nbx`: contextos, duplicações, assinaturas, tipos e referências.
 - `nsl_diagnostics.nbx`: códigos, severidade e formatação.
-- `nsl_modules.nbx` e `nsl_module_loader.nbx`: símbolos, namespaces, importações, exportações, caminhos relativos, ciclos e limites. O carregador registra o arquivo NML e todos os arquivos visuais declarados pelo manifesto, sem incorporar arquivos não declarados.
+- `nsl_modules.nbx` e `nsl_module_loader.nbx`: símbolos, namespaces, importações, exportações, caminhos relativos, ciclos e limites. O carregador registra o arquivo NML e todos os arquivos visuais declarados pelo manifesto, sem incorporar arquivos não declarados. O `ModuleGraph` mantém símbolos privados/públicos, arestas de importação e referências exportadas; o `ModuleProject` expõe esse grafo junto às listas de arquivos.
 - `nsl_main.nbx`: CLI `tokens`, `parse` e `check`.
 
 ## Style-AST

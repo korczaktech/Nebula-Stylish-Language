@@ -15,6 +15,9 @@ importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
 importar nsl_modules(nsl_modulo_grafo_vazio);
+importar nsl_modules(nsl_modulo_registrar);
+importar nsl_modules(nsl_modulo_exportar);
+importar nsl_modules(nsl_modulo_importar_modulo);
 
 publico estrutura ModuleUnit: {
     caminho: texto,
@@ -25,6 +28,7 @@ publico estrutura ModuleProject: {
     valido: booleano,
     entrada: texto,
     raiz: texto,
+    grafo: ModuleGraph,
     unidades: lista_ModuleUnit,
     arquivos_aplicacao: lista_texto,
     arquivos_visuais: lista_texto,
@@ -33,6 +37,7 @@ publico estrutura ModuleProject: {
 global variavel loader_unidades: lista_ModuleUnit = [];
 global variavel loader_em_carga: lista_texto = [];
 global variavel loader_raiz: texto = "";
+global variavel loader_grafo: ModuleGraph = ModuleGraph(simbolos = [], imports = [], exports = [], diagnosticos = []);
 global variavel loader_diagnosticos: lista_Diagnostic = [];
 global variavel loader_arquivos_aplicacao: lista_texto = [];
 global variavel loader_arquivos_visuais: lista_texto = [];
@@ -133,6 +138,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
         loader_remover_em_carga(canonico);
         retornar falso;
     };
+    loader_grafo = nsl_modulo_registrar(loader_grafo, canonico, parse.programa.nome, canonico, falso);
     var exportacoes: lista_texto = [];
     para (n em parse.programa.itens): {
         se (parse.programa.raiz == "programa-base" e n.tipo == NodeKind.DeclaracaoSimples e n.valor.tipo == ValueKind.Texto): {
@@ -146,6 +152,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
                 se (caminho_visual == ""): { loader_remover_em_carga(canonico); retornar falso; };
                 se (nao loader_lista_contem(loader_arquivos_visuais, caminho_visual)): { loader_arquivos_visuais = anexar_texto(loader_arquivos_visuais, [caminho_visual]); };
                 se (nao loader_carregar(caminho_visual, profundidade + 1)): { loader_remover_em_carga(canonico); retornar falso; };
+                loader_grafo = nsl_modulo_importar_modulo(loader_grafo, canonico, caminho_visual);
             };
         };
         se (n.tipo == NodeKind.Importacao): {
@@ -157,6 +164,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
                     loader_remover_em_carga(canonico);
                     retornar falso;
                 };
+                loader_grafo = nsl_modulo_importar_modulo(loader_grafo, canonico, caminho_canonico(candidato));
             }; senao: {
                 loader_adicionar_erro("NSL-M008", "Importações devem usar caminhos relativos ao arquivo atual.", canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
                 loader_remover_em_carga(canonico);
@@ -170,6 +178,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
                 retornar falso;
             };
             exportacoes = anexar_texto(exportacoes, [n.valor.conteudo]);
+            loader_grafo = nsl_modulo_exportar(loader_grafo, canonico, n.valor.conteudo, canonico);
         };
     };
     loader_unidades = anexar_unidade(loader_unidades, [ModuleUnit(caminho = canonico, programa = parse.programa, exportacoes = exportacoes)]);
@@ -186,10 +195,10 @@ publico funcao module_project_load(entrada: texto) -> ModuleProject: {
     loader_raiz = caminho_canonico(diretorio_de(canonico));
     se (canonico == "" ou loader_raiz == ""): {
         loader_adicionar_erro("NSL-M010", "Não foi possível resolver o arquivo de entrada.", entrada, 1, 1);
-        retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", unidades = [], arquivos_aplicacao = [], arquivos_visuais = [], diagnosticos = loader_diagnosticos);
+        retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", grafo = loader_grafo, unidades = [], arquivos_aplicacao = [], arquivos_visuais = [], diagnosticos = loader_diagnosticos);
     };
     var ok: booleano = loader_carregar(canonico, 0);
-    retornar ModuleProject(valido = ok e loader_contar_diagnosticos(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, arquivos_aplicacao = loader_arquivos_aplicacao, arquivos_visuais = loader_arquivos_visuais, diagnosticos = loader_diagnosticos);
+    retornar ModuleProject(valido = ok e loader_contar_diagnosticos(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, grafo = loader_grafo, unidades = loader_unidades, arquivos_aplicacao = loader_arquivos_aplicacao, arquivos_visuais = loader_arquivos_visuais, diagnosticos = loader_diagnosticos);
 };
 publico funcao module_exported_ref_count(referencia: texto) -> u64: {
     var total: u64 = 0;
