@@ -14,6 +14,7 @@ importar nsl_parser(parser_analisar);
 importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
+importar nsl_modules(ModuleSymbol);
 importar nsl_modules(nsl_modulo_grafo_vazio);
 importar nsl_modules(nsl_modulo_registrar);
 importar nsl_modules(nsl_modulo_exportar);
