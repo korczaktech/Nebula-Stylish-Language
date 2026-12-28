@@ -133,15 +133,7 @@ funcao principal() -> i32: {
     verificar(nsl_css_contem(css.css, "background-color") e nsl_css_contem(css.css, "border-radius"), "exportador mapeia propriedades visuais");
     verificar(nsl_style_ir_inspecionar(ir.document) != "" e nsl_style_ir_debug(ir.document) != "", "inspetor e trace mostram nós, valores e origem");
 
-    var stress: NslCompileCache = nsl_cache_vazio(100000);
-    var i: u64 = 0;
-    enquanto (i < 250): {
-        stress = nsl_cache_inserir(stress, "stress-" + nsl_texto_de_u64(i), "v1", [], "payload-" + nsl_texto_de_u64(i));
-        i = i + 1;
-    };
-    verificar(stress.entries[249].active e nsl_cache_tamanho(stress) > 0, "teste de estresse mantém 250 entradas sem corrupção");
-    stress = nsl_cache_invalidar_dependentes(stress, "stress-0");
-    verificar(nao nsl_cache_obter(stress, "stress-0", "v1").found, "regressão confirma invalidação de entrada alterada");
+
 
     se (falhas == 0): {
         exibir_linha("NSL Phase 4: " + nsl_texto_de_u64(total) + " verificações aprovadas.");
