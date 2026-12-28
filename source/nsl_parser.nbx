@@ -127,7 +127,7 @@ funcao parser_parse_item() -> Node: {
     se (t.lexema == "exportar"): {
         parser_indice = parser_indice + 1;
         parser_esperar("(");
-        var ref: Value;
+        var ref: Value = valor_vazio;
         se (parser_atual().tipo == TokenKind.Referencia): {
             ref = parser_parse_value();
         };
