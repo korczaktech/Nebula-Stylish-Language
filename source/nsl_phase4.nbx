@@ -142,12 +142,17 @@ publico funcao nsl_cache_obter(cache: NslCompileCache, key: texto, fingerprint: 
     se (nao encontrado): { atualizado.misses = atualizado.misses + 1; };
     retornar NslCacheLookup(found = encontrado, payload = payload, cache = atualizado);
 };
+funcao nsl_cache_contar_entradas(cache: NslCompileCache) -> u64: {
+    var total: u64 = 0;
+    para (entrada em cache.entries): { total = total + 1; };
+    retornar total;
+};
 publico funcao nsl_cache_invalidar_dependentes(cache: NslCompileCache, changed_key: texto) -> NslCompileCache: {
     var atualizado: NslCompileCache = cache;
     var invalidados: lista_texto = [changed_key];
     var repetiu: booleano = verdadeiro;
     var rodada: u64 = 0;
-    enquanto (repetiu e rodada < 64): {
+    enquanto (repetiu e rodada <= nsl_cache_contar_entradas(atualizado)): {
         repetiu = falso;
         var entradas: lista_NslCacheEntry = [];
         para (entrada em atualizado.entries): {
@@ -435,7 +440,7 @@ publico funcao nsl_acessibilidade_escalar_fonte(value: texto, scale_milli: u64) 
     };
     se (numero == ""): { retornar ""; };
     var parsed: ResultadoDecimal = converter_d64(numero);
-    se (nao parsed.ok ou nao parsed.finito): { retornar ""; };
+    se (nao parsed.ok ou nao parsed.finito ou parsed.valor <= 0.0): { retornar ""; };
     var factor: ResultadoDecimal = converter_d64(nsl_texto_de_u64(scale_milli));
     var scaled: d64 = parsed.valor * (factor.valor / 1000.0);
     var unidade: texto = "";
