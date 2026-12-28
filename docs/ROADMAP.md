@@ -45,10 +45,9 @@ Critério: NSL descreve e resolve sistemas visuais completos sem depender de bac
 - [x] Serialização e desserialização versionadas da Style-IR v2, mantendo leitura do formato v1
 - [x] Contrato de integração Style-IR v2 com NML
 - [x] Associação de propriedades por ID numérico dos elementos NML
-- [x] ABI C/FFI de sistema no Nebula para os motores nativos
-- [x] Integração nativa com Taffy
-- [x] Integração nativa com HarfBuzz
-- [x] Integração nativa com Skia
+- [x] Integração nativa com Taffy pela ABI C/FFI do Nebula
+- [x] Integração nativa com HarfBuzz pela ABI C/FFI do Nebula
+- [x] Integração nativa com Skia pela ABI C/FFI do Nebula
 - [x] Adaptador tipado NSL para os motores nativos
 - [x] Adaptador para o layout e rasterizador CPU nativos da NML
 - [x] Renderização CPU com estilos NSL aplicados
