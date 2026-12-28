@@ -23,10 +23,10 @@ mkdir -p "$BIN_DIR" "$SHARE_DIR"
 install -m 0755 "$TMP/nsl" "$INSTALL_DIR.new"
 rm -rf "$INSTALL_DIR"
 mv "$INSTALL_DIR.new" "$INSTALL_DIR"
-cat > "$BIN_DIR/nsl" <<LAUNCHER
+cat > "$BIN_DIR/nsl" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-NSL_HOME="${NSL_HOME:-$INSTALL_DIR}"
+NSL_HOME="${NSL_HOME:-@INSTALL_DIR@}"
 case "${1:-}" in
   uninstall)
     rm -rf "$NSL_HOME"
@@ -51,6 +51,7 @@ case "${1:-}" in
 esac
 exec "$NSL_HOME/nsl" "$@"
 LAUNCHER
+sed -i "s|@INSTALL_DIR@|$INSTALL_DIR|g" "$BIN_DIR/nsl"
 chmod 0755 "$BIN_DIR/nsl"
 echo "[NSL] compilador nativo instalado em $BIN_DIR/nsl"
 echo "[NSL] não é necessário instalar Nebula para executar a NSL."
