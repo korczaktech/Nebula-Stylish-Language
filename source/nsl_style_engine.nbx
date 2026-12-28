@@ -258,6 +258,7 @@ funcao nsl_style_buscar_filho(itens: lista_Node, nome: texto, identificador: tex
     retornar nsl_style_buscar_bloco(itens, nome, identificador);
 };
 publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
+    var referencia_ativa: texto = nsl_style_referencia_normalizar(referencia);
     var resultado: StyleSet = nsl_style_vazio();
     resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", "ambiente"), "ambiente", nsl_style_prioridade(StylePriority.Ambiente));
     resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", "global"), "global", nsl_style_prioridade(StylePriority.Global));
@@ -268,14 +269,14 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
     };
     var regra_encontrada: Node = nsl_style_buscar_bloco([], "", "");
     para (regra em programa.itens): {
-        se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[1].valor.conteudo == referencia): {
+        se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[1].valor.conteudo == referencia_ativa): {
             regra_encontrada = regra;
-            resultado = nsl_style_mesclar_no(resultado, regra, "referencia:" + referencia, nsl_style_prioridade(StylePriority.ReferenciaDireta));
+            resultado = nsl_style_mesclar_no(resultado, regra, "referencia:" + referencia_ativa, nsl_style_prioridade(StylePriority.ReferenciaDireta));
         };
     };
     se (faixa_ativa != ""): {
         para (adaptacao em programa.itens): {
-            se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia): {
+            se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia_ativa): {
                 var faixa: Node = nsl_style_buscar_filho(adaptacao.filhos, "faixa", faixa_ativa);
                 se (faixa.nome != ""): {
                     para (bloco_aplicar em faixa.filhos): {
@@ -353,13 +354,20 @@ funcao nsl_style_lista_contem(valores: lista_texto, procurado: texto) -> boolean
     para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
     retornar falso;
 };
+funcao nsl_style_referencia_normalizar(referencia: texto) -> texto: {
+    se (referencia == ""): { retornar ""; };
+    se (comeca_com(referencia, "@")): { retornar referencia; };
+    retornar "@" + referencia;
+};
+
 funcao nsl_style_aplicar_estados(programa: StyleProgram, referencia: texto, estados: lista_texto, tema_ativo: texto, base: StyleSet) -> StyleSet: {
     var resultado: StyleSet = base;
+    var referencia_ativa: texto = nsl_style_referencia_normalizar(referencia);
     var ordem: lista_texto = ["normal", "ativo", "selecionado", "sobreposto", "foco", "pressionado", "desabilitado"];
     para (nome_estado em ordem): {
         se (nsl_style_lista_contem(estados, nome_estado)): {
             para (regra_estado em programa.itens): {
-                se (regra_estado.tipo == NodeKind.DeclaracaoBloco e regra_estado.nome == "regra" e contar_argumentos_estilo(regra_estado.argumentos) == 2 e regra_estado.argumentos[1].valor.conteudo == referencia): {
+                se (regra_estado.tipo == NodeKind.DeclaracaoBloco e regra_estado.nome == "regra" e contar_argumentos_estilo(regra_estado.argumentos) == 2 e regra_estado.argumentos[1].valor.conteudo == referencia_ativa): {
                     var estado_no: Node = nsl_style_buscar_filho(regra_estado.filhos, "estado", nome_estado);
                     se (estado_no.nome != ""): {
                         var camada_estado: StyleSet = nsl_style_declaracao(estado_no, "estado:" + nome_estado, nsl_style_prioridade(StylePriority.Estado));
@@ -383,10 +391,11 @@ publico funcao nsl_style_resolver_cascata_estados(programa: StyleProgram, nome_e
 };
 
 publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, largura: u64, altura: u64, orientacao: texto, densidade: u64, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
+    var referencia_ativa: texto = nsl_style_referencia_normalizar(referencia);
     var faixa_escolhida: texto = "";
     var maior_especificidade: u64 = 0;
     para (adaptacao em programa.itens): {
-        se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia): {
+        se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia_ativa): {
             para (faixa em adaptacao.filhos): {
                 se (faixa.tipo == NodeKind.DeclaracaoBloco e faixa.nome == "faixa" e contar_argumentos_estilo(faixa.argumentos) == 1 e nsl_style_faixa_corresponde(faixa, largura, altura, orientacao, densidade)): {
                     var especificidade: u64 = nsl_style_faixa_especificidade(faixa);
@@ -398,7 +407,7 @@ publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: 
             };
         };
     };
-    retornar nsl_style_resolver_cascata(programa, nome_estilo, tipo_elemento, referencia, faixa_escolhida, estado_ativo, tema_ativo);
+    retornar nsl_style_resolver_cascata(programa, nome_estilo, tipo_elemento, referencia_ativa, faixa_escolhida, estado_ativo, tema_ativo);
 };
 
 publico funcao nsl_tema_existe_projeto(projeto: ModuleProject, nome: texto) -> booleano: {
