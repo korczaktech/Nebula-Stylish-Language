@@ -957,3 +957,179 @@ publico funcao nsl_style_ir_desserializar_com_tabelas(texto_ir: texto) -> StyleI
     };
     retornar StyleIRCompleteBuildResult(ok = verdadeiro, document = base.document, tables = tabelas, diagnostics = []);
 };
+
+
+funcao nsl_ir_ast_argumento(no: Node, indice: u64) -> texto: {
+    se (indice >= 0 e indice < 2): {
+        se (indice < nsl_ir_ast_contar_argumentos(no.argumentos)): { retornar no.argumentos[indice].valor.conteudo; };
+    };
+    retornar "";
+};
+
+funcao nsl_ir_ast_contar_argumentos(valores: lista_Argument) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_ir_ast_adicionar_propriedades(
+    propriedades: lista_Node,
+    node_id: u64,
+    property_index: u64,
+    categoria: texto,
+    nome_contexto: texto,
+    tabelas: StyleIRSpecializedTables
+) -> StyleIRSpecializedTables: {
+    var atualizado: StyleIRSpecializedTables = tabelas;
+    para (propriedade_ast em propriedades): {
+        se (propriedade_ast.tipo == NodeKind.Propriedade): {
+            se (categoria == "estado"): {
+                atualizado.states = atualizado.states + [StyleIRStateEntry(
+                    node_id = node_id, property_index = property_index,
+                    state_name = nome_contexto, property_name = propriedade_ast.nome,
+                    value = propriedade_ast.valor.conteudo
+                )];
+            };
+            se (categoria == "adaptacao"): {
+                atualizado.adaptations = atualizado.adaptations + [StyleIRAdaptationEntry(
+                    node_id = node_id, property_index = property_index,
+                    adaptation_name = nome_contexto, property_name = propriedade_ast.nome,
+                    value = propriedade_ast.valor.conteudo
+                )];
+            };
+            se (categoria == "animacao"): {
+                atualizado.animations = atualizado.animations + [StyleIRAnimationEntry(
+                    node_id = node_id, property_index = property_index,
+                    property_name = nome_contexto + "." + propriedade_ast.nome,
+                    value = propriedade_ast.valor.conteudo
+                )];
+            };
+            se (categoria == "regra"): {
+                atualizado.rules = atualizado.rules + [StyleIRRuleEntry(
+                    node_id = node_id, property_index = property_index,
+                    priority = 4, origin = nome_contexto
+                )];
+            };
+            se (propriedade_ast.nome == "recurso" ou propriedade_ast.nome == "imagem" ou
+                propriedade_ast.nome == "fonte_recurso"): {
+                atualizado.resources = atualizado.resources + [StyleIRResourceEntry(
+                    node_id = node_id, property_index = property_index,
+                    resource_name = propriedade_ast.nome,
+                    resource_value = propriedade_ast.valor.conteudo
+                )];
+            };
+        };
+    };
+    retornar atualizado;
+};
+
+funcao nsl_ir_ast_processar_no(
+    no: Node,
+    programa: StyleProgram,
+    tabelas: StyleIRSpecializedTables
+) -> StyleIRSpecializedTables: {
+    var atualizado: StyleIRSpecializedTables = tabelas;
+    se (no.tipo == NodeKind.Importacao): {
+        atualizado.modules = atualizado.modules + [StyleIRModuleEntry(
+            node_id = 0, property_index = 0,
+            module_name = no.caminho, source = programa.nome
+        )];
+    };
+    se (no.tipo == NodeKind.Exportacao): {
+        atualizado.references = atualizado.references + [StyleIRReferenceEntry(
+            node_id = 0, property_index = 0, target = no.valor.conteudo
+        )];
+    };
+    se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "tokens"): {
+        var grupo: texto = nsl_ir_ast_argumento(no, 0);
+        para (token_ast em no.filhos): {
+            se (token_ast.tipo == NodeKind.Propriedade): {
+                atualizado.tokens = atualizado.tokens + [StyleIRTokenEntry(
+                    node_id = 0, property_index = 0,
+                    token_name = grupo + "." + token_ast.nome,
+                    value = token_ast.valor.conteudo
+                )];
+                se (nsl_ir_cor_valida(token_ast.valor.conteudo)): {
+                    atualizado.colors = atualizado.colors + [StyleIRColorEntry(
+                        node_id = 0, property_index = 0,
+                        argb = nsl_ir_cor_argb(token_ast.valor.conteudo)
+                    )];
+                };
+                var unidade_token: texto = nsl_ir_unidade(token_ast.valor.conteudo);
+                se (unidade_token != ""): {
+                    atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(
+                        node_id = 0, property_index = 0,
+                        magnitude_text = substituir_texto(token_ast.valor.conteudo, unidade_token, ""),
+                        unit = unidade_token
+                    )];
+                };
+            };
+        };
+    };
+    se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "regra"): {
+        var seletor: texto = "regra:" + nsl_ir_ast_argumento(no, 0);
+        se (nsl_ir_ast_argumento(no, 1) != ""): { seletor = seletor + ":" + nsl_ir_ast_argumento(no, 1); };
+        atualizado = nsl_ir_ast_adicionar_propriedades(no.filhos, 0, 0, "regra", seletor, atualizado);
+    };
+    se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estado"): {
+        atualizado = nsl_ir_ast_adicionar_propriedades(
+            no.filhos, 0, 0, "estado", nsl_ir_ast_argumento(no, 0), atualizado
+        );
+    };
+    se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "adaptacao"): {
+        var nome_adaptacao: texto = nsl_ir_ast_argumento(no, 0);
+        para (faixa_ast em no.filhos): {
+            se (faixa_ast.tipo == NodeKind.DeclaracaoBloco e faixa_ast.nome == "faixa"): {
+                para (aplicar_ast em faixa_ast.filhos): {
+                    se (aplicar_ast.tipo == NodeKind.DeclaracaoBloco e aplicar_ast.nome == "aplicar"): {
+                        atualizado = nsl_ir_ast_adicionar_propriedades(
+                            aplicar_ast.filhos, 0, 0, "adaptacao",
+                            nome_adaptacao + ":" + nsl_ir_ast_argumento(faixa_ast, 0), atualizado
+                        );
+                    };
+                };
+            };
+        };
+    };
+    se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "animacao"): {
+        var nome_animacao: texto = nsl_ir_ast_argumento(no, 0);
+        atualizado = nsl_ir_ast_adicionar_propriedades(
+            no.filhos, 0, 0, "animacao", nome_animacao, atualizado
+        );
+        para (quadro_ast em no.filhos): {
+            se (quadro_ast.tipo == NodeKind.DeclaracaoBloco e quadro_ast.nome == "quadro"): {
+                atualizado = nsl_ir_ast_adicionar_propriedades(
+                    quadro_ast.filhos, 0, 0, "animacao",
+                    nome_animacao + "@" + nsl_ir_ast_argumento(quadro_ast, 0), atualizado
+                );
+            };
+        };
+    };
+    se (no.tipo == NodeKind.Propriedade e
+        (no.nome == "recurso" ou no.nome == "imagem" ou no.nome == "fonte_recurso")): {
+        atualizado.resources = atualizado.resources + [StyleIRResourceEntry(
+            node_id = 0, property_index = 0,
+            resource_name = no.nome, resource_value = no.valor.conteudo
+        )];
+    };
+    para (filho_ast em no.filhos): {
+        atualizado = nsl_ir_ast_processar_no(filho_ast, programa, atualizado);
+    };
+    retornar atualizado;
+};
+
+publico funcao nsl_ir_tabelas_compilar_com_ast(
+    documento: StyleIRDocument,
+    programa: StyleProgram
+) -> StyleIRSpecializedTables: {
+    var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(documento);
+    se (nao tabelas.valid): { retornar tabelas; };
+    para (no_ast em programa.itens): {
+        tabelas = nsl_ir_ast_processar_no(no_ast, programa, tabelas);
+    };
+    tabelas.valid = nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(documento.properties));
+    se (nao tabelas.valid): {
+        tabelas.diagnostics = ["NSL-IR-TABLE-016: metadados extraídos da Style-AST são inválidos."];
+    };
+    retornar tabelas;
+};
