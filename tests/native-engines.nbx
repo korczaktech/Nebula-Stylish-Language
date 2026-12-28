@@ -57,23 +57,23 @@ funcao principal() -> i32: {
 
     var pixels_cpu: lista_u64 = [0];
     var cpu_status: NslNativeStatus = nsl_native_render_cpu(
-        pixels_cpu, 1, 1, 0xffff0000, 0.0, 0.0, 1.0, 1.0
+        pixels_cpu, 1, 1, 4294901760, 0.0, 0.0, 1.0, 1.0
     );
-    se (nao cpu_status.ok ou pixels_cpu[0] != 0xffff0000): {
+    se (nao cpu_status.ok ou pixels_cpu[0] != 4294901760): {
         exibir_linha("FALHA: FFI Skia CPU");
         retornar 3;
     };
 
     var pixels_gpu: lista_u64 = [0];
     var gpu_status: NslNativeStatus = nsl_native_render_gpu(
-        pixels_gpu, 1, 1, 0xff00ff00, 0.0, 0.0, 1.0, 1.0
+        pixels_gpu, 1, 1, 4278255360, 0.0, 0.0, 1.0, 1.0
     );
-    se (nao gpu_status.ok ou pixels_gpu[0] != 0xff00ff00): {
+    se (nao gpu_status.ok ou pixels_gpu[0] != 4278255360): {
         exibir_linha("FALHA: FFI Skia GPU");
         retornar 4;
     };
     var text_cpu_status: NslNativeStatus = nsl_native_render_glyphs_cpu(
-        pixels_cpu, glyphs, 1, 1, 0xffffffff,
+        pixels_cpu, glyphs, 1, 1, 4294967295,
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16.0, 0.0, 1.0
     );
     se (nao text_cpu_status.ok): {
@@ -81,7 +81,7 @@ funcao principal() -> i32: {
         retornar 5;
     };
     var text_gpu_status: NslNativeStatus = nsl_native_render_glyphs_gpu(
-        pixels_gpu, glyphs, 1, 1, 0xffffffff,
+        pixels_gpu, glyphs, 1, 1, 4294967295,
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16.0, 0.0, 1.0
     );
     se (nao text_gpu_status.ok): {
