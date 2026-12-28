@@ -47,7 +47,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          git archive --format=tar.gz --prefix="nsl-${{ steps.version.outputs.version }}/" HEAD > "dist/nsl-${{ steps.version.outputs.version }}-source.tar.gz"
+          VERSION="${{ steps.version.outputs.version }}"
+          mkdir -p "dist/stage/nsl-$VERSION"
+          tar -C . --exclude=.git --exclude=dist -cf - . | tar -C "dist/stage/nsl-$VERSION" -xf -
+          tar -C dist/stage -czf "dist/nsl-$VERSION-source.tar.gz" "nsl-$VERSION"
+          rm -rf dist/stage
           (
             cd dist
             sha256sum "nsl-${{ steps.version.outputs.version }}-source.tar.gz" > SHA256SUMS
