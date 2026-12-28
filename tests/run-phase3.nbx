@@ -98,7 +98,7 @@ funcao principal() -> i32: {
         );
         var contexto: NslRuntimeContext = NslRuntimeContext(
             program = parse_runtime.programa, elements = [elemento_runtime],
-            width = 400, height = 800, density_milli = 1000,
+            width = 800, height = 800, density_milli = 1000,
             orientation = "retrato", theme = "claro", generation = 0, lifecycle = "active"
         );
         var runtime_inicial: NslRuntimeCompileResult = nsl_runtime_compilar(contexto);
@@ -144,9 +144,9 @@ funcao principal() -> i32: {
     verificar(nao nsl_runtime_animacao_validar(animacao_invalida), "Validador rejeita keyframes fora de ordem");
 
     se (testes_falhas == 0): {
-        exibir_linha("NSL phase 3 tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
+        exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
     };
-    exibir_linha("NSL phase 3 tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
+    exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
     retornar 1;
 };
