@@ -41,30 +41,30 @@ mv "$CLONE_DIR" "$NEXT_DIR"
 rm -rf "$INSTALL_DIR"
 mv "$NEXT_DIR" "$INSTALL_DIR"
 
-cat > "$BIN_DIR/nsl" <<'LAUNCHER'
+cat > "$BIN_DIR/nsl" <<LAUNCHER
 #!/usr/bin/env bash
 set -Eeuo pipefail
-NSL_HOME="${NSL_HOME:-$HOME/.local/share/nsl}"
-if [[ ! -f "$NSL_HOME/source/nsl_main.nbx" ]]; then
-  printf '[NSL] instalação não encontrada em %s\\n' "$NSL_HOME" >&2
+NSL_HOME="${NSL_HOME:-$INSTALL_DIR}"
+if [[ ! -f "\$NSL_HOME/source/nsl_main.nbx" ]]; then
+  printf '[NSL] instalação não encontrada em %s\\n' "\$NSL_HOME" >&2
   exit 1
 fi
-if [[ "${1:-}" == "update" ]]; then
+if [[ "\${1:-}" == "update" ]]; then
   command -v git >/dev/null 2>&1 || { echo '[NSL] Git é obrigatório para atualizar.' >&2; exit 1; }
-  git -C "$NSL_HOME" fetch --quiet --tags
-  git -C "$NSL_HOME" pull --ff-only
-  git -C "$NSL_HOME" submodule update --init --recursive
+  git -C "\$NSL_HOME" fetch --quiet --tags
+  git -C "\$NSL_HOME" pull --ff-only
+  git -C "\$NSL_HOME" submodule update --init --recursive
   echo '[NSL] atualização concluída.'
   exit 0
 fi
-if [[ "${1:-}" == "uninstall" ]]; then
-  rm -rf "$NSL_HOME"
-  rm -f -- "$0"
+if [[ "\${1:-}" == "uninstall" ]]; then
+  rm -rf "\$NSL_HOME"
+  rm -f -- "\$0"
   echo '[NSL] desinstalação concluída.'
   exit 0
 fi
 command -v nebula >/dev/null 2>&1 || { echo '[NSL] Nebula não encontrado no PATH.' >&2; exit 127; }
-exec nebula run "$NSL_HOME/source/nsl_main.nbx" "$@"
+exec nebula run "\$NSL_HOME/source/nsl_main.nbx" "\$@"
 LAUNCHER
 chmod 0755 "$BIN_DIR/nsl"
 
