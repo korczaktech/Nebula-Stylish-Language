@@ -5,23 +5,23 @@ use taffy::prelude::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NslTaffyNode {
-    pub id: u32,
-    pub parent_index: i32,
-    pub display: u32,
-    pub direction: u32,
-    pub width: f32,
-    pub height: f32,
-    pub gap: f32,
+    pub id: u64,
+    pub parent_index: i64,
+    pub display: u64,
+    pub direction: u64,
+    pub width: f64,
+    pub height: f64,
+    pub gap: f64,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct NslTaffyLayout {
     pub id: u32,
-    pub x: f32,
-    pub y: f32,
-    pub width: f32,
-    pub height: f32,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 fn create_node(
@@ -38,16 +38,16 @@ fn create_node(
     let source = input[index];
     let mut children = Vec::new();
     for child_index in 0..input.len() {
-        if input[child_index].parent_index == index as i32 {
+        if input[child_index].parent_index == index as i64 {
             children.push(create_node(child_index, input, tree, created, visiting)?);
         }
     }
     let mut style = Style::default();
     style.display = if source.display == 1 { Display::Grid } else { Display::Flex };
     style.flex_direction = if source.direction == 1 { FlexDirection::Column } else { FlexDirection::Row };
-    style.size.width = if source.width >= 0.0 { length(source.width) } else { auto() };
-    style.size.height = if source.height >= 0.0 { length(source.height) } else { auto() };
-    let gap = source.gap.max(0.0);
+    style.size.width = if source.width >= 0.0 { length(source.width as f32) } else { auto() };
+    style.size.height = if source.height >= 0.0 { length(source.height as f32) } else { auto() };
+    let gap = source.gap.max(0.0) as f32;
     style.gap = Size { width: length(gap), height: length(gap) };
     if source.display == 1 {
         style.grid_template_columns = vec![fr(1.0), fr(1.0)];
@@ -66,8 +66,8 @@ fn create_node(
 pub unsafe extern "C" fn nsl_taffy_compute(
     nodes: *const NslTaffyNode,
     node_count: usize,
-    available_width: f32,
-    available_height: f32,
+    available_width: f64,
+    available_height: f64,
     layouts: *mut NslTaffyLayout,
     layout_capacity: usize,
 ) -> i32 {
@@ -99,8 +99,8 @@ pub unsafe extern "C" fn nsl_taffy_compute(
         };
         if created.iter().any(Option::is_none) { return -5; }
         if tree.compute_layout(root, Size {
-            width: AvailableSpace::Definite(available_width),
-            height: AvailableSpace::Definite(available_height),
+            width: AvailableSpace::Definite(available_width as f32),
+            height: AvailableSpace::Definite(available_height as f32),
         }).is_err() {
             return -6;
         }
@@ -112,10 +112,10 @@ pub unsafe extern "C" fn nsl_taffy_compute(
             };
             output[index] = NslTaffyLayout {
                 id: node.id,
-                x: layout.location.x,
-                y: layout.location.y,
-                width: layout.size.width,
-                height: layout.size.height,
+                x: layout.location.x as f64,
+                y: layout.location.y as f64,
+                width: layout.size.width as f64,
+                height: layout.size.height as f64,
             };
         }
         0
