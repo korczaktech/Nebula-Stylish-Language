@@ -615,11 +615,21 @@ publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantid
         se (nao nsl_ir_tabela_ref_valida(entrada_cor.node_id, entrada_cor.property_index, quantidade_properties)): { retornar falso; };
     };
     para (entrada_dimensao em tabelas.dimensions): {
-        se (nao nsl_ir_tabela_ref_valida(entrada_dimensao.node_id, entrada_dimensao.property_index, quantidade_properties) ou entrada_dimensao.unit == ""): { retornar falso; };
+        se (nao nsl_ir_tabela_ref_valida(entrada_dimensao.node_id, entrada_dimensao.property_index, quantidade_properties) ou entrada_dimensao.unit == "" ou entrada_dimensao.magnitude_text == ""): { retornar falso; };
+    };
+    var quantidade_tokens: u64 = nsl_ir_tabelas_token_count(tabelas);
+    var soma_ids_tokens: u64 = 0;
+    var soma_ids_esperada: u64 = 0;
+    var indice_token_esperado: u64 = 0;
+    enquanto (indice_token_esperado < quantidade_tokens): {
+        soma_ids_esperada = soma_ids_esperada + indice_token_esperado;
+        indice_token_esperado = indice_token_esperado + 1;
     };
     para (entrada_token em tabelas.tokens): {
-        se (nao nsl_ir_tabela_ref_valida(entrada_token.node_id, entrada_token.property_index, quantidade_properties) ou entrada_token.token_name == ""): { retornar falso; };
+        se (nao nsl_ir_tabela_ref_valida(entrada_token.node_id, entrada_token.property_index, quantidade_properties) ou entrada_token.token_name == "" ou entrada_token.token_id >= quantidade_tokens): { retornar falso; };
+        soma_ids_tokens = soma_ids_tokens + entrada_token.token_id;
     };
+    se (soma_ids_tokens != soma_ids_esperada): { retornar falso; };
     para (entrada_regra em tabelas.rules): {
         se (nao nsl_ir_tabela_ref_valida(entrada_regra.node_id, entrada_regra.property_index, quantidade_properties) ou entrada_regra.priority > 6): { retornar falso; };
     };
