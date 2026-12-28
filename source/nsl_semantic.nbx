@@ -331,7 +331,7 @@ funcao semantic_valor_ref_resolver(valor: Value, itens: lista_Node, profundidade
             se (bloco_token.tipo == NodeKind.DeclaracaoBloco e bloco_token.nome == "tokens" e semantic_contar_argumentos(bloco_token.argumentos) == 1): {
                 para (token em bloco_token.filhos): {
                     se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco_token.argumentos[0].valor.conteudo + "." + token.nome): {
-                        retornar semantic_valor_ref_resolver(token.valor, itens, profundidade + 1);
+                        retornar token.valor;
                     };
                 };
             };
@@ -342,7 +342,7 @@ funcao semantic_valor_ref_resolver(valor: Value, itens: lista_Node, profundidade
             se (bloco_tema.tipo == NodeKind.DeclaracaoBloco e bloco_tema.nome == "tema"): {
                 para (propriedade_tema em bloco_tema.filhos): {
                     se (propriedade_tema.tipo == NodeKind.Propriedade e valor.conteudo == "@tema." + propriedade_tema.nome): {
-                        retornar semantic_valor_ref_resolver(propriedade_tema.valor, itens, profundidade + 1);
+                        retornar propriedade_tema.valor;
                     };
                 };
             };
