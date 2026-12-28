@@ -128,7 +128,7 @@ funcao nsl_style_ir_valor_serializar(valor: Value, profundidade: u64) -> texto: 
     retornar nsl_style_ir_escapar_valor(valor.conteudo);
 };
 
-funcao nsl_style_ir_escapar(valor: texto) -> texto: {
+publico funcao nsl_style_ir_escapar(valor: texto) -> texto: {
     var resultado: texto = substituir_texto(valor, "%", "%25");
     resultado = substituir_texto(resultado, "|", "%7C");
     resultado = substituir_texto(resultado, "\\", "%5C");
@@ -137,7 +137,7 @@ funcao nsl_style_ir_escapar(valor: texto) -> texto: {
     retornar resultado;
 };
 
-funcao nsl_style_ir_desescapar(valor: texto) -> texto: {
+publico funcao nsl_style_ir_desescapar(valor: texto) -> texto: {
     var resultado: texto = substituir_texto(valor, "%0A", "\n");
     resultado = substituir_texto(resultado, "%0D", "\r");
     resultado = substituir_texto(resultado, "%7C", "|");
@@ -171,7 +171,7 @@ publico funcao nsl_style_ir_numero_texto(valor: texto) -> u64: {
     retornar numero;
 };
 
-funcao nsl_style_ir_campo(linha: texto, indice_campo: u64) -> texto: {
+publico funcao nsl_style_ir_campo(linha: texto, indice_campo: u64) -> texto: {
     var caracteres: lista_car = caracteres_texto(linha);
     var total: u64 = tamanho_lista_car(caracteres);
     var campo_atual: u64 = 0;
@@ -191,7 +191,7 @@ funcao nsl_style_ir_campo(linha: texto, indice_campo: u64) -> texto: {
     retornar "";
 };
 
-funcao nsl_style_ir_campos(linha: texto) -> u64: {
+publico funcao nsl_style_ir_campos(linha: texto) -> u64: {
     var total: u64 = 1;
     para (car_item em caracteres_texto(linha)): {
         se (car_para_texto(car_item) == "|"): { total = total + 1; };
@@ -208,7 +208,7 @@ publico funcao nsl_style_ir_validar(documento: StyleIRDocument) -> StyleIRBuildR
     var diagnosticos: lista_StyleIRDiagnostic = [];
     var quantidade_nodes: u64 = nsl_style_ir_contar_nodes(documento.nodes);
     var quantidade_properties: u64 = nsl_style_ir_contar_properties(documento.properties);
-    se (documento.version != 1): {
+    se (documento.version != 1 e documento.version != 2): {
         diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-001", "Versão de Style-IR não suportada.", 1)];
     };
     se (quantidade_nodes > 250000 ou quantidade_properties > 1000000): {
@@ -257,7 +257,7 @@ publico funcao nsl_style_ir_validar(documento: StyleIRDocument) -> StyleIRBuildR
     retornar StyleIRBuildResult(ok = valido, document = resultado, diagnostics = diagnosticos);
 };
 
-publico funcao nsl_style_ir_numero_para_texto(valor: u64) -> texto: {
+publico publico funcao nsl_style_ir_numero_para_texto(valor: u64) -> texto: {
     se (valor < 10): {
         combinar valor: {
             caso 0: { retornar "0"; };
@@ -336,10 +336,10 @@ funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) ->
     var campos: u64 = nsl_style_ir_campos(linha);
     var atualizado: StyleIRDocument = documento;
     se (tipo == "NSL-STYLE-IR"): {
-        se (campos != 4 ou nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)) != 1): {
+        se (campos != 4 ou (nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)) != 1 e nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)) != 2)): {
             retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-011", "Cabeçalho da Style-IR inválido.", 1)]);
         };
-        atualizado.version = 1;
+        atualizado.version = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1));
         retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
     };
     se (tipo == "N"): {
@@ -371,6 +371,7 @@ funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) ->
         )];
         retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
     };
+    se (tipo == "C" ou tipo == "D" ou tipo == "T" ou tipo == "R" ou tipo == "L" ou tipo == "Y" ou tipo == "A" ou tipo == "S" ou tipo == "B" ou tipo == "F" ou tipo == "M" ou tipo == "Q"): { retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []); };
     retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-014", "Registro desconhecido na Style-IR.", 1)]);
 };
 
