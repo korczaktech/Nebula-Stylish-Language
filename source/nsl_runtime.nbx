@@ -113,3 +113,113 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     };
     retornar NslRuntimeStyleResult(ok = verdadeiro, generation = generation_atual + 1, text = serializado.text, diagnostics = []);
 };
+
+
+// Solicitação de estilo usada pelo host integrado para compilar vários elementos
+// em uma única Style-IR v2, preservando IDs e estados independentes.
+publico estrutura NslRuntimeStyleRequest: {
+    style_name: texto,
+    element_id: u64,
+    element_type: texto,
+    reference: texto,
+    states: lista_texto;
+};
+
+publico funcao nsl_runtime_emitir_style_ir_v2_lote(
+    caminho: texto,
+    tema: texto,
+    largura: u64,
+    altura: u64,
+    orientacao: texto,
+    densidade: u64,
+    generation_atual: u64,
+    requests: lista_NslRuntimeStyleRequest
+) -> NslRuntimeStyleResult: {
+    se (caminho == "" ou largura == 0 ou altura == 0 ou densidade == 0 or orientacao == "") {
+        retornar NslRuntimeStyleResult(
+            ok = falso, generation = generation_atual, text = "",
+            diagnostics = ["NSL-RT-003: caminho, viewport ou orientacao invalidos."]
+        );
+    };
+    var quantidade: u64 = 0;
+    para (request em requests): { quantidade = quantidade + 1; };
+    se (quantidade == 0): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, generation = generation_atual, text = "",
+            diagnostics = ["NSL-RT-004: lote de estilos vazio."]
+        );
+    };
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): {
+        var mensagens: lista_texto = [];
+        para (diagnostico_projeto em projeto.diagnosticos): {
+            mensagens = mensagens + [diagnostico_formatar(diagnostico_projeto)];
+        };
+        retornar NslRuntimeStyleResult(ok = falso, generation = generation_atual, text = "", diagnostics = mensagens);
+    };
+    var erros: lista_Diagnostic = [];
+    para (unidade em projeto.unidades): {
+        var sem: SemanticResult = semantic_analyze(unidade.programa, unidade.caminho);
+        erros = erros + sem.diagnosticos;
+    };
+    se (nsl_runtime_contar_diagnosticos(erros) > 0): {
+        var mensagens_semanticas: lista_texto = [];
+        para (diagnostico_semantico em erros): {
+            mensagens_semanticas = mensagens_semanticas + [diagnostico_formatar(diagnostico_semantico)];
+        };
+        retornar NslRuntimeStyleResult(ok = falso, generation = generation_atual, text = "", diagnostics = mensagens_semanticas);
+    };
+    se (tema != "" e tema != "-" e nao nsl_tema_existe_projeto(projeto, tema)): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, generation = generation_atual, text = "",
+            diagnostics = ["NSL-RT-002: tema nao encontrado: " + tema]
+        );
+    };
+    var tema_ativo: texto = tema;
+    se (tema == "-"): { tema_ativo = ""; };
+    var bindings: lista_StyleIRBinding = [];
+    para (request_atual em requests): {
+        se (request_atual.style_name == "" ou request_atual.element_id == 0 ou
+            request_atual.element_type == ""): {
+            retornar NslRuntimeStyleResult(
+                ok = falso, generation = generation_atual, text = "",
+                diagnostics = ["NSL-RT-005: binding de estilo incompleto."]
+            );
+        };
+        var estilos: StyleSet = nsl_style_resolver_projeto_ambiente(
+            projeto, request_atual.style_name, request_atual.element_type,
+            request_atual.reference, largura, altura, orientacao, densidade,
+            request_atual.states, tema_ativo
+        );
+        bindings = bindings + [StyleIRBinding(
+            element_id = request_atual.element_id, tag = request_atual.element_type,
+            reference = request_atual.reference, styles = estilos
+        )];
+    };
+    var programas: lista_StyleProgram = [];
+    para (unidade_ast em projeto.unidades): {
+        programas = programas + [unidade_ast.programa];
+    };
+    var compilado: StyleIRCompleteBuildResult = nsl_style_ir_compilar_com_tabelas_ast(
+        bindings, programas
+    );
+    se (nao compilado.ok): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, generation = generation_atual, text = "",
+            diagnostics = compilado.diagnostics
+        );
+    };
+    var serializado: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
+        compilado.document, compilado.tables
+    );
+    se (nao serializado.ok): {
+        retornar NslRuntimeStyleResult(
+            ok = falso, generation = generation_atual, text = "",
+            diagnostics = serializado.diagnostics
+        );
+    };
+    retornar NslRuntimeStyleResult(
+        ok = verdadeiro, generation = generation_atual + 1,
+        text = serializado.text, diagnostics = []
+    );
+};
