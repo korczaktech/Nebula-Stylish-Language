@@ -79,6 +79,11 @@ funcao principal() -> i32: {
     verificar(compilacao.ok e nao compilacao.reused e compilacao.output != "", "primeira compilação incremental gera Style-IR");
     var recompilacao: NslIncrementalResult = nsl_compilar_incremental(compilacao.cache, "theme.nsl", "nsl visual { ... }", "deps-0", [], bindings);
     verificar(recompilacao.ok e recompilacao.reused e recompilacao.output == compilacao.output, "compilação incremental reutiliza saída serializada");
+    var graph_cache: NslCompileCache = nsl_cache_vazio(10000);
+    graph_cache = nsl_cache_inserir(graph_cache, "base", "base-v1", [], "base-ir");
+    graph_cache = nsl_cache_inserir(graph_cache, "app", "app-v1", ["base"], "app-ir");
+    var changed_base: NslIncrementalResult = nsl_compilar_incremental(graph_cache, "base", "source-v2", "deps-v2", [], bindings);
+    verificar(changed_base.ok e changed_base.invalidated == 1, "recompilação invalida e contabiliza módulo dependente");
 
     var layout_cache: NslCompileCache = nsl_cache_vazio(1000);
     layout_cache = nsl_layout_cache_inserir(layout_cache, "root", "800x600", "layout-result");
@@ -131,6 +136,10 @@ funcao principal() -> i32: {
     var css: NslCssExportResult = nsl_css_exportar(ir.document);
     verificar(css.ok e css.css != "", "exportador web opcional produz CSS a partir da Style-IR");
     verificar(nsl_css_contem(css.css, "background-color") e nsl_css_contem(css.css, "border-radius"), "exportador mapeia propriedades visuais");
+    var unsafe_props: lista_StyleProperty = [StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#FFFFFF; display:none", itens = [], intervalo = span), origem = "teste", prioridade = 1)];
+    var unsafe_ir: StyleIRBuildResult = nsl_style_ir_compilar([StyleIRBinding(element_id = 8, tag = "cartao", reference = "", styles = StyleSet(propriedades = unsafe_props))]);
+    var safe_css: NslCssExportResult = nsl_css_exportar(unsafe_ir.document);
+    verificar(nao nsl_css_contem(safe_css.css, "display:none"), "exportador recusa injeção em valores CSS");
     verificar(nsl_style_ir_inspecionar(ir.document) != "" e nsl_style_ir_debug(ir.document) != "", "inspetor e trace mostram nós, valores e origem");
 
 
