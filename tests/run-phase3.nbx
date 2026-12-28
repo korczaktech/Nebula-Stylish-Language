@@ -196,6 +196,8 @@ funcao principal() -> i32: {
         verificar(ast_roundtrip.tables.states[1].state_name == "pressionado", "Round-trip preserva estados da AST");
         verificar(ast_roundtrip.tables.adaptations[0].adaptation_name == "telas:compacta", "Round-trip preserva adaptações da AST");
         verificar(ast_roundtrip.tables.animations[0].property_name == "entrada.duracao", "Round-trip preserva animações da AST");
+        verificar(ast_roundtrip.tables.typography[0].property_name == "familia_fonte", "Round-trip preserva tipografia da AST");
+        verificar(ast_roundtrip.tables.resources[0].resource_value == "assets/button.png", "Round-trip preserva recursos da AST");
     var app_v2_roundtrip: StyleIRCompleteBuildResult = nsl_style_ir_desserializar_com_tabelas(
         ler_arquivo("tests/fixtures/app.nslir.v2")
     );
