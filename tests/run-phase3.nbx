@@ -57,7 +57,11 @@ funcao principal() -> i32: {
     var intervalo: SourceSpan = SourceSpan(inicio = posicao, fim = posicao);
     var propriedades: lista_StyleProperty = [
         StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#3157D5", itens = [], intervalo = intervalo), origem = "regra", prioridade = 4),
-        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.9", itens = [], intervalo = intervalo), origem = "estado:ativo", prioridade = 6)
+        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.9", itens = [], intervalo = intervalo), origem = "estado:ativo", prioridade = 6),
+        StyleProperty(nome = "preenchimento", valor = Value(tipo = ValueKind.Lista, conteudo = "", itens = [
+            Value(tipo = ValueKind.Numero, conteudo = "12dp", itens = [], intervalo = intervalo),
+            Value(tipo = ValueKind.Numero, conteudo = "16dp", itens = [], intervalo = intervalo)
+        ], intervalo = intervalo), origem = "estilo", prioridade = 3)
     ];
     var binding: StyleIRBinding = StyleIRBinding(
         element_id = 42, tag = "botao", reference = "@botao.confirmar",
@@ -67,7 +71,7 @@ funcao principal() -> i32: {
     verificar(compilado.ok, "Builder produz Style-IR válida");
     verificar(compilado.document.version == 1, "Style-IR usa versão de contrato 1");
     verificar(compilado.document.nodes[0].element_id == 42, "Style-IR preserva ID do elemento NML");
-    verificar(compilado.document.nodes[0].property_count == 2, "Builder registra intervalo contíguo de propriedades");
+    verificar(compilado.document.nodes[0].property_count == 3, "Builder registra intervalo contíguo de propriedades");
     verificar(compilado.document.properties[1].priority == 6, "Builder preserva prioridade da cascata");
 
     var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
@@ -78,6 +82,8 @@ funcao principal() -> i32: {
     verificar(desserializado.document.nodes[0].element_id == 42, "Round-trip preserva associação com elemento");
     verificar(desserializado.document.properties[0].value == "#3157D5", "Round-trip preserva valores");
     verificar(desserializado.document.properties[1].priority == 6, "Round-trip preserva precedência");
+    verificar(desserializado.document.properties[2].value_kind == "lista", "Style-IR preserva o tipo composto de lista");
+    verificar(desserializado.document.properties[2].value != "", "Style-IR preserva itens da lista serializada");
 
     var truncado: StyleIRBuildResult = nsl_style_ir_desserializar(
         "NSL-STYLE-IR|1|1|1\nN|1|42|botao|@botao.confirmar|0|1\n"
