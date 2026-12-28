@@ -15,7 +15,7 @@ O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fi
 
 ## Instalação pelo terminal
 
-Requisitos atuais: Linux x86_64, Git e compilador Nebula instalado e disponível no `PATH`. O instalador instala a CLI NSL e seus fontes; a execução continua usando o runtime do Nebula.
+Requisitos: Linux x86_64 e `curl`. O instalador baixa a CLI nativa publicada nas releases. Nebula é usado no build para compilar os fontes `.nbx`, mas não é necessário na máquina que executa o compilador.
 
 Instalação da versão mais recente:
 
@@ -55,7 +55,7 @@ nsl uninstall
 
 `nsl compile` gera Style-IR v2. Seus argumentos de contexto são: arquivo, estilo, ID do elemento, tipo, referência, tema (ou `-`), largura, altura, orientação e densidade. Para compatibilidade, `emit-ir` e `emit-ir-v2` continuam disponíveis.
 
-A CLI é um launcher para `nebula run`, não um binário autônomo: o compilador/runtime Nebula é uma dependência explícita. A instalação não compila nem distribui uma cópia independente do runtime Nebula.
+A CLI instalada é um executável nativo gerado a partir dos fontes `.nbx` pelo backend C11 e ligado com o runtime necessário. O executável não chama `nebula run` e não exige Nebula instalado. Para gerar o binário a partir do código-fonte durante o desenvolvimento, use `bash tools/build-native-cli.sh`; essa etapa de build exige Nebula e um compilador C.
 
 `nsl update` atualiza a instalação a partir do branch rastreado e sincroniza submódulos. `nsl uninstall` remove os arquivos instalados pela NSL.
 
@@ -90,6 +90,9 @@ nebula run tests/run.nbx
 nebula run tests/run-phase2.nbx
 nebula run tests/run-phase3.nbx
 nebula run tests/run-phase4.nbx
+bash tools/build-native-cli.sh
+bash tests/test-native-cli.sh
+bash tests/test-installer.sh
 bash native/build-and-test.sh
 ```
 
@@ -102,6 +105,7 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 - [Arquitetura da Fase 4](docs/ARQUITETURA-FASE-4.md)
 - [Contrato NSL–NML Style-IR v2](docs/CONTRATO-NSL-NML.md)
 - [Integração do ecossistema](docs/INTEGRACAO-ECOSSISTEMA.md)
+- [Distribuição independente](docs/DISTRIBUICAO-INDEPENDENTE.md)
 - [Motores nativos e ABI](native/README.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
