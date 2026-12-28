@@ -92,8 +92,8 @@ funcao scanner_string(inicio: SourcePosition) -> vazio: {
         se (c == '\n' ou c == '\r'): { scanner_erro("NSL-L002", "Quebra de linha literal dentro de texto.", inicio.linha, inicio.coluna); parar; };
         se (c == '\\'): {
             se (nao scanner_existe()): { parar; };
-            var e: car = scanner_avancar();
-            combinar e: {
+            var escape_car: car = scanner_avancar();
+            combinar escape_car: {
                 caso 'n': { valor = valor + "\n"; };
                 caso 'r': { valor = valor + "\r"; };
                 caso 't': { valor = valor + "\t"; };
