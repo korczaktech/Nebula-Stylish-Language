@@ -33,7 +33,7 @@ static SkColor to_sk_color(uint32_t argb) {
 extern "C" int32_t nsl_harfbuzz_shape(
     const char *font_path,
     const char *utf8_text,
-    float pixel_size,
+    double pixel_size,
     NslGlyph *glyphs,
     size_t glyph_capacity,
     size_t *glyph_count
@@ -56,7 +56,7 @@ extern "C" int32_t nsl_harfbuzz_shape(
         return -3;
     }
     hb_ot_font_set_funcs(font);
-    const int scale = static_cast<int>(std::lround(pixel_size * 64.0f));
+    const int scale = static_cast<int>(std::lround(pixel_size * 64.0));
     hb_font_set_scale(font, scale, scale);
     hb_buffer_t *buffer = hb_buffer_create();
     if (!buffer || !hb_buffer_allocation_successful(buffer)) {
@@ -99,10 +99,10 @@ extern "C" int32_t nsl_skia_render_rect(
     uint32_t width,
     uint32_t height,
     uint32_t argb,
-    float left,
-    float top,
-    float rect_width,
-    float rect_height,
+    double left,
+    double top,
+    double rect_width,
+    double rect_height,
     uint32_t *pixels,
     size_t pixel_capacity
 ) {
@@ -122,7 +122,7 @@ extern "C" int32_t nsl_skia_render_rect(
     SkPaint paint;
     paint.setAntiAlias(true);
     paint.setColor(to_sk_color(argb));
-    canvas->drawRect(SkRect::MakeXYWH(left, top, rect_width, rect_height), paint);
+    canvas->drawRect(SkRect::MakeXYWH(static_cast<SkScalar>(left), static_cast<SkScalar>(top), static_cast<SkScalar>(rect_width), static_cast<SkScalar>(rect_height)), paint);
     if (!surface->readPixels(info, pixels, info.minRowBytes(), 0, 0)) return -3;
     return 0;
 }
@@ -227,4 +227,93 @@ extern "C" int32_t nsl_skia_gpu_render_rect(
     eglTerminate(display);
     eglReleaseThread();
     return result;
+}
+
+
+extern "C" int64_t nebula_nsl_taffy_compute(
+    NslNebulaList nodes,
+    double width,
+    double height,
+    NslNebulaList layouts
+) {
+    if (!nodes.dados || !layouts.dados || nodes.tamanho == 0 ||
+        nodes.tamanho_elemento != sizeof(NslTaffyNode) ||
+        layouts.tamanho_elemento != sizeof(NslTaffyLayout) ||
+        layouts.tamanho < nodes.tamanho || nodes.tamanho > 4096) {
+        return -20;
+    }
+    return nsl_taffy_compute(
+        static_cast<const NslTaffyNode *>(nodes.dados),
+        nodes.tamanho,
+        width,
+        height,
+        static_cast<NslTaffyLayout *>(layouts.dados),
+        layouts.tamanho
+    );
+}
+
+extern "C" int64_t nebula_nsl_harfbuzz_shape(
+    NslNebulaList glyphs,
+    const char *font_path,
+    const char *utf8_text,
+    double pixel_size
+) {
+    if (!glyphs.dados || glyphs.tamanho_elemento != sizeof(NslGlyph) ||
+        glyphs.tamanho == 0 || glyphs.tamanho > 65536) {
+        return -20;
+    }
+    size_t count = 0;
+    const int32_t status = nsl_harfbuzz_shape(
+        font_path, utf8_text, pixel_size,
+        static_cast<NslGlyph *>(glyphs.dados), glyphs.tamanho, &count
+    );
+    return status == 0 ? static_cast<int64_t>(count) : status;
+}
+
+static int64_t nebula_nsl_skia_render_common(
+    bool gpu,
+    NslNebulaList pixels,
+    uint64_t width,
+    uint64_t height,
+    uint64_t argb,
+    double left,
+    double top,
+    double rect_width,
+    double rect_height
+) {
+    if (!pixels.dados || pixels.tamanho_elemento != sizeof(uint64_t) ||
+        width == 0 || height == 0 || width > 8192 || height > 8192 ||
+        width > UINT64_MAX / height || pixels.tamanho < width * height ||
+        argb > UINT32_MAX) {
+        return -20;
+    }
+    const size_t count = static_cast<size_t>(width * height);
+    std::vector<uint32_t> buffer(count, 0);
+    const int32_t status = gpu
+        ? nsl_skia_gpu_render_rect(static_cast<uint32_t>(width), static_cast<uint32_t>(height),
+            static_cast<uint32_t>(argb), left, top, rect_width, rect_height, buffer.data(), buffer.size())
+        : nsl_skia_render_rect(static_cast<uint32_t>(width), static_cast<uint32_t>(height),
+            static_cast<uint32_t>(argb), left, top, rect_width, rect_height, buffer.data(), buffer.size());
+    if (status != 0) return status;
+    auto *destination = static_cast<uint64_t *>(pixels.dados);
+    for (size_t i = 0; i < count; ++i) destination[i] = buffer[i];
+    return 0;
+}
+
+extern "C" int64_t nebula_nsl_skia_render_rect(
+    NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb,
+    double left, double top, double rect_width, double rect_height
+) {
+    return nebula_nsl_skia_render_common(
+        false, pixels, width, height, argb, left, top, rect_width, rect_height
+    );
+}
+
+extern "C" int64_t nebula_nsl_skia_gpu_render_rect(
+    NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb,
+    double left, double top, double rect_width, double rect_height
+) {
+    return nebula_nsl_skia_render_common(
+        true, pixels, width, height, argb, left, top, rect_width, rect_height
+    );
 }
