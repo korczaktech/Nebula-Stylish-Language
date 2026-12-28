@@ -342,7 +342,7 @@ funcao principal() -> i32: {
         verificar(nao sem_faixa_contraditoria.valido, "Semântica rejeita faixa responsiva contraditória");
     }; senao: { verificar(falso, "Parser aceita sintaxe da faixa contraditória"); };
 
-    var fonte_ambiente: texto = "nsl visual(ambiente): { estilo(base): { preenchimento: 4dp; }; adaptacao(botao, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { preenchimento: 8dp; }; }; faixa(ampla): { largura_minima_tela: 600dp; aplicar: { preenchimento: 24dp; }; }; }; };";
+    var fonte_ambiente: texto = "nsl visual(ambiente): { estilo(base): { preenchimento: 4dp; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; orientacao: \\"retrato\\"; densidade_maxima: 1; aplicar: { preenchimento: 8dp; }; }; faixa(paisagem): { largura_maxima_tela: 599dp; orientacao: \\"paisagem\\"; aplicar: { preenchimento: 16dp; }; }; faixa(alta-densidade): { largura_maxima_tela: 599dp; orientacao: \\"retrato\\"; densidade_minima: 2; aplicar: { preenchimento: 32dp; }; }; faixa(ampla): { largura_minima_tela: 600dp; aplicar: { preenchimento: 24dp; }; }; }; };";
     var parse_ambiente: ParseResult = parser_analisar(fonte_ambiente, "<responsive-environment>");
     verificar(parse_ambiente.valido, "Parser aceita faixas responsivas mutuamente exclusivas");
     se (parse_ambiente.valido): {
@@ -350,8 +350,12 @@ funcao principal() -> i32: {
         verificar(sem_ambiente.valido, "Semântica valida faixas responsivas com limites consistentes");
         var estilo_compacto: StyleSet = nsl_style_resolver_ambiente(parse_ambiente.programa, "base", "botao", "@botao.confirmar", 400, 800, "retrato", 1, "", "");
         var estilo_amplo: StyleSet = nsl_style_resolver_ambiente(parse_ambiente.programa, "base", "botao", "@botao.confirmar", 800, 800, "paisagem", 1, "", "");
-        verificar(estilo_compacto.propriedades[0].valor.conteudo == "8dp", "Resolvedor escolhe faixa compacta conforme largura");
+        var estilo_paisagem: StyleSet = nsl_style_resolver_ambiente(parse_ambiente.programa, "base", "botao", "@botao.confirmar", 400, 800, "paisagem", 1, "", "");
+        var estilo_denso: StyleSet = nsl_style_resolver_ambiente(parse_ambiente.programa, "base", "botao", "@botao.confirmar", 400, 800, "retrato", 2, "", "");
+        verificar(estilo_compacto.propriedades[0].valor.conteudo == "8dp", "Resolvedor escolhe faixa compacta conforme largura e orientação");
         verificar(estilo_amplo.propriedades[0].valor.conteudo == "24dp", "Resolvedor escolhe faixa ampla conforme largura");
+        verificar(estilo_paisagem.propriedades[0].valor.conteudo == "16dp", "Resolvedor considera orientação da tela");
+        verificar(estilo_denso.propriedades[0].valor.conteudo == "32dp", "Resolvedor considera densidade da tela");
     };
 
     var fonte_rgba_alpha_ruim: texto = "nsl visual(rgba-ruim): { estilo(card): { fundo: rgba(0, 0, 0, 1.2); }; };";
