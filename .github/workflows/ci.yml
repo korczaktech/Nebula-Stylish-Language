@@ -21,9 +21,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libharfbuzz-dev libskia-dev libegl-dev libgl-dev fonts-dejavu-core pkg-config
 
-      - name: Build and test Taffy, HarfBuzz and Skia
-        run: bash native/build-and-test.sh
-
       - name: Install Nebula
         run: curl --retry 5 --retry-all-errors --retry-delay 2 -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh -o /tmp/nebula-install.sh && bash /tmp/nebula-install.sh
 
@@ -113,3 +110,6 @@ jobs:
           nebula emit-c external/NML/source/main.nbx -o "$RUNNER_TEMP/nml-integration-tests.c"
           cc -std=c11 -O2 "$RUNNER_TEMP/nml-integration-tests.c" -o "$RUNNER_TEMP/nml-integration-tests" -lm
           (cd external/NML && "$RUNNER_TEMP/nml-integration-tests")
+
+      - name: Build and test Taffy, HarfBuzz and Skia against generated NSL IR
+        run: NSL_STYLE_IR_V2_PATH="$RUNNER_TEMP/app.nslir.v2" bash native/build-and-test.sh
