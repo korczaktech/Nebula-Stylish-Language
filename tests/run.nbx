@@ -10,10 +10,20 @@ importar nsl_module_loader(ModuleProject);
 importar nsl_module_loader(ModuleUnit);
 importar nsl_module_loader(module_project_load);
 importar nsl_diagnostics(nsl_texto_de_u64);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(nsl_style_resolver);
+importar nsl_style_engine(nsl_style_mesclar);
+importar nsl_style_engine(nsl_style_declaracao);
+importar nsl_style_engine(nsl_valor_resolver);
 
 global variavel testes_falhas: u64 = 0;
 global variavel testes_total: u64 = 0;
 funcao contar_unidades(valores: lista_ModuleUnit) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+funcao contar_propriedades_estilo(valores: lista_StyleProperty) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
     retornar total;
@@ -180,6 +190,22 @@ funcao principal() -> i32: {
 
     var projeto_namespace: ModuleProject = module_project_load("tests/fixtures/namespace.nsl");
     verificar(projeto_namespace.valido, "Carregador valida exportação qualificada de namespace");
+
+    var fonte_fase2: texto = "nsl visual(fase2): { tokens(base): { primaria: \"#3157D5\"; espacamento: 12dp; }; tema(claro): { fundo_app: \"#FFFFFF\"; texto_principal: \"#18202A\"; }; tema(escuro): { fundo_app: \"#101820\"; texto_principal: \"#F5F7FA\"; }; estilo(base): { preenchimento: 16dp; raio: 12dp; cor_texto: @tokens.base.primaria; }; estilo(cartao): { herda: @estilo.base; fundo: @tema.fundo_app; sombra_x: 0dp; sombra_y: 4dp; sombra_desfoque: 12dp; sombra_cor: \"#00000020\"; borda_largura: 1dp; borda_cor: \"#DCE2EA\"; escala: 1; rotacao: 0deg; }; estilo(coluna): { modo_layout: \"flex\"; direcao: \"coluna\"; alinhar_itens: \"centro\"; distribuir: \"inicio\"; espacamento: 12dp; largura: preencher; }; estilo grade): {}; };";
+    var parse_fase2: ParseResult = parser_analisar(fonte_fase2, "<phase2>");
+    verificar(parse_fase2.valido, "Parser aceita tokens, temas, herança, Flexbox, cores, bordas, sombras e transformações");
+    se (parse_fase2.valido): {
+        var sem_fase2: SemanticResult = semantic_analyze(parse_fase2.programa, "<phase2>");
+        verificar(sem_fase2.valido, "Semântica valida o conjunto de recursos de estilização da fase 2");
+        var estilo_resolvido: StyleSet = nsl_style_resolver(parse_fase2.programa, "cartao");
+        verificar(contar_propriedades_estilo(estilo_resolvido.propriedades) >= 8, "Resolvedor aplica herança e propriedades locais");
+        var valor_token: Value = nsl_valor_resolver(parse_valido.programa.itens[0].filhos[0].valor, parse_valido.programa.itens, 0);
+        verificar(valor_token.tipo == ValueKind.Texto, "Resolvedor converte referência de token em valor literal");
+        var camada_base: StyleSet = nsl_style_declaracao(parse_fase2.programa.itens[3], "global", 1);
+        var camada_estado: StyleSet = nsl_style_declaracao(parse_fase2.programa.itens[3], "estado", 6);
+        var camada_final: StyleSet = nsl_style_mesclar(camada_base, camada_estado);
+        verificar(contar_propriedades_estilo(camada_final.propriedades) > 0, "Mesclagem de camadas mantém propriedades resolvidas");
+    };
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
