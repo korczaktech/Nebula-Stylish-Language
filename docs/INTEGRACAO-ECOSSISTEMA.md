@@ -17,6 +17,7 @@ A NSL é responsável por cascata, temas, tokens, estados visuais, responsividad
 ## CLI e geração
 
 O CLI NSL oferece:
+- `nsl dependencies arquivo.nsl`: enumera todos os arquivos resolvidos no grafo transitivo;
 - `nsl check arquivo.nsl`: valida o grafo de módulos e a semântica;
 - `nsl emit-ir-v2 arquivo.nsl estilo id tag referencia tema largura altura orientacao densidade`: resolve o estilo no ambiente e emite Style-IR v2;
 - `nsl inspect-ir arquivo.nslir`: inspeciona a representação serializada.
