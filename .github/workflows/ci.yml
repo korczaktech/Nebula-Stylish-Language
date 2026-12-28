@@ -32,7 +32,9 @@ jobs:
         run: nebula check source/nsl_style_engine.nbx
 
       - name: Validate Style-IR sources
-        run: nebula check source/nsl_style_ir.nbx
+        run: |
+          nebula check source/nsl_style_ir.nbx
+          nebula check source/nsl_style_ir_tables.nbx
 
       - name: Validate NSL runtime and NML adapter
         run: |
