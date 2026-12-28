@@ -94,6 +94,31 @@ funcao nsl_style_ir_kind(valor: ValueKind) -> texto: {
     };
 };
 
+funcao nsl_style_ir_valor_serializar(valor: Value, profundidade: u64) -> texto: {
+    se (profundidade >= 32): { retornar "<depth-limit>"; };
+    se (valor.tipo == ValueKind.Lista): {
+        var resultado_lista: texto = "[";
+        var primeiro_item: booleano = verdadeiro;
+        para (item_lista em valor.itens): {
+            se (nao primeiro_item): { resultado_lista = resultado_lista + ","; };
+            resultado_lista = resultado_lista + nsl_style_ir_kind(item_lista.tipo) + ":" + nsl_style_ir_valor_serializar(item_lista, profundidade + 1);
+            primeiro_item = falso;
+        };
+        retornar resultado_lista + "]";
+    };
+    se (valor.tipo == ValueKind.Chamada): {
+        var resultado_chamada: texto = valor.conteudo + "(";
+        var primeiro_argumento: booleano = verdadeiro;
+        para (argumento_chamada em valor.itens): {
+            se (nao primeiro_argumento): { resultado_chamada = resultado_chamada + ","; };
+            resultado_chamada = resultado_chamada + nsl_style_ir_kind(argumento_chamada.tipo) + ":" + nsl_style_ir_valor_serializar(argumento_chamada, profundidade + 1);
+            primeiro_argumento = falso;
+        };
+        retornar resultado_chamada + ")";
+    };
+    retornar nsl_style_ir_escapar(valor.conteudo);
+};
+
 funcao nsl_style_ir_escapar(valor: texto) -> texto: {
     var resultado: texto = substituir_texto(valor, "%", "%25");
     resultado = substituir_texto(resultado, "|", "%7C");
@@ -263,7 +288,7 @@ publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRB
             propriedades = propriedades + [StyleIRProperty(
                 node_id = proximo_id, name = propriedade.nome,
                 value_kind = nsl_style_ir_kind(propriedade.valor.tipo),
-                value = propriedade.valor.conteudo,
+                value = nsl_style_ir_valor_serializar(propriedade.valor, 0),
                 priority = propriedade.prioridade, origin = propriedade.origem,
                 source_line = propriedade.valor.intervalo.inicio.linha
             )];
