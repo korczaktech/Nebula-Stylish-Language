@@ -16,6 +16,7 @@
 #include "core/SkTextBlob.h"
 #include "core/SkTypeface.h"
 #include "ports/SkFontMgr_fontconfig.h"
+#include "ports/SkFontScanner_FreeType.h"
 #include "core/SkPaint.h"
 #include "core/SkSurface.h"
 #include "gpu/ganesh/GrDirectContext.h"
@@ -342,7 +343,7 @@ static int32_t draw_glyph_run(
         return -1;
     }
     if (glyph_count == 0) return 0;
-    sk_sp<SkFontMgr> font_manager = SkFontMgr_New_FontConfig(nullptr, nullptr);
+    sk_sp<SkFontMgr> font_manager = SkFontMgr_New_FontConfig(nullptr, SkFontScanner_Make_FreeType());
     sk_sp<SkTypeface> typeface = font_manager ? font_manager->makeFromFile(font_path) : nullptr;
     if (!typeface) return -2;
     SkFont font(typeface, static_cast<SkScalar>(pixel_size));
