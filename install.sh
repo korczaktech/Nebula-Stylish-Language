@@ -9,8 +9,8 @@ SHARE_DIR="${NSL_SHARE_DIR:-$PREFIX/share}"
 INSTALL_DIR="$SHARE_DIR/nsl"
 TMP_DIR=""
 
-log() { printf '[NSL] %s\\n' "$*"; }
-fail() { printf '[NSL] erro: %s\\n' "$*" >&2; exit 1; }
+log() { printf '[NSL] %s\n' "$*"; }
+fail() { printf '[NSL] erro: %s\n' "$*" >&2; exit 1; }
 cleanup() { if [[ -n "$TMP_DIR" && -d "$TMP_DIR" ]]; then rm -rf "$TMP_DIR"; fi; }
 trap cleanup EXIT
 
@@ -46,7 +46,7 @@ cat > "$BIN_DIR/nsl" <<LAUNCHER
 set -Eeuo pipefail
 NSL_HOME="${NSL_HOME:-$INSTALL_DIR}"
 if [[ ! -f "\$NSL_HOME/source/nsl_main.nbx" ]]; then
-  printf '[NSL] instalação não encontrada em %s\\n' "\$NSL_HOME" >&2
+  printf '[NSL] instalação não encontrada em %s\n' "\$NSL_HOME" >&2
   exit 1
 fi
 if [[ "\${1:-}" == "update" ]]; then
