@@ -209,7 +209,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
             var propriedade: StyleIRProperty = documento.properties[indice];
             var unidade: texto = nsl_ir_unidade(propriedade.value);
             var cor: u64 = nsl_ir_cor_argb(propriedade.value);
-            se (cor != 0 and (propriedade.name == "fundo" ou propriedade.name == "cor" ou
+            se (cor != 0 e (propriedade.name == "fundo" ou propriedade.name == "cor" ou
                 propriedade.name == "cor_texto" ou propriedade.name == "cor_borda" ou
                 propriedade.name == "sombra_cor")): {
                 tabelas.colors = tabelas.colors + [StyleIRColorEntry(
@@ -219,7 +219,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
             se (unidade != ""): {
                 tabelas.dimensions = tabelas.dimensions + [StyleIRDimensionEntry(
                     node_id = no.id, property_index = indice_global,
-                    magnitude_text = propriedade.value, unit = unidade
+                    magnitude_text = substituir_texto(propriedade.value, unidade, ""), unit = unidade
                 )];
             };
             se (nsl_ir_contem(propriedade.origin, "token")): {
