@@ -208,6 +208,7 @@ funcao declaracao_filha_contexto_valido(contexto: texto, nome: texto) -> boolean
         retornar nome == "tokens" ou nome == "tema" ou nome == "estilo" ou nome == "regra" ou nome == "animacao" ou nome == "transicao" ou nome == "adaptacao" ou nome == "namespace";
     };
     se (contexto == "regra"): { retornar nome == "estado"; };
+    se (contexto == "tema"): { retornar nome == "tokens"; };
     se (contexto == "animacao"): { retornar nome == "quadro"; };
     se (contexto == "adaptacao"): { retornar nome == "faixa"; };
     se (contexto == "faixa"): { retornar nome == "aplicar"; };
