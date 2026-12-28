@@ -209,6 +209,20 @@ funcao principal() -> i32: {
         verificar(contar_propriedades_estilo(camada_final.propriedades) > 0, "Mesclagem de camadas mantém propriedades resolvidas");
     };
 
+    var fonte_ciclo_estilos: texto = "nsl visual(ciclo-estilo): { estilo(a): { herda: @estilo.b; }; estilo(b): { herda: @estilo.a; }; };";
+    var parse_ciclo_estilos: ParseResult = parser_analisar(fonte_ciclo_estilos, "<style-cycle>");
+    se (parse_ciclo_estilos.valido): {
+        var sem_ciclo_estilos: SemanticResult = semantic_analyze(parse_ciclo_estilos.programa, "<style-cycle>");
+        verificar(nao sem_ciclo_estilos.valido, "Semântica rejeita herança circular entre estilos");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de ciclo de estilos"); };
+
+    var fonte_estado_invalido: texto = "nsl visual(estado): { regra(botao, @botao.x): { estado(arrastando): { opacidade: 0.5; }; }; };";
+    var parse_estado_invalido: ParseResult = parser_analisar(fonte_estado_invalido, "<invalid-state>");
+    se (parse_estado_invalido.valido): {
+        var sem_estado_invalido: SemanticResult = semantic_analyze(parse_estado_invalido.programa, "<invalid-state>");
+        verificar(nao sem_estado_invalido.valido, "Semântica rejeita estado visual não reconhecido");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de estado visual"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
