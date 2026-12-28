@@ -82,20 +82,32 @@ funcao principal() -> i32: {
         StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#3157D5", itens = [], intervalo = intervalo), origem = "regra", prioridade = 4),
         StyleProperty(nome = "largura", valor = Value(tipo = ValueKind.Numero, conteudo = "120dp", itens = [], intervalo = intervalo), origem = "token:base", prioridade = 2),
         StyleProperty(nome = "familia_fonte", valor = Value(tipo = ValueKind.Texto, conteudo = "Inter", itens = [], intervalo = intervalo), origem = "estilo", prioridade = 3),
-        StyleProperty(nome = "destino", valor = Value(tipo = ValueKind.Referencia, conteudo = "@tokens.base.primaria", itens = [], intervalo = intervalo), origem = "estilo", prioridade = 3)
+        StyleProperty(nome = "destino", valor = Value(tipo = ValueKind.Referencia, conteudo = "@tokens.base.primaria", itens = [], intervalo = intervalo), origem = "estilo", prioridade = 3),
+        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.8", itens = [], intervalo = intervalo), origem = "estado:pressionado", prioridade = 6),
+        StyleProperty(nome = "largura", valor = Value(tipo = ValueKind.Numero, conteudo = "100%", itens = [], intervalo = intervalo), origem = "adaptacao:compacta", prioridade = 5),
+        StyleProperty(nome = "duracao", valor = Value(tipo = ValueKind.Numero, conteudo = "100ms", itens = [], intervalo = intervalo), origem = "animacao:entrada", prioridade = 3),
+        StyleProperty(nome = "modulo", valor = Value(tipo = ValueKind.Texto, conteudo = "tema-base", itens = [], intervalo = intervalo), origem = "importacao", prioridade = 1),
+        StyleProperty(nome = "recurso", valor = Value(tipo = ValueKind.Texto, conteudo = "assets/icone.bin", itens = [], intervalo = intervalo), origem = "recurso", prioridade = 1)
     ]);
     var ir_tabelas_base: StyleIRBuildResult = nsl_style_ir_compilar([
         StyleIRBinding(element_id = 43, tag = "cartao", reference = "@cartao.principal", styles = estilo_tabelas)
     ]);
     var tabelas_especializadas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(ir_tabelas_base.document);
     verificar(tabelas_especializadas.valid, "Builder materializa tabelas especializadas independentes");
-    verificar(nsl_ir_tabelas_validar(tabelas_especializadas, 4), "Validador confere índices das tabelas especializadas");
+    verificar(nsl_ir_tabelas_validar(tabelas_especializadas, 9), "Validador confere índices das tabelas especializadas");
     verificar(tabelas_especializadas.colors[0].argb == 4281423829, "Tabela de cores normaliza hexadecimal para ARGB u32");
     verificar(tabelas_especializadas.dimensions[0].unit == "dp", "Tabela de dimensões separa unidade dp");
     verificar(tabelas_especializadas.tokens[0].token_name == "largura", "Tabela de tokens preserva identificador");
     verificar(tabelas_especializadas.layouts[0].property_name == "largura", "Tabela de layout indexa propriedades geométricas");
     verificar(tabelas_especializadas.typography[0].property_name == "familia_fonte", "Tabela tipográfica indexa propriedades de fonte");
     verificar(tabelas_especializadas.references[0].target == "@tokens.base.primaria", "Tabela de referências preserva destino");
+
+    verificar(tabelas_especializadas.rules[0].priority == 4, "Tabela de regras preserva prioridade e origem");
+    verificar(tabelas_especializadas.animations[0].property_name == "duracao", "Tabela de animações indexa timeline");
+    verificar(tabelas_especializadas.states[0].state_name == "estado:pressionado", "Tabela de estados preserva estado ativo");
+    verificar(tabelas_especializadas.adaptations[0].adaptation_name == "adaptacao:compacta", "Tabela de adaptações preserva breakpoint");
+    verificar(tabelas_especializadas.modules[0].module_name == "tema-base", "Tabela de módulos registra importação");
+    verificar(tabelas_especializadas.resources[0].resource_value == "assets/icone.bin", "Tabela de recursos preserva referência de arquivo");
 
     var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
     verificar(serializado.ok, "Serializador gera formato portátil");
