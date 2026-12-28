@@ -246,7 +246,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
                     property_name = propriedade.name, value = propriedade.value
                 )];
             };
-            se (nsl_ir_nome_animacao(propriedade.name) ou nsl_ir_contem(propriedade.origin, "animacao")): {
+            se (nsl_ir_contem(propriedade.origin, "animacao")): {
                 tabelas.animations = tabelas.animations + [StyleIRAnimationEntry(
                     node_id = no.id, property_index = indice_global,
                     property_name = propriedade.name, value = propriedade.value
