@@ -2,6 +2,9 @@ importar sistema(obter_argumentos_cli);
 importar sistema(arquivo_existe_no_sistema);
 importar sistema(ler_arquivo);
 importar sistema(exibir_linha);
+importar sistema(caracteres_texto);
+importar sistema(tamanho_lista_car);
+importar sistema(car_para_texto);
 importar nsl_tokens(TokenKind);
 importar nsl_tokens(Token);
 importar nsl_scanner(LexResult);
@@ -203,8 +206,22 @@ funcao comando_emit_ir(
         exibir_linha("NSL: falha ao serializar Style-IR.");
         retornar 1;
     };
-    exibir(serializado.text);
+    exibir(nsl_texto_sem_quebra_final(serializado.text));
     retornar 0;
+};
+
+funcao nsl_texto_sem_quebra_final(valor: texto) -> texto: {
+    var caracteres = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
+    se (total == 0): { retornar valor; };
+    se (car_para_texto(caracteres[total - 1]) != "\\n"): { retornar valor; };
+    var resultado: texto = "";
+    var indice: u64 = 0;
+    enquanto (indice + 1 < total): {
+        resultado = resultado + car_para_texto(caracteres[indice]);
+        indice = indice + 1;
+    };
+    retornar resultado;
 };
 
 funcao comando_emit_ir_v2(
@@ -277,7 +294,7 @@ funcao comando_emit_ir_v2(
         para (diagnostico_serializacao em serializado.diagnostics): { exibir_linha(diagnostico_serializacao); };
         retornar 1;
     };
-    exibir(serializado.text);
+    exibir(nsl_texto_sem_quebra_final(serializado.text));
     retornar 0;
 };
 
