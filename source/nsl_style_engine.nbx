@@ -8,6 +8,7 @@ importar nsl_ast(SourcePosition);
 importar nsl_ast(SourceSpan);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(car_para_texto);
+importar runtime_texto(comeca_com);
 importar nsl_module_loader(ModuleProject);
 
 publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
@@ -123,6 +124,40 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
     retornar nsl_style_herdar_rec(programa, nome, [], 3);
 };
 
+funcao nsl_style_localizar_ref_rec(itens: lista_Node, prefixo: texto, referencia: texto) -> Node: {
+    for (no in itens): {
+        se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estilo" e contar_argumentos_estilo(no.argumentos) == 1): {
+            se (referencia == prefixo + "estilo." + no.argumentos[0].valor.conteudo): { retornar no; };
+        };
+        se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "namespace" e contar_argumentos_estilo(no.argumentos) == 1): {
+            var novo_prefixo: texto = prefixo + "namespace." + no.argumentos[0].valor.conteudo + ".";
+            var encontrado: Node = nsl_style_localizar_ref_rec(no.filhos, novo_prefixo, referencia);
+            se (encontrado.nome != ""): { retornar encontrado; };
+        };
+    };
+    var posicao_vazia: SourcePosition = SourcePosition(linha = 0, coluna = 0, deslocamento = 0);
+    var intervalo_vazio: SourceSpan = SourceSpan(inicio = posicao_vazia, fim = posicao_vazia);
+    retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = intervalo_vazio), caminho = "", intervalo = intervalo_vazio);
+};
+funcao nsl_style_herdar_ref_rec(programa: StyleProgram, referencia: texto, pilha: lista_texto, prioridade: u64) -> StyleSet: {
+    var resultado: StyleSet = nsl_style_vazio();
+    se (referencia == ""): { retornar resultado; };
+    para (visitado em pilha): { se (visitado == referencia): { retornar resultado; }; };
+    var no: Node = nsl_style_localizar_ref_rec(programa.itens, "@", referencia);
+    se (no.nome == ""): { retornar resultado; };
+    var nova_pilha: lista_texto = anexar_texto(pilha, [referencia]);
+    para (filho in no.filhos): {
+        se (filho.tipo == NodeKind.Propriedade e filho.nome == "herda" e filho.valor.tipo == ValueKind.Referencia): {
+            resultado = nsl_style_herdar_ref_rec(programa, filho.valor.conteudo, nova_pilha, prioridade);
+        };
+    };
+    retornar nsl_style_mesclar(resultado, nsl_style_declaracao(no, referencia, prioridade));
+};
+publico funcao nsl_style_resolver_referencia(programa: StyleProgram, referencia: texto) -> StyleSet: {
+    retornar nsl_style_herdar_ref_rec(programa, referencia, [], nsl_style_prioridade(StylePriority.Reutilizavel));
+};
+
+
 // Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
 publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
@@ -213,7 +248,10 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
     var resultado: StyleSet = nsl_style_vazio();
     resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", "global"), "global", nsl_style_prioridade(StylePriority.Global));
     resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", tipo_elemento), "tipo:" + tipo_elemento, nsl_style_prioridade(StylePriority.TipoElemento));
-    se (nome_estilo != ""): { resultado = nsl_style_mesclar(resultado, nsl_style_resolver(programa, nome_estilo)); };
+    se (nome_estilo != ""): {
+        se (comeca_com(nome_estilo, "@")): { resultado = nsl_style_mesclar(resultado, nsl_style_resolver_referencia(programa, nome_estilo)); };
+        senao: { resultado = nsl_style_mesclar(resultado, nsl_style_resolver(programa, nome_estilo)); };
+    };
     var regra_encontrada: Node = nsl_style_buscar_bloco([], "", "");
     para (regra in programa.itens): {
         se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[0].valor.conteudo == tipo_elemento e regra.argumentos[1].valor.conteudo == referencia): {
