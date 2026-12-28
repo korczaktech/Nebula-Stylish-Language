@@ -5,7 +5,7 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 - Implementação: Nebula (`.nbx`)
 - Fontes da linguagem: `.nsl`
 - Especificação de linguagem: v2.0
-- Fase atual: **Fase 3 — concluída (100%)**
+- Fase atual: **Fase 4 — consolidação e maturidade**
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
@@ -44,6 +44,7 @@ nebula run source/nsl_main.nbx emit-ir-v2 tema.nsl cartao 42 botao - - 800 600 p
 nebula run tests/run.nbx
 nebula run tests/run-phase2.nbx
 nebula run tests/run-phase3.nbx
+nebula run tests/run-phase4.nbx
 bash native/build-and-test.sh
 ```
 
@@ -53,6 +54,7 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 
 - [Arquitetura da Fase 2](docs/ARQUITETURA-FASE-2.md)
 - [Arquitetura da Fase 3](docs/ARQUITETURA-FASE-3.md)
+- [Arquitetura da Fase 4](docs/ARQUITETURA-FASE-4.md)
 - [Contrato NSL–NML Style-IR v2](docs/CONTRATO-NSL-NML.md)
 - [Motores nativos e ABI](native/README.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
@@ -61,3 +63,18 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 - [Roadmap NSL](docs/ROADMAP.md)
 
 A Fase 3 está concluída: Style-IR v2 com doze tabelas especializadas tipadas, builder AST, validação e round-trip versionado; compatibilidade NML v1/v2; runtime de estados, viewport, responsividade, animações e transições; ABI C/FFI no Nebula; integração testada com Taffy, HarfBuzz e Skia CPU/GPU. O pipeline nativo executa Style-IR v2 → Taffy → HarfBuzz → Skia. Consulte `docs/ARQUITETURA-FASE-3.md` e `native/README.md` para limites do adaptador e dependências.
+
+
+## Consolidação da Fase 4
+
+O módulo `source/nsl_phase4.nbx` oferece compilação incremental de Style-IR com fingerprint exato de fonte/dependências, invalidação transitiva, cache LRU limitado, caches de layout e tipografia, ciclo de vida de recursos gráficos, verificação de contraste WCAG, escala tipográfica, preferência de movimento reduzido, seleção de backend CPU/GPU, apresentação por framebuffer ZenithOS, exportação CSS opcional, inspetor e trace da Style-IR.
+
+Comandos de ferramentas sobre um arquivo Style-IR v1:
+
+```sh
+nebula run source/nsl_main.nbx inspect-ir build/tema.nslir
+nebula run source/nsl_main.nbx debug-ir build/tema.nslir
+nebula run source/nsl_main.nbx export-css build/tema.nslir
+```
+
+A exportação CSS é explícita e não altera o núcleo da NSL. A apresentação ZenithOS usa as APIs `graphics_info` e `graphics_present` do runtime Nebula; depende de execução no host com framebuffer disponível. A métrica do orçamento de cache em caracteres é estimativa, não medição do heap físico.
