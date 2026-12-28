@@ -197,8 +197,8 @@ funcao principal() -> i32: {
         verificar(tabelas_ast.animations[0].property_name == "entrada.duracao", "AST popula tabela de animações e keyframes");
         verificar(nsl_ir_tabelas_tem_tipografia(tabelas_ast, "familia_fonte"), "AST resolvida popula tabela tipográfica");
         verificar(nao nsl_ir_tabelas_tem_tipografia(tabelas_ast, "fundo"), "Tabela tipográfica exclui propriedades de cor");
-        verificar(nsl_ir_tabelas_tem_layout(tabelas_ast, "largura"), "Tabela de layout preserva dimensões");
-        verificar(nao nsl_ir_tabelas_tem_layout(tabelas_ast, "fundo"), "Tabela de layout exclui propriedades de cor");
+        verificar(nsl_ir_tabelas_tem_layout(tabelas_especializadas, "largura"), "Tabela de layout preserva dimensões");
+        verificar(nao nsl_ir_tabelas_tem_layout(tabelas_especializadas, "fundo"), "Tabela de layout exclui propriedades de cor");
         verificar(tabelas_ast.resources[0].resource_value == "assets/button.png", "AST popula tabela de recursos");
         verificar(tabelas_ast.rules[0].origin != "", "AST preserva origem e prioridade de regras");
         var ast_wire: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
