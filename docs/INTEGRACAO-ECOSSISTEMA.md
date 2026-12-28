@@ -8,11 +8,20 @@ A NSL é responsável por cascata, temas, tokens, estados visuais, responsividad
 
 ## Associação com NML
 
-- A NSL recebe bindings com element_id fornecidos pela NML.
-- element_id é o ID do elemento na NML IR; node_id é identidade local da tabela Style-IR.
+- A NSL recebe bindings com `element_id` fornecidos pela NML.
+- `element_id` é o ID do elemento na NML IR; `node_id` é identidade local da tabela Style-IR.
 - Os IDs devem ser não nulos e únicos; referências sem elemento correspondente bloqueiam a integração.
-- O emissor integrado deve gerar Style-IR v2, preservando os registros-base e tabelas especializadas.
+- O emissor integrado gera Style-IR v2, preservando os registros-base e tabelas especializadas.
 - A NML continua responsável por validar e aplicar a IR ao seu modelo visual.
+
+## CLI e geração
+
+O CLI NSL oferece:
+- `nsl check arquivo.nsl`: valida o grafo de módulos e a semântica;
+- `nsl emit-ir-v2 arquivo.nsl estilo id tag referencia tema largura altura orientacao densidade`: resolve o estilo no ambiente e emite Style-IR v2;
+- `nsl inspect-ir arquivo.nslir`: inspeciona a representação serializada.
+
+O build composto invoca o CLI para cada binding NML/NSL e combina as saídas v2, ajustando índices locais sem alterar os IDs dos elementos.
 
 ## Compatibilidade
 
