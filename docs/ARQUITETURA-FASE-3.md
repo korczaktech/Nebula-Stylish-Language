@@ -34,7 +34,6 @@ O módulo `source/nsl_style_runtime.nbx` implementa:
 - compilação de declarações `animacao` em timelines;
 - criação de transições entre dois documentos Style-IR por comparação de propriedades;
 - avanço temporal com atraso, duração, repetição e direção alternada;
-- interpolação numérica e dimensional;
 - aplicação de frames sobre a Style-IR, mantendo as tabelas contíguas;
 - serialização do resultado para atualização da NML.
 
