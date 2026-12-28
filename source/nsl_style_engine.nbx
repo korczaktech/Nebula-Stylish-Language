@@ -146,7 +146,7 @@ funcao nsl_style_herdar_ref_rec(programa: StyleProgram, referencia: texto, pilha
     var no: Node = nsl_style_localizar_ref_rec(programa.itens, "@", referencia);
     se (no.nome == ""): { retornar resultado; };
     var nova_pilha: lista_texto = anexar_texto(pilha, [referencia]);
-    para (filho in no.filhos): {
+    para (filho em no.filhos): {
         se (filho.tipo == NodeKind.Propriedade e filho.nome == "herda" e filho.valor.tipo == ValueKind.Referencia): {
             resultado = nsl_style_herdar_ref_rec(programa, filho.valor.conteudo, nova_pilha, prioridade);
         };
@@ -253,7 +253,7 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
         senao: { resultado = nsl_style_mesclar(resultado, nsl_style_resolver(programa, nome_estilo)); };
     };
     var regra_encontrada: Node = nsl_style_buscar_bloco([], "", "");
-    para (regra in programa.itens): {
+    para (regra em programa.itens): {
         se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[1].valor.conteudo == referencia): {
             regra_encontrada = regra;
             resultado = nsl_style_mesclar_no(resultado, regra, "referencia:" + referencia, nsl_style_prioridade(StylePriority.ReferenciaDireta));
@@ -344,7 +344,7 @@ funcao nsl_style_aplicar_estados(programa: StyleProgram, referencia: texto, esta
     var ordem: lista_texto = ["normal", "ativo", "selecionado", "sobreposto", "foco", "pressionado", "desabilitado"];
     para (nome_estado em ordem): {
         se (nsl_style_lista_contem(estados, nome_estado)): {
-            para (regra_estado in programa.itens): {
+            para (regra_estado em programa.itens): {
                 se (regra_estado.tipo == NodeKind.DeclaracaoBloco e regra_estado.nome == "regra" e contar_argumentos_estilo(regra_estado.argumentos) == 2 e regra_estado.argumentos[1].valor.conteudo == referencia): {
                     var estado_no: Node = nsl_style_buscar_filho(regra_estado.filhos, "estado", nome_estado);
                     se (estado_no.nome != ""): {
