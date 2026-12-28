@@ -29,5 +29,5 @@ g++ -std=c++20 -O2 \
   $(pkg-config --libs harfbuzz) \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
-  -o "$ROOT/native/tests/nsl-native-pipeline-tests"
+  -o "$ROOT/native/tests/nsl-native-pipeline-tests" "${NSL_STYLE_IR_V2_PATH:-$ROOT/tests/fixtures/app.nslir.v2}"
 "$ROOT/native/tests/nsl-native-pipeline-tests"
