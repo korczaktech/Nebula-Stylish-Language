@@ -1,6 +1,8 @@
 importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(nsl_style_ir_compilar);
 importar nsl_style_ir(nsl_style_ir_validar);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
@@ -80,6 +82,13 @@ publico estrutura StyleIRResourceEntry: {
     property_index: u64,
     resource_name: texto,
     resource_value: texto;
+};
+
+publico estrutura StyleIRCompleteBuildResult: {
+    ok: booleano,
+    document: StyleIRDocument,
+    tables: StyleIRSpecializedTables,
+    diagnostics: lista_texto;
 };
 
 publico estrutura StyleIRSpecializedTables: {
@@ -290,6 +299,26 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
     };
     tabelas.valid = verdadeiro;
     retornar tabelas;
+};
+
+publico funcao nsl_style_ir_compilar_com_tabelas(bindings: lista_StyleIRBinding) -> StyleIRCompleteBuildResult: {
+    var base: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
+    se (nao base.ok): {
+        retornar StyleIRCompleteBuildResult(
+            ok = falso, document = base.document, tables = nsl_ir_tabelas_vazias(),
+            diagnostics = ["NSL-IR-TABLE-002: falha ao compilar a Style-IR base."]
+        );
+    };
+    var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(base.document);
+    se (nao nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(base.document.properties))): {
+        retornar StyleIRCompleteBuildResult(
+            ok = falso, document = base.document, tables = tabelas,
+            diagnostics = ["NSL-IR-TABLE-003: tabelas especializadas inválidas."]
+        );
+    };
+    retornar StyleIRCompleteBuildResult(
+        ok = verdadeiro, document = base.document, tables = tabelas, diagnostics = []
+    );
 };
 
 publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantidade_properties: u64) -> booleano: {
