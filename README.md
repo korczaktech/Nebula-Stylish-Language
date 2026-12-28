@@ -34,7 +34,7 @@ nebula run source/nsl_main.nbx tokens tema.nsl
 nebula run source/nsl_main.nbx parse tema.nsl
 nebula run source/nsl_main.nbx check tema.nsl
 nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
-nebula run source/nsl_main.nbx emit-ir tema.nsl cartao 42 botao @botao.confirmar - 800 600 paisagem 1000
+nebula run source/nsl_main.nbx emit-ir tema.nsl cartao 42 botao - escuro 800 600 paisagem 1000
 ```
 
 ## Testes
