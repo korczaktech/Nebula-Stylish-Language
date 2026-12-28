@@ -20,3 +20,14 @@ export LD_LIBRARY_PATH="$ROOT/native/taffy/target/release:${LD_LIBRARY_PATH:-}"
 export LIBGL_ALWAYS_SOFTWARE=1
 export EGL_PLATFORM=surfaceless
 "$ROOT/native/tests/nsl-native-tests"
+
+g++ -std=c++20 -O2 \
+  -I native/include -I /usr/include/skia \
+  $(pkg-config --cflags harfbuzz) \
+  native/graphics_bridge.cpp native/tests/test_nsl_pipeline.cpp \
+  -L native/taffy/target/release -lnsl_native_taffy \
+  $(pkg-config --libs harfbuzz) \
+  -lskia -lEGL -lGL -ldl -lpthread \
+  -Wl,-rpath,"$ROOT/native/taffy/target/release" \
+  -o "$ROOT/native/tests/nsl-native-pipeline-tests"
+"$ROOT/native/tests/nsl-native-pipeline-tests"
