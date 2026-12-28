@@ -63,12 +63,13 @@ funcao sufixo_numero(valor: texto) -> texto: {
 funcao valor_dimensao_valido(valor: Value) -> booleano: {
     se (valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
-        retornar unidade == "dp" ou unidade == "%" ou unidade == "fr";
+        retornar unidade == "dp" ou unidade == "%";
     };
     se (valor.tipo == ValueKind.Identificador): {
         retornar valor.conteudo == "automatico" ou valor.conteudo == "minimo" ou valor.conteudo == "maximo" ou valor.conteudo == "preencher";
     };
     se (valor.tipo == ValueKind.Lista): {
+        se (contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
         para (item em valor.itens): { se (nao valor_dimensao_valido(item)): { retornar falso; }; };
         retornar verdadeiro;
     };
@@ -217,7 +218,8 @@ funcao gradiente_valido(valor: Value) -> booleano: {
     var possui_cores: booleano = falso;
     para (argumento em valor.itens): {
         se (argumento.conteudo == "direcao" e contar_valores_gradiente(argumento.itens) == 1): {
-            se (argumento.itens[0].tipo == ValueKind.Numero ou argumento.itens[0].tipo == ValueKind.Identificador): { possui_direcao = verdadeiro; };
+            se (argumento.itens[0].tipo == ValueKind.Numero e sufixo_numero(argumento.itens[0].conteudo) == "deg"): { possui_direcao = verdadeiro; };
+            se (argumento.itens[0].tipo == ValueKind.Identificador e (argumento.itens[0].conteudo == "horizontal" ou argumento.itens[0].conteudo == "vertical" ou argumento.itens[0].conteudo == "diagonal")): { possui_direcao = verdadeiro; };
         };
         se (argumento.conteudo == "cores" e contar_valores_gradiente(argumento.itens) == 1): {
             var cores_extraidas: Value = argumento.itens[0];
@@ -228,6 +230,10 @@ funcao gradiente_valido(valor: Value) -> booleano: {
         };
     };
     retornar possui_direcao e possui_cores;
+};
+funcao bloco_tem_propriedade(no: Node, nome: texto) -> booleano: {
+    para (item_bloco em no.filhos): { se (item_bloco.tipo == NodeKind.Propriedade e item_bloco.nome == nome): { retornar verdadeiro; }; };
+    retornar falso;
 };
 funcao propriedade_animavel(nome: texto) -> booleano: {
     retornar nome == "opacidade" ou nome == "escala" ou nome == "rotacao" ou nome == "deslocamento_x" ou nome == "deslocamento_y" ou nome == "fundo" ou nome == "cor" ou nome == "cor_texto" ou nome == "borda_cor" ou nome == "raio" ou nome == "sombra_x" ou nome == "sombra_y" ou nome == "sombra_desfoque" ou nome == "preenchimento" ou nome == "margem";
@@ -438,6 +444,8 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             se (n.nome == "faixa" e nao faixa_tem_condicao(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S019", "Faixa responsiva precisa de pelo menos uma condição ambiental.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "faixa" e nao faixa_intervalo_valido(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S020", "Faixa responsiva possui limites inválidos ou contraditórios.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "quadro" e semantic_contar_argumentos(n.argumentos) == 1 e nao quadro_percentual_valido(n.argumentos[0].valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S021", "Quadro de animação exige percentual entre 0% e 100%.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "animacao" e nao bloco_tem_propriedade(n, "duracao")): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S023", "Animação exige uma duração explícita.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "transicao" e (nao bloco_tem_propriedade(n, "duracao") ou nao bloco_tem_propriedade(n, "propriedades"))): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S024", "Transição exige duração e lista de propriedades.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "quadro" e nao quadro_propriedades_animaveis(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S022", "Quadro contém propriedade que não pode ser animada.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
