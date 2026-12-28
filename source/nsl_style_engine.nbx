@@ -4,6 +4,8 @@ importar nsl_ast(Value);
 importar nsl_ast(Node);
 importar nsl_ast(Argument);
 importar nsl_ast(StyleProgram);
+importar nsl_ast(SourcePosition);
+importar nsl_ast(SourceSpan);
 
 publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
 publico estrutura StyleProperty: {
@@ -184,6 +186,60 @@ publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade:
         };
     };
     retornar valor;
+};
+
+
+funcao nsl_style_buscar_bloco(itens: lista_Node, nome: texto, identificador: texto) -> Node: {
+    para (n em itens): {
+        se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == nome e contar_argumentos_estilo(n.argumentos) == 1 e n.argumentos[0].valor.conteudo == identificador): { retornar n; };
+    };
+    var posicao_vazia: SourcePosition = SourcePosition(linha = 0, coluna = 0, deslocamento = 0);
+    var intervalo_vazio: SourceSpan = SourceSpan(inicio = posicao_vazia, fim = posicao_vazia);
+    retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = intervalo_vazio), caminho = "", intervalo = intervalo_vazio);
+};
+funcao nsl_style_mesclar_no(base: StyleSet, no: Node, origem: texto, prioridade: u64) -> StyleSet: {
+    se (no.nome == ""): { retornar base; };
+    retornar nsl_style_mesclar(base, nsl_style_declaracao(no, origem, prioridade));
+};
+funcao nsl_style_buscar_filho(itens: lista_Node, nome: texto, identificador: texto) -> Node: {
+    retornar nsl_style_buscar_bloco(itens, nome, identificador);
+};
+publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
+    var resultado: StyleSet = nsl_style_vazio();
+    resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", "global"), "global", nsl_style_prioridade(StylePriority.Global));
+    resultado = nsl_style_mesclar_no(resultado, nsl_style_buscar_bloco(programa.itens, "estilo", tipo_elemento), "tipo:" + tipo_elemento, nsl_style_prioridade(StylePriority.TipoElemento));
+    se (nome_estilo != ""): { resultado = nsl_style_mesclar(resultado, nsl_style_resolver(programa, nome_estilo)); };
+    var regra_encontrada: Node = nsl_style_buscar_bloco([], "", "");
+    para (regra in programa.itens): {
+        se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[0].valor.conteudo == tipo_elemento e regra.argumentos[1].valor.conteudo == referencia): {
+            regra_encontrada = regra;
+            resultado = nsl_style_mesclar_no(resultado, regra, "referencia:" + referencia, nsl_style_prioridade(StylePriority.ReferenciaDireta));
+        };
+    };
+    se (faixa_ativa != ""): {
+        para (adaptacao em programa.itens): {
+            se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[0].valor.conteudo == tipo_elemento e adaptacao.argumentos[1].valor.conteudo == referencia): {
+                var faixa: Node = nsl_style_buscar_filho(adaptacao.filhos, "faixa", faixa_ativa);
+                se (faixa.nome != ""): {
+                    para (bloco_aplicar em faixa.filhos): {
+                        se (bloco_aplicar.tipo == NodeKind.DeclaracaoBloco e bloco_aplicar.nome == "aplicar"): {
+                            resultado = nsl_style_mesclar_no(resultado, bloco_aplicar, "responsivo:" + faixa_ativa, nsl_style_prioridade(StylePriority.Responsivo));
+                        };
+                    };
+                };
+            };
+        };
+    };
+    se (estado_ativo != "" e regra_encontrada.nome != ""): {
+        var estado: Node = nsl_style_buscar_filho(regra_encontrada.filhos, "estado", estado_ativo);
+        resultado = nsl_style_mesclar_no(resultado, estado, "estado:" + estado_ativo, nsl_style_prioridade(StylePriority.Estado));
+    };
+    var final: lista_StyleProperty = [];
+    para (propriedade em resultado.propriedades): {
+        var valor: Value = nsl_valor_resolver_tema(propriedade.valor, programa.itens, tema_ativo, 0);
+        final = anexar_propriedade(final, [StyleProperty(nome = propriedade.nome, valor = valor, origem = propriedade.origem, prioridade = propriedade.prioridade)]);
+    };
+    retornar StyleSet(propriedades = final);
 };
 
 publico funcao nsl_style_resolver_tema(programa: StyleProgram, nome: texto, tema_ativo: texto) -> StyleSet: {
