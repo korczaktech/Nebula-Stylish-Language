@@ -340,6 +340,25 @@ funcao principal() -> i32: {
         verificar(estilo_amplo.propriedades[0].valor.conteudo == "24dp", "Resolvedor escolhe faixa ampla conforme largura");
     };
 
+    var fonte_rgba_alpha_ruim: texto = "nsl visual(rgba-ruim): { estilo(card): { fundo: rgba(0, 0, 0, 1.2); }; };";
+    var parse_rgba_alpha_ruim: ParseResult = parser_analisar(fonte_rgba_alpha_ruim, "<rgba-alpha-invalid>");
+    se (parse_rgba_alpha_ruim.valido): {
+        var sem_rgba_alpha_ruim: SemanticResult = semantic_analyze(parse_rgba_alpha_ruim.programa, "<rgba-alpha-invalid>");
+        verificar(nao sem_rgba_alpha_ruim.valido, "Semântica rejeita alpha RGBA acima de 1");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do RGBA inválido"); };
+    var fonte_animacao_nao_animavel: texto = "nsl visual(animacao-nao-animavel): { animacao(entrada): { duracao: 200ms; quadro(50%): { direcao: \\"linha\\"; }; }; };";
+    var parse_animacao_nao_animavel: ParseResult = parser_analisar(fonte_animacao_nao_animavel, "<animation-property-invalid>");
+    se (parse_animacao_nao_animavel.valido): {
+        var sem_animacao_nao_animavel: SemanticResult = semantic_analyze(parse_animacao_nao_animavel.programa, "<animation-property-invalid>");
+        verificar(nao sem_animacao_nao_animavel.valido, "Semântica rejeita propriedade não animável em keyframe");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do keyframe inválido"); };
+    var fonte_transicao_nao_animavel: texto = "nsl visual(transicao-nao-animavel): { transicao(mudanca): { propriedades: [\\"modo_layout\\"]; duracao: 150ms; }; };";
+    var parse_transicao_nao_animavel: ParseResult = parser_analisar(fonte_transicao_nao_animavel, "<transition-property-invalid>");
+    se (parse_transicao_nao_animavel.valido): {
+        var sem_transicao_nao_animavel: SemanticResult = semantic_analyze(parse_transicao_nao_animavel.programa, "<transition-property-invalid>");
+        verificar(nao sem_transicao_nao_animavel.valido, "Semântica rejeita propriedade não animável em transição");
+    }; senao: { verificar(falso, "Parser aceita sintaxe da transição inválida"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
