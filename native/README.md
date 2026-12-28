@@ -15,6 +15,8 @@ A API de sistema está em `source/Nebula/source/sistema.nbx`; a fachada tipada c
 
 ## Testes
 
+Para execução local, use o compilador Nebula construído a partir do `main` atual; binários de versões anteriores podem não conter as novas APIs `nsl_*` de sistema. O CI constrói esse compilador com Stage2 antes dos testes.
+
 Execute na raiz do repositório:
 
 ```sh
