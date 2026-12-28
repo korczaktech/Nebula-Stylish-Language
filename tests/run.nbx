@@ -20,6 +20,7 @@ importar nsl_style_engine(nsl_style_resolver_tema);
 importar nsl_style_engine(nsl_style_resolver_cascata);
 importar nsl_style_engine(nsl_style_resolver_ambiente);
 importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
+importar nsl_style_engine(nsl_style_resolver_referencia);
 importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
 importar nsl_style_engine(nsl_valor_resolver);
@@ -203,6 +204,10 @@ funcao principal() -> i32: {
 
     var projeto_namespace: ModuleProject = module_project_load("tests/fixtures/namespace.nsl");
     verificar(projeto_namespace.valido, "Carregador valida exportação qualificada de namespace");
+    var estilo_namespace: StyleSet = nsl_style_resolver_projeto_cascata(projeto_namespace, "@namespace.interface.estilo.card", "", "", "", "", "");
+    verificar(contar_propriedades_estilo(estilo_namespace.propriedades) == 1, "Resolvedor localiza estilo qualificado dentro de namespace");
+    verificar(estilo_namespace.propriedades[0].valor.conteudo == "#FFFFFF", "Resolvedor de namespace retorna propriedades do estilo exportado");
+
 
     var fonte_fase2: texto = "nsl visual(fase2): { tokens(base): { primaria: \"#3157D5\"; espacamento: 12dp; }; tema(claro): { fundo_app: \"#FFFFFF\"; texto_principal: \"#18202A\"; }; tema(escuro): { tokens(base): { primaria: \"#7C3AED\"; }; fundo_app: \"#101820\"; texto_principal: \"#F5F7FA\"; }; estilo(base): { preenchimento: 16dp; raio: 12dp; cor_texto: @tokens.base.primaria; }; estilo(cartao): { herda: @estilo.base; fundo: @tema.fundo_app; sombra_x: 0dp; sombra_y: 4dp; sombra_desfoque: 12dp; sombra_cor: \"#00000020\"; borda_largura: 1dp; borda_cor: \"#DCE2EA\"; escala: 1; rotacao: 0deg; }; estilo(coluna): { modo_layout: \"flex\"; direcao: \"coluna\"; alinhar_itens: \"centro\"; distribuir: \"inicio\"; espacamento: 12dp; largura: preencher; }; estilo(grade): { modo_layout: \"grade\"; colunas: [1fr, 2fr]; linhas: [1fr]; espacamento_colunas: 16dp; espacamento_linhas: 8dp; }; };";
     var parse_fase2: ParseResult = parser_analisar(fonte_fase2, "<phase2>");
