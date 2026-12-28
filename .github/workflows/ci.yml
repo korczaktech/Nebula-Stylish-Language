@@ -33,6 +33,9 @@ jobs:
           cc -std=c11 -O2 "$RUNNER_TEMP/nebula-stage2.c" -o "$RUNNER_TEMP/nebula" -lm
           chmod 0755 "$RUNNER_TEMP/nebula"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          cd "$GITHUB_WORKSPACE"
+          rm -rf source/Nebula
+          mv external/NebulaCompiler source/Nebula
 
       - name: Checkout NML integration target
         run: git clone --depth 1 https://github.com/korczaktech/Nebula-Markup-Language.git external/NML
