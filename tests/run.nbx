@@ -26,6 +26,8 @@ funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
 };
 funcao principal() -> i32: {
     exibir_linha("TRACE 0: início");
+    var lex_vazio: LexResult = scanner_tokenizar("", "<empty>");
+    exibir_linha("TRACE 0.5: lexer vazio");
     var lex_ok: LexResult = scanner_tokenizar("/* início */ nsl visual(x): { estilo(card): { deslocamento_y: -12dp; }; }; // fim", "<lex>");
     verificar(lex_ok.valido, "Lexer aceita comentários, referências de estrutura e dimensão negativa");
     var lex_ruim: LexResult = scanner_tokenizar("nsl visual(x): {}; /* aberto", "<lex-invalid>");
