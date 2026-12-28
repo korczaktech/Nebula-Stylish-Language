@@ -83,9 +83,10 @@ pub unsafe extern "C" fn nsl_taffy_compute(
             .filter_map(|(i, node)| if node.parent_index < 0 { Some(i) } else { None })
             .collect();
         if roots.len() != 1 { return -2; }
-        for node in input {
-            if node.parent_index >= node_count as i32 || node.parent_index == 0 && roots[0] == 0 {
-                if node.parent_index >= 0 && node.parent_index as usize >= node_count { return -2; }
+        for (index, node) in input.iter().enumerate() {
+            if node.parent_index >= 0 &&
+                (node.parent_index as usize >= node_count || node.parent_index as usize == index) {
+                return -2;
             }
         }
         let mut tree: TaffyTree<()> = TaffyTree::new();
