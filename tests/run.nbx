@@ -282,7 +282,7 @@ funcao principal() -> i32: {
         var sem_rgb_ruim: SemanticResult = semantic_analyze(parse_rgb_ruim.programa, "<invalid-rgb>");
         verificar(nao sem_rgb_ruim.valido, "Semântica rejeita componente RGB acima de 255");
     }; senao: { verificar(falso, "Parser aceita sintaxe de RGB inválido"); };
-    var fonte_gradiente_stop_ruim: texto = "nsl visual(gradiente-stop): { estilo(card): { fundo_gradiente: linear(direcao: 90deg, cores: [\\"azul\\", \\"#FFFFFF\\"]); }; };";
+    var fonte_gradiente_stop_ruim: texto = "nsl visual(gradiente-stop): { estilo(card): { fundo_gradiente: linear(direcao: 90deg, cores: [\"azul\", \"#FFFFFF\"]); }; };";
     var parse_gradiente_stop_ruim: ParseResult = parser_analisar(fonte_gradiente_stop_ruim, "<invalid-gradient-stop>");
     se (parse_gradiente_stop_ruim.valido): {
         var sem_gradiente_stop_ruim: SemanticResult = semantic_analyze(parse_gradiente_stop_ruim.programa, "<invalid-gradient-stop>");
