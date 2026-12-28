@@ -1,5 +1,13 @@
 # Changelog NSL
 
+## Não publicado — distribuição da CLI
+
+- Instalador Linux via `install.sh`, com detecção de arquitetura e verificação do runtime Nebula.
+- Launcher `nsl` com versão, validação, análise, compilação Style-IR v2, inspeção, atualização e desinstalação.
+- Workflow de release para pacote-fonte com submódulos e checksums SHA-256.
+- Testes de instalação, execução, atualização e remoção adicionados ao CI.
+- A CLI continua dependendo do compilador/runtime Nebula; ainda não é um binário independente.
+
 ## 1.0.0 — 2026-12-28
 
 Primeira versão estável da Nebula Stylish Language.
