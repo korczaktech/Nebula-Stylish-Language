@@ -31,3 +31,9 @@ A versão v1 permanece legível para compatibilidade. A versão v2 é a saída e
 ## Limite de escopo
 
 A Etapa 1 define contratos, IDs e coordenação da compilação. A integração de estados visuais com Signals NML e atualização incremental pertence à Etapa 2.
+
+## Runtime dinâmico — Etapa 2
+
+O módulo `source/nsl_runtime.nbx` expõe `nsl_runtime_emitir_style_ir_v2`. A função recebe o caminho do projeto NSL, estilo, identidade NML do elemento, viewport, tema e lista de estados ativos. Ela carrega o grafo de módulos, executa a análise semântica, resolve a cascata com estados e serializa uma nova Style-IR v2 com tabelas especializadas. A função não executa lógica de aplicação nem altera Signals; o host Nebula controla quando solicitar uma nova geração e entrega o resultado à NML.
+
+A cada mudança de estado visual, o host solicita uma nova IR e informa à NML que o próximo frame exige redraw completo. Atualizações de propriedades reativas que não alteram o estado visual podem seguir o caminho incremental da NML.
