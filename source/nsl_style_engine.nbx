@@ -100,6 +100,27 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
 };
 
 // Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
+publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
+    se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    para (bloco em itens): {
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens" e contar_argumentos_estilo(bloco.argumentos) > 0): {
+            para (token em bloco.filhos): {
+                se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco.argumentos[0].valor.conteudo + "." + token.nome): {
+                    retornar nsl_valor_resolver_tema(token.valor, itens, tema_ativo, profundidade + 1);
+                };
+            };
+        };
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema" e contar_argumentos_estilo(bloco.argumentos) > 0 e bloco.argumentos[0].valor.conteudo == tema_ativo): {
+            para (token em bloco.filhos): {
+                se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tema." + token.nome): {
+                    retornar nsl_valor_resolver_tema(token.valor, itens, tema_ativo, profundidade + 1);
+                };
+            };
+        };
+    };
+    retornar valor;
+};
+
 publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
     para (bloco em itens): {
