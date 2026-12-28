@@ -28,6 +28,9 @@ jobs:
       - name: Validate style engine sources
         run: nebula check source/nsl_style_engine.nbx
 
+      - name: Validate Style-IR sources
+        run: nebula check source/nsl_style_ir.nbx
+
       - name: Validate semantic sources
         run: nebula check source/nsl_semantic.nbx
 
