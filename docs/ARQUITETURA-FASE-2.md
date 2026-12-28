@@ -19,7 +19,7 @@ O módulo `source/nsl_style_engine.nbx` implementa:
 - `nsl_style_resolver_tema`: resolve valores de estilos para o tema selecionado.
 - `nsl_animacao_resolver` e `nsl_transicao_resolver`: retornam definições estáticas com referências de tokens resolvidas.
 
-A composição é independente da ordem textual das camadas. Conflitos entre declarações de regra com a mesma referência são rejeitados semanticamente. Faixas responsivas sobrepostas na mesma adaptação também são rejeitadas para evitar seleção ambígua.
+A composição é independente da ordem textual das camadas. Conflitos entre declarações de regra com a mesma referência são rejeitados semanticamente. Quando mais de uma faixa corresponde ao ambiente, a faixa com mais condições é escolhida; empates mantêm a primeira faixa declarada.
 
 ## Tokens, temas e valores visuais
 
@@ -58,7 +58,7 @@ Keyframes exigem percentuais de 0% a 100%. Animações exigem duração. Transi�
 
 ## Responsividade
 
-As faixas podem definir limites de largura, altura, orientação e densidade. Limites dimensionais usam `dp`; faixas contraditórias e faixas sobrepostas são rejeitadas. A seleção recebe as métricas do ambiente e escolhe a faixa compatível de maior especificidade. A alteração de viewport e a invalidação seletiva em runtime pertencem à Fase 3.
+As faixas podem definir limites de largura, altura, orientação e densidade. Limites dimensionais usam `dp`; faixas com limites contraditórios são rejeitadas. A seleção recebe as métricas do ambiente e escolhe a faixa compatível de maior especificidade. A alteração de viewport e a invalidação seletiva em runtime pertencem à Fase 3.
 
 ## Módulos e namespaces
 
