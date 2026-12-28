@@ -188,6 +188,9 @@ funcao parser_parse_item() -> Node: {
     parser_esperar(";");
     retornar Node(tipo = NodeKind.Propriedade, nome = nome, argumentos = [], propriedades = [], filhos = [], valor = propriedade, caminho = "", intervalo = parser_span(t.intervalo.inicio));
 };
+funcao parser_resultado_invalido(raiz: texto, nome: texto, inicio: SourcePosition, itens: lista_Node) -> ParseResult: {
+    retornar ParseResult(valido = falso, programa = StyleProgram(raiz = raiz, nome = nome, itens = itens, intervalo = SourceSpan(inicio = inicio, fim = parser_atual().intervalo.fim)), diagnosticos = parser_diagnosticos);
+};
 publico funcao parser_analisar(codigo: texto, arquivo: texto) -> ParseResult: {
     var lex: LexResult = scanner_tokenizar(codigo, arquivo);
     parser_tokens = lex.tokens;
@@ -203,22 +206,42 @@ publico funcao parser_analisar(codigo: texto, arquivo: texto) -> ParseResult: {
         retornar ParseResult(valido = falso, programa = StyleProgram(raiz = "", nome = "", itens = [], intervalo = parser_atual().intervalo), diagnosticos = erros_lexicos);
     };
     var inicio: SourcePosition = parser_atual().intervalo.inicio;
-    parser_esperar("nsl");
-    var raiz: texto = parser_atual().lexema;
-    se (raiz != "programa-base" e raiz != "visual"): {
-        parser_esperar("programa-base ou visual");
+    se (parser_atual().tipo != TokenKind.PalavraReservada ou parser_atual().lexema != "nsl"): {
+        var t: Token = parser_atual();
+        parser_diagnosticos = anexar_d(parser_diagnosticos, [diagnostico_erro("NSL-P002", "Documento deve começar com 'nsl'.", arquivo, t.intervalo.inicio.linha, t.intervalo.inicio.coluna)]);
+        parser_falhou = verdadeiro;
+        retornar parser_resultado_invalido("", "", inicio, []);
     };
     parser_indice = parser_indice + 1;
-    parser_esperar("(");
+    var token_raiz: Token = parser_atual();
+    se (token_raiz.tipo != TokenKind.PalavraReservada ou (token_raiz.lexema != "programa-base" e token_raiz.lexema != "visual")): {
+        parser_diagnosticos = anexar_d(parser_diagnosticos, [diagnostico_erro("NSL-P003", "Raiz inválida. Esperado 'programa-base' ou 'visual'.", arquivo, token_raiz.intervalo.inicio.linha, token_raiz.intervalo.inicio.coluna)]);
+        parser_falhou = verdadeiro;
+        retornar parser_resultado_invalido("", "", inicio, []);
+    };
+    var raiz: texto = token_raiz.lexema;
+    parser_indice = parser_indice + 1;
+    se (nao parser_esperar("(")): { retornar parser_resultado_invalido(raiz, "", inicio, []); };
+    se (parser_atual().tipo != TokenKind.Identificador): {
+        var t_nome: Token = parser_atual();
+        parser_diagnosticos = anexar_d(parser_diagnosticos, [diagnostico_erro("NSL-P004", "A raiz exige um identificador de documento.", arquivo, t_nome.intervalo.inicio.linha, t_nome.intervalo.inicio.coluna)]);
+        parser_falhou = verdadeiro;
+        retornar parser_resultado_invalido(raiz, "", inicio, []);
+    };
     var nome: texto = parser_atual().lexema;
     parser_indice = parser_indice + 1;
-    parser_esperar(")");
-    parser_esperar(":");
-    parser_esperar("{");
+    se (nao parser_esperar(")")): { retornar parser_resultado_invalido(raiz, nome, inicio, []); };
+    se (nao parser_esperar(":")): { retornar parser_resultado_invalido(raiz, nome, inicio, []); };
+    se (nao parser_esperar("{")): { retornar parser_resultado_invalido(raiz, nome, inicio, []); };
     var itens: lista_Node = parser_parse_itens();
-    parser_esperar("}");
-    parser_esperar(";");
-    se (nao parser_fim() e nao parser_falhou): { parser_esperar("fim do arquivo"); };
+    se (parser_falhou): { retornar parser_resultado_invalido(raiz, nome, inicio, itens); };
+    se (nao parser_esperar("}")): { retornar parser_resultado_invalido(raiz, nome, inicio, itens); };
+    se (nao parser_esperar(";")): { retornar parser_resultado_invalido(raiz, nome, inicio, itens); };
+    se (nao parser_fim()): {
+        var sobra: Token = parser_atual();
+        parser_diagnosticos = anexar_d(parser_diagnosticos, [diagnostico_erro("NSL-P005", "Conteúdo inesperado após o fim do documento.", arquivo, sobra.intervalo.inicio.linha, sobra.intervalo.inicio.coluna)]);
+        parser_falhou = verdadeiro;
+    };
     var programa: StyleProgram = StyleProgram(raiz = raiz, nome = nome, itens = itens, intervalo = SourceSpan(inicio = inicio, fim = parser_atual().intervalo.fim));
     retornar ParseResult(valido = nao parser_falhou, programa = programa, diagnosticos = parser_diagnosticos);
 };
