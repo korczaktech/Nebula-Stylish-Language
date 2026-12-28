@@ -454,6 +454,14 @@ publico funcao nsl_backend_selecionar(capabilities: NslPlatformCapabilities, pre
     se (prefer_gpu e capabilities.gpu): { retornar NslBackendSelection(ok = verdadeiro, backend = "skia-gpu", diagnostics = []); };
     retornar NslBackendSelection(ok = verdadeiro, backend = "skia-cpu", diagnostics = []);
 };
+publico funcao nsl_zenithos_frame_validar(
+    info: lista_u64, pixels: lista_u64, width: u64, height: u64, stride: u64, format: u64
+) -> booleano: {
+    se (width == 0 ou height == 0 ou stride < width ou format > 1 ou nsl_a11y_lista_contar(info) < 4): { retornar falso; };
+    se (info[0] != width ou info[1] != height ou info[2] != stride ou info[3] != format): { retornar falso; };
+    se (nsl_a11y_lista_contar(pixels) < stride * height): { retornar falso; };
+    retornar verdadeiro;
+};
 publico funcao nsl_zenithos_apresentar(
     pixels: lista_u64, width: u64, height: u64, stride: u64, format: u64
 ) -> NslZenithPresentResult: {
