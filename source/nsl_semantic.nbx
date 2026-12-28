@@ -474,6 +474,8 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
     var erros_acumulados: lista_Diagnostic = erros;
     var nomes: lista_texto = [];
     var propriedades: lista_texto = [];
+    var referencias_regras: lista_texto = [];
+    var referencias_adaptacoes: lista_texto = [];
     para (n em itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco ou n.tipo == NodeKind.DeclaracaoSimples): {
             se (nsl_lista_contem(nomes, declaracao_chave(n))): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S004", "Declaração duplicada no mesmo escopo: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
@@ -482,6 +484,16 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (contexto != raiz e nao declaracao_filha_contexto_valido(contexto, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S017", "Declaração '" + n.nome + "' não é permitida dentro de '" + contexto + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Argumentos inválidos para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "regra" e semantic_contar_argumentos(n.argumentos) == 2): {
+                var referencia_regra: texto = n.argumentos[1].valor.conteudo;
+                se (nsl_lista_contem(referencias_regras, referencia_regra)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S026", "Mais de uma regra direta declara a mesma referência: '" + referencia_regra + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                referencias_regras = anexar_t(referencias_regras, [referencia_regra]);
+            };
+            se (n.nome == "adaptacao" e semantic_contar_argumentos(n.argumentos) == 2): {
+                var referencia_adaptacao: texto = n.argumentos[1].valor.conteudo;
+                se (nsl_lista_contem(referencias_adaptacoes, referencia_adaptacao)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S027", "Mais de uma adaptação declara a mesma referência: '" + referencia_adaptacao + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                referencias_adaptacoes = anexar_t(referencias_adaptacoes, [referencia_adaptacao]);
+            };
             se (n.nome == "faixa" e nao faixa_tem_condicao(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S019", "Faixa responsiva precisa de pelo menos uma condição ambiental.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "faixa" e nao faixa_intervalo_valido(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S020", "Faixa responsiva possui limites inválidos ou contraditórios.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "quadro" e semantic_contar_argumentos(n.argumentos) == 1 e nao quadro_percentual_valido(n.argumentos[0].valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S021", "Quadro de animação exige percentual entre 0% e 100%.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
