@@ -203,7 +203,7 @@ extern "C" int32_t nsl_skia_gpu_render_rect(
 
     int32_t result = 0;
     {
-        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLMakeEGLInterface());
+        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLInterfaces::MakeEGL());
         if (!gr_context) {
             result = -8;
         } else {
