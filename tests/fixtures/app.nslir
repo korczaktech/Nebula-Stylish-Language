@@ -3,5 +3,5 @@ N|1|42|botao|-|0|5
 P|1|fundo|texto|#3157D5|3|cartao|3
 P|1|preenchimento|lista|[numero:12dp,numero:24dp]|3|cartao|5
 P|1|raio|numero|12dp|3|cartao|6
-P|1|largura|numero|120dp|3|cartao|6
-P|1|altura|numero|48dp|3|cartao|6
+P|1|largura|numero|120dp|3|cartao|7
+P|1|altura|numero|48dp|3|cartao|8
