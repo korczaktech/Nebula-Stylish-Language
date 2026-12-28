@@ -63,49 +63,49 @@ funcao principal() -> i32: {
     se (parse_tipo.valido): {
         var sem_tipo: SemanticResult = semantic_analyze(parse_tipo.programa, "<memoria-type>");
         verificar(nao sem_tipo.valido, "Semântica rejeita tipo incompatível");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
 
     var fonte_unidade: texto = "nsl visual(erro): { estilo(card): { largura: 12px; }; };";
     var parse_unidade: ParseResult = parser_analisar(fonte_unidade, "<memoria-unit>");
     se (parse_unidade.valido): {
         var sem_unidade: SemanticResult = semantic_analyze(parse_unidade.programa, "<memoria-unit>");
         verificar(nao sem_unidade.valido, "Semântica rejeita unidade dimensional não suportada");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de unidade"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de unidade"); };
 
     var fonte_cor: texto = "nsl visual(erro): { estilo(card): { fundo: \"azul\"; }; };";
     var parse_cor: ParseResult = parser_analisar(fonte_cor, "<memoria-color>");
     se (parse_cor.valido): {
         var sem_cor: SemanticResult = semantic_analyze(parse_cor.programa, "<memoria-color>");
         verificar(nao sem_cor.valido, "Semântica rejeita cor em formato inválido");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de cor"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de cor"); };
 
     var fonte_tempo: texto = "nsl visual(erro): { animacao(entrada): { duracao: 200dp; }; };";
     var parse_tempo: ParseResult = parser_analisar(fonte_tempo, "<memoria-time>");
     se (parse_tempo.valido): {
         var sem_tempo: SemanticResult = semantic_analyze(parse_tempo.programa, "<memoria-time>");
         verificar(nao sem_tempo.valido, "Semântica exige ms ou s em propriedades de tempo");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de tempo"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de tempo"); };
 
     var fonte_duplicada: texto = "nsl visual(erro): { estilo(card): { fundo: \"#fff\"; fundo: \"#000\"; }; };";
     var parse_duplicada: ParseResult = parser_analisar(fonte_duplicada, "<memoria-duplicate>");
     se (parse_duplicada.valido): {
         var sem_duplicada: SemanticResult = semantic_analyze(parse_duplicada.programa, "<memoria-duplicate>");
         verificar(nao sem_duplicada.valido, "Semântica rejeita propriedade duplicada");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de propriedade duplicada"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de propriedade duplicada"); };
 
     var fonte_ref: texto = "nsl visual(erro): { estilo(card): { fundo: @tokens.base.inexistente; }; };";
     var parse_ref: ParseResult = parser_analisar(fonte_ref, "<memoria-reference>");
     se (parse_ref.valido): {
         var sem_ref: SemanticResult = semantic_analyze(parse_ref.programa, "<memoria-reference>");
         verificar(nao sem_ref.valido, "Semântica rejeita referência NSL interna não resolvida");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de referência"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de referência"); };
 
     var fonte_declaracao_duplicada: texto = "nsl visual(erro): { estilo(card): {}; estilo(card): {}; };";
     var parse_decl: ParseResult = parser_analisar(fonte_declaracao_duplicada, "<memoria-declaration>");
     se (parse_decl.valido): {
         var sem_decl: SemanticResult = semantic_analyze(parse_decl.programa, "<memoria-declaration>");
         verificar(nao sem_decl.valido, "Semântica rejeita identificador de declaração duplicado");
-    } senao: { verificar(falso, "Parser aceita sintaxe do teste de declaração duplicada"); };
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de declaração duplicada"); };
 
     var fonte_manifesto: texto = "nsl programa-base(principal): { arquivo(unico): \"app.nml\"; visual(unico): \"tema.nsl\"; versao(unico): 2.0; };";
     var parse_manifesto: ParseResult = parser_analisar(fonte_manifesto, "<manifesto>");

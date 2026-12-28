@@ -77,7 +77,7 @@ funcao parser_parse_value() -> Value: {
                     se (parser_aceitar(":")): {
                         var valor_nomeado: Value = parser_parse_value();
                         args = anexar_value(args, [Value(tipo = ValueKind.Chamada, conteudo = argumento.conteudo, itens = [valor_nomeado], intervalo = argumento.intervalo)]);
-                    } senao: { args = anexar_value(args, [argumento]); };
+                    }; senao: { args = anexar_value(args, [argumento]); };
                     se (nao parser_aceitar(",")): { parar; };
                 };
             };

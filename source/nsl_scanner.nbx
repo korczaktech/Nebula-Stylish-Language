@@ -97,11 +97,11 @@ funcao scanner_string(inicio: SourcePosition) -> vazio: {
                 caso 'n': { valor = valor + "\n"; };
                 caso 'r': { valor = valor + "\r"; };
                 caso 't': { valor = valor + "\t"; };
-                caso '"': { valor = valor + '"'; };
-                caso '\\': { valor = valor + '\\'; };
+                caso '"': { valor = valor + car_para_texto(escape_car); };
+                caso '\\': { valor = valor + car_para_texto(escape_car); };
                 padrao: { scanner_erro("NSL-L003", "Sequência de escape inválida.", scanner_estado.linha, scanner_estado.coluna); };
             };
-        } senao: { valor = valor + car_para_texto(c); };
+        }; senao: { valor = valor + car_para_texto(c); };
     };
     se (nao fechou): { scanner_erro("NSL-L004", "Texto não foi encerrado.", inicio.linha, inicio.coluna); };
     scanner_adicionar(TokenKind.Texto, valor, inicio);
@@ -143,7 +143,7 @@ funcao scanner_referencia(inicio: SourcePosition) -> vazio: {
     scanner_avancar();
     se (nao scanner_existe() ou nao eh_alfabetico(scanner_atual())): {
         scanner_erro("NSL-L006", "Referência exige identificador após '@'.", inicio.linha, inicio.coluna);
-    } senao: {
+    }; senao: {
         enquanto (scanner_existe()): {
             var c: car = scanner_atual();
             se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-' ou c == '.'): { valor = valor + car_para_texto(scanner_avancar()); };
@@ -174,7 +174,7 @@ publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
                                 var simbolo: texto = car_para_texto(scanner_avancar());
                                 se (simbolo == "{" ou simbolo == "}" ou simbolo == "(" ou simbolo == ")" ou simbolo == "[" ou simbolo == "]" ou simbolo == ":" ou simbolo == ";" ou simbolo == "," ou simbolo == "."): {
                                     scanner_adicionar(TokenKind.Simbolo, simbolo, inicio);
-                                } senao: { scanner_erro("NSL-L007", "Caractere não reconhecido: '" + simbolo + "'.", inicio.linha, inicio.coluna); };
+                                }; senao: { scanner_erro("NSL-L007", "Caractere não reconhecido: '" + simbolo + "'.", inicio.linha, inicio.coluna); };
                             };
                         };
                     };

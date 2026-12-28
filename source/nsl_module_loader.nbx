@@ -112,7 +112,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
                     loader_remover_em_carga(canonico);
                     retornar falso;
                 };
-            } senao: {
+            }; senao: {
                 loader_adicionar_erro("NSL-M008", "Importações devem usar caminhos relativos ao arquivo atual.", canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
                 loader_remover_em_carga(canonico);
                 retornar falso;

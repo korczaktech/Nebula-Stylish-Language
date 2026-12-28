@@ -146,7 +146,7 @@ funcao verificar_referencia(v: Value, raiz_itens: lista_Node, arquivo: texto, er
     se (v.tipo == ValueKind.Referencia): {
         se (v.conteudo == "@" ou comeca_com(v.conteudo, "@.")): {
             saida = anexar_d(saida, [diagnostico_erro("NSL-S006", "Referência vazia ou malformada.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
-        } senao: {
+        }; senao: {
             se ((comeca_com(v.conteudo, "@tokens.") ou comeca_com(v.conteudo, "@tema.") ou comeca_com(v.conteudo, "@estilo.")) e nao referencia_local_existe(raiz_itens, v.conteudo) e nao module_exported_ref_exists(v.conteudo)): {
                 saida = anexar_d(saida, [diagnostico_erro("NSL-S013", "Referência NSL não resolvida: '" + v.conteudo + "'.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
             };
@@ -186,7 +186,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             var def: PropertyDefinition = propriedade_buscar(n.nome);
             se (contexto == "tokens" ou contexto == "tema" ou contexto == "namespace"): {
                 se (n.valor.tipo == ValueKind.Nulo): { saida = anexar_d(saida, [diagnostico_erro("NSL-S008", "Propriedade exige um valor.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-            } senao: {
+            }; senao: {
                 se (def.tipo == PropertyType.Qualquer): { saida = anexar_d(saida, [diagnostico_erro("NSL-S002", "Propriedade desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 senao: {
                     se (nao propriedade_valor_valido(n.nome, def.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
