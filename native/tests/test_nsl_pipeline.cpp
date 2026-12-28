@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <fstream>
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -74,6 +75,26 @@ int main(int argc, char **argv) {
         &glyph_count
     ) == 0);
     assert(glyph_count > 0);
+
+    constexpr uint32_t text_width = 220;
+    constexpr uint32_t text_height = 64;
+    std::vector<uint32_t> cpu_text_pixels(text_width * text_height, 0);
+    assert(nsl_skia_render_glyphs(
+        text_width, text_height, 0xffffffffu,
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        18.0, 4.0, 32.0, glyphs, glyph_count,
+        cpu_text_pixels.data(), cpu_text_pixels.size()
+    ) == 0);
+    assert(std::any_of(cpu_text_pixels.begin(), cpu_text_pixels.end(), [](uint32_t p) { return p != 0; }));
+
+    std::vector<uint32_t> gpu_text_pixels(text_width * text_height, 0);
+    assert(nsl_skia_gpu_render_glyphs(
+        text_width, text_height, 0xffffffffu,
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        18.0, 4.0, 32.0, glyphs, glyph_count,
+        gpu_text_pixels.data(), gpu_text_pixels.size()
+    ) == 0);
+    assert(std::any_of(gpu_text_pixels.begin(), gpu_text_pixels.end(), [](uint32_t p) { return p != 0; }));
 
     constexpr uint32_t width = 800;
     constexpr uint32_t height = 600;
