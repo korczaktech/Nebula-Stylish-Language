@@ -71,7 +71,9 @@ A Fase 3 está concluída: Style-IR v2 com doze tabelas especializadas tipadas, 
 
 O módulo `source/nsl_phase4.nbx` oferece compilação incremental de Style-IR com fingerprint exato de fonte/dependências, invalidação transitiva, cache LRU limitado, caches de layout e tipografia, ciclo de vida de recursos gráficos, verificação de contraste WCAG, escala tipográfica, preferência de movimento reduzido, seleção de backend CPU/GPU, apresentação por framebuffer ZenithOS, exportação CSS opcional, inspetor e trace da Style-IR.
 
-A versão estável do compilador é `1.0.0` (`nsl --version`). Consulte `CHANGELOG.md` para o conjunto de mudanças.\n\nComandos de ferramentas sobre um arquivo Style-IR v1:
+A versão estável do compilador é `1.0.0` (`nsl --version`). Consulte `CHANGELOG.md` para o conjunto de mudanças.
+
+Comandos de ferramentas sobre um arquivo Style-IR v1:
 
 ```sh
 nebula run source/nsl_main.nbx inspect-ir build/tema.nslir
