@@ -16,7 +16,7 @@ O módulo `source/nsl_style_ir.nbx` implementa uma IR independente da AST e do b
 - Serialização: `nsl_style_ir_serializar`.
 - Desserialização: `nsl_style_ir_desserializar`.
 
-A implementação atual mantém tabelas contíguas de nós e propriedades, com valores compostos preservados em formato canônico. Ainda não materializa todas as tabelas especializadas exigidas pela especificação v2.0 (cores, dimensões, tokens, layouts, tipografia, animações, estados, adaptações, referências, módulos e recursos); essa etapa permanece pendente.\n\nO contrato v1 usa registros textuais versionados. Campos com separadores, percentuais, barras e quebras de linha são escapados. Os limites atuais são 250.000 nós e 1.000.000 de propriedades. A validação verifica versão, identidade, duplicidade, tipo de valor, prioridade, associação de propriedade ao nó e limites de cada faixa contígua.
+A implementação atual mantém tabelas contíguas de nós e propriedades, com valores compostos preservados em formato canônico. Ainda não materializa todas as tabelas especializadas exigidas pela especificação v2.0 (cores, dimensões, tokens, layouts, tipografia, animações, estados, adaptações, referências, módulos e recursos); essa etapa permanece pendente.\n\nO contrato v1 usa registros textuais versionados. Campos com separadores, percentuais, barras e quebras de linha são escapados. Os limites atuais são 250.000 nós e 1.000.000 de propriedades. A validação verifica versão, identidade, duplicidade, tipo de valor, prioridade, associação de propriedade ao nó e limites de cada faixa contígua. O validador especializado também confere índices, unidades, cores normalizadas e prioridades.
 
 ## Contrato com NML
 
@@ -62,7 +62,7 @@ NSL source
 
 ## Testes
 
-- `tests/run-phase3.nbx`: builder, validação, round-trip, adaptador NML, viewport, estados e animações.
+- `tests/run-phase3.nbx`: builder-base, doze tabelas especializadas, validação, round-trip da IR-base, adaptador NML, viewport, estados e animações.
 - NML: teste ponta a ponta cria uma Style-IR serializada, associa a cor ao ID do botão, executa layout e confirma que o pixel chega ao rasterizador.
 - CI da NSL valida os módulos de IR/runtime/adaptador, executa as três suítes, gera a Style-IR pela CLI, compara os fixtures dos dois repositórios e executa os testes NML com o documento gerado.
 - CI da NML valida a implementação, gera o executor C11 de testes e executa a suíte de layout/renderização.
