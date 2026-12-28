@@ -11,6 +11,7 @@ importar nsl_style_ir(StyleIRBinding);
 importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRNode);
+importar nsl_style_ir(StyleIRDiagnostic);
 importar nsl_style_ir(StyleIRBuildResult);
 importar nsl_style_ir(nsl_style_ir_compilar);
 importar runtime_texto(caracteres_texto);
@@ -87,6 +88,12 @@ publico estrutura NslRuntimeAnimationResult: {
 };
 
 funcao nsl_runtime_contar_elementos(valores: lista_NslRuntimeElement) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_runtime_contar_argumentos(valores: lista_Argument) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
     retornar total;
@@ -301,16 +308,16 @@ publico funcao nsl_runtime_animacao_compilar(
                 alternate = falso, lifecycle = "invalid", keyframes = []),
             diagnostics = ["NSL-RT-007: definição de animação ou elemento não encontrado."]);
     };
-    para (filho in definicao.filhos): {
+    para (filho em definicao.filhos): {
         se (filho.tipo == NodeKind.Propriedade): {
             se (filho.nome == "duracao"): { duracao = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
             se (filho.nome == "atraso"): { atraso = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
             se (filho.nome == "repeticoes"): { repeticoes = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
             se (filho.nome == "direcao" e filho.valor.conteudo == "alternar"): { alternar = verdadeiro; };
         };
-        se (filho.tipo == NodeKind.DeclaracaoBloco e filho.nome == "quadro" e tamanho_lista_car(caracteres_texto(filho.argumentos[0].valor.conteudo)) > 0): {
+        se (filho.tipo == NodeKind.DeclaracaoBloco e filho.nome == "quadro" e nsl_runtime_contar_argumentos(filho.argumentos) > 0): {
             var percentual: u64 = nsl_runtime_inteiro_prefixo(filho.argumentos[0].valor.conteudo);
-            para (propriedade_quadro in filho.filhos): {
+            para (propriedade_quadro em filho.filhos): {
                 se (propriedade_quadro.tipo == NodeKind.Propriedade): {
                     keyframes = keyframes + [NslRuntimeKeyframe(
                         property = propriedade_quadro.nome, percentage = percentual,
@@ -377,9 +384,9 @@ publico funcao nsl_runtime_animacao_aplicar(
             indice = indice + 1;
         };
         se (no_ir.element_id == element_id): {
-            para (propriedade_frame in frame.properties): {
+            para (propriedade_frame em frame.properties): {
                 var existe: booleano = falso;
-                para (original in documento.properties): {
+                para (original em documento.properties): {
                     se (original.node_id == no_ir.id e original.name == propriedade_frame.name): { existe = verdadeiro; };
                 };
                 se (nao existe): {
