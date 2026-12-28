@@ -88,7 +88,7 @@ funcao principal() -> i32: {
     verificar(nsl_tipografia_cache_obter(typography_cache, "Inter:14:400", "hello").found, "cache tipográfico reutiliza shaping idêntico");
     verificar(nao nsl_tipografia_cache_obter(typography_cache, "Inter:14:400", "world").found, "cache tipográfico invalida texto alterado");
 
-    var resources: NslResourceManager = nsl_recursos_vazio(1024);
+    var resources: NslResourceManager = nsl_recursos_vazio(256);
     var acquired: NslResourceResult = nsl_recurso_adquirir(resources, "logo", "assets/logo.png", 512);
     verificar(acquired.ok e acquired.entry.references == 1 e acquired.entry.state == "loading", "gerenciador registra e adquire recurso");
     var ready: NslResourceResult = nsl_recurso_estado_atualizar(acquired.manager, "logo", "ready", "");
