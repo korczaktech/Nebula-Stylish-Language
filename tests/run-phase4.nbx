@@ -82,8 +82,9 @@ funcao principal() -> i32: {
     var graph_cache: NslCompileCache = nsl_cache_vazio(10000);
     graph_cache = nsl_cache_inserir(graph_cache, "base", "base-v1", [], "base-ir");
     graph_cache = nsl_cache_inserir(graph_cache, "app", "app-v1", ["base"], "app-ir");
+    graph_cache = nsl_cache_inserir(graph_cache, "view", "view-v1", ["app"], "view-ir");
     var changed_base: NslIncrementalResult = nsl_compilar_incremental(graph_cache, "base", "source-v2", "deps-v2", [], bindings);
-    verificar(changed_base.ok e changed_base.invalidated == 1, "recompilação invalida e contabiliza módulo dependente");
+    verificar(changed_base.ok e changed_base.invalidated == 2, "recompilação invalida e contabiliza módulo dependente");
 
     var layout_cache: NslCompileCache = nsl_cache_vazio(1000);
     layout_cache = nsl_layout_cache_inserir(layout_cache, "root", "800x600", "layout-result");
