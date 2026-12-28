@@ -124,9 +124,10 @@ jobs:
           cc -std=c11 -O2 "$RUNNER_TEMP/nml-integration-tests.c" -o "$RUNNER_TEMP/nml-integration-tests" -lm
           (cd external/NML && "$RUNNER_TEMP/nml-integration-tests")
 
-      - name: Verify Style-IR inspector, debug trace and CSS export
+      - name: Verify NSL 1.0 CLI and Style-IR tools
         shell: bash
         run: |
+          nebula run source/nsl_main.nbx --version | grep -q "NSL 1.0.0"
           nebula run source/nsl_main.nbx inspect-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-inspect.txt"
           grep -q "Style-IR v1" "$RUNNER_TEMP/nsl-inspect.txt"
           nebula run source/nsl_main.nbx debug-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-debug.txt"
