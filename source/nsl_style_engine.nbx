@@ -254,14 +254,14 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
     };
     var regra_encontrada: Node = nsl_style_buscar_bloco([], "", "");
     para (regra in programa.itens): {
-        se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[0].valor.conteudo == tipo_elemento e regra.argumentos[1].valor.conteudo == referencia): {
+        se (regra.tipo == NodeKind.DeclaracaoBloco e regra.nome == "regra" e contar_argumentos_estilo(regra.argumentos) == 2 e regra.argumentos[1].valor.conteudo == referencia): {
             regra_encontrada = regra;
             resultado = nsl_style_mesclar_no(resultado, regra, "referencia:" + referencia, nsl_style_prioridade(StylePriority.ReferenciaDireta));
         };
     };
     se (faixa_ativa != ""): {
         para (adaptacao em programa.itens): {
-            se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[0].valor.conteudo == tipo_elemento e adaptacao.argumentos[1].valor.conteudo == referencia): {
+            se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[1].valor.conteudo == referencia): {
                 var faixa: Node = nsl_style_buscar_filho(adaptacao.filhos, "faixa", faixa_ativa);
                 se (faixa.nome != ""): {
                     para (bloco_aplicar em faixa.filhos): {
