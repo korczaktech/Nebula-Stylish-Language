@@ -211,7 +211,7 @@ funcao comando_emit_ir(
 };
 
 funcao nsl_texto_sem_quebra_final(valor: texto) -> texto: {
-    var caracteres = caracteres_texto(valor);
+    var caracteres: lista_car = caracteres_texto(valor);
     var total: u64 = tamanho_lista_car(caracteres);
     se (total == 0): { retornar valor; };
     se (car_para_texto(caracteres[total - 1]) != "\n"): { retornar valor; };
