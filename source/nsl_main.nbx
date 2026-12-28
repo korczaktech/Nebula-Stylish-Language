@@ -23,8 +23,15 @@ importar nsl_style_engine(StyleSet);
 importar nsl_style_engine(StyleProperty);
 importar nsl_style_engine(nsl_style_resolver_tema);
 importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
+importar nsl_style_engine(nsl_style_resolver_projeto_ambiente);
 importar nsl_style_engine(nsl_tema_existe_projeto);
 importar nsl_style_engine(nsl_tema_existe);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+importar nsl_style_ir(nsl_style_ir_numero_texto);
 
 funcao token_nome(tipo: TokenKind) -> texto: {
     combinar tipo: {
@@ -126,6 +133,70 @@ funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: 
     };
     retornar 0;
 };
+funcao comando_emit_ir(
+    caminho: texto,
+    nome_estilo: texto,
+    element_id_texto: texto,
+    tipo_elemento: texto,
+    referencia: texto,
+    tema: texto,
+    largura_texto: texto,
+    altura_texto: texto,
+    orientacao: texto,
+    densidade_texto: texto
+) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): {
+        exibir_linha("NSL: arquivo não encontrado: " + caminho);
+        retornar 1;
+    };
+    var element_id: u64 = nsl_style_ir_numero_texto(element_id_texto);
+    var largura: u64 = nsl_style_ir_numero_texto(largura_texto);
+    var altura: u64 = nsl_style_ir_numero_texto(altura_texto);
+    var densidade: u64 = nsl_style_ir_numero_texto(densidade_texto);
+    se (element_id == 0 ou tipo_elemento == "" ou largura == 0 ou altura == 0 ou densidade == 0): {
+        exibir_linha("NSL: ID, tipo de elemento e métricas do viewport devem ser válidos.");
+        retornar 2;
+    };
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): { mostrar_diagnosticos(projeto.diagnosticos); retornar 1; };
+    var erros: lista_Diagnostic = [];
+    para (unidade em projeto.unidades): {
+        var sem: SemanticResult = semantic_analyze(unidade.programa, unidade.caminho);
+        erros = anexar_diagnosticos(erros, sem.diagnosticos);
+    };
+    se (contar_diagnosticos(erros) > 0): { mostrar_diagnosticos(erros); retornar 1; };
+    se (tema != "-" e nao nsl_tema_existe_projeto(projeto, tema)): {
+        exibir_linha("NSL: tema não encontrado: " + tema);
+        retornar 1;
+    };
+    var tema_ativo: texto = tema;
+    se (tema == "-"): { tema_ativo = ""; };
+    var resolvido: StyleSet = nsl_style_resolver_projeto_ambiente(
+        projeto, nome_estilo, tipo_elemento, referencia, largura, altura,
+        orientacao, densidade, [], tema_ativo
+    );
+    se (contar_estilo_propriedades(resolvido.propriedades) == 0): {
+        exibir_linha("NSL: nenhuma propriedade visual foi resolvida para o elemento.");
+        retornar 1;
+    };
+    var binding: StyleIRBinding = StyleIRBinding(
+        element_id = element_id, tag = tipo_elemento,
+        reference = referencia, styles = resolvido
+    );
+    var compilado: StyleIRBuildResult = nsl_style_ir_compilar([binding]);
+    se (nao compilado.ok): {
+        exibir_linha("NSL: falha ao construir Style-IR.");
+        retornar 1;
+    };
+    var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
+    se (nao serializado.ok): {
+        exibir_linha("NSL: falha ao serializar Style-IR.");
+        retornar 1;
+    };
+    exibir_linha(serializado.text);
+    retornar 0;
+};
+
 funcao texto_ajuda() -> texto: {
     retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl help";
 };
@@ -140,6 +211,10 @@ funcao executar() -> i32: {
         caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
         caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
         caso "resolve": { se (contar_textos(args) != 4): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_resolve(args[1], args[2], args[3]); };
+        caso "emit-ir": {
+            se (contar_textos(args) != 11): { exibir_linha(texto_ajuda()); retornar 2; };
+            retornar comando_emit_ir(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10]);
+        };
         padrao: { exibir_linha("Comando desconhecido: " + args[0] + "\n\n" + texto_ajuda()); retornar 2; };
     };
 };
