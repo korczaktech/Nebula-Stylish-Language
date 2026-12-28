@@ -61,11 +61,15 @@ publico funcao nsl_nml_adapter_exportar(documento: StyleIRDocument) -> NslNmlAda
             se (nome_nml == ""): {
                 avisos = avisos + ["NSL-NML-002: propriedade preservada na IR, mas não mapeada pelo backend NML: " + propriedade.name];
             }; senao: {
-                resultado = resultado + [NslNmlProperty(
+                se (propriedade.value_kind == "lista" ou propriedade.value_kind == "chamada" ou propriedade.value_kind == "referencia"): {
+                    avisos = avisos + ["NSL-NML-003: valor composto preservado na IR, mas ainda não é aceito pelo backend NML: " + propriedade.name];
+                }; senao: {
+                    resultado = resultado + [NslNmlProperty(
                     element_id = no.element_id, name = nome_nml,
                     value = propriedade.value, value_kind = propriedade.value_kind,
                     priority = propriedade.priority
-                )];
+                    )];
+                };
             };
             indice = indice + 1;
         };
