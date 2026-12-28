@@ -302,14 +302,14 @@ funcao principal() -> i32: {
         verificar(estilo_cascata.propriedades[1].nome == "preenchimento" e estilo_cascata.propriedades[1].valor.conteudo == "12dp", "Faixa responsiva substitui propriedade reutilizável");
     };
 
-    var fonte_grid_minmax: texto = "nsl visual(grid-minmax): { estilo(grade): { modo_layout: \\"grade\\"; colunas: [minmax(120dp, 1fr), 2fr]; linhas: [automatico]; }; };";
+    var fonte_grid_minmax: texto = "nsl visual(grid-minmax): { estilo(grade): { modo_layout: \"grade\"; colunas: [minmax(120dp, 1fr), 2fr]; linhas: [automatico]; }; };";
     var parse_grid_minmax: ParseResult = parser_analisar(fonte_grid_minmax, "<grid-minmax>");
     verificar(parse_grid_minmax.valido, "Parser aceita trilhas Grid com minmax");
     se (parse_grid_minmax.valido): {
         var sem_grid_minmax: SemanticResult = semantic_analyze(parse_grid_minmax.programa, "<grid-minmax>");
         verificar(sem_grid_minmax.valido, "Semântica valida trilhas Grid minmax e fr");
     };
-    var fonte_grid_ruim: texto = "nsl visual(grid-ruim): { estilo(grade): { modo_layout: \\"grade\\"; colunas: [1fr, \\"invalida\\"]; }; };";
+    var fonte_grid_ruim: texto = "nsl visual(grid-ruim): { estilo(grade): { modo_layout: \"grade\"; colunas: [1fr, \"invalida\"]; }; };";
     var parse_grid_ruim: ParseResult = parser_analisar(fonte_grid_ruim, "<grid-invalid>");
     se (parse_grid_ruim.valido): {
         var sem_grid_ruim: SemanticResult = semantic_analyze(parse_grid_ruim.programa, "<grid-invalid>");
@@ -321,7 +321,7 @@ funcao principal() -> i32: {
         var sem_quadro_ruim: SemanticResult = semantic_analyze(parse_quadro_ruim.programa, "<keyframe-invalid>");
         verificar(nao sem_quadro_ruim.valido, "Semântica rejeita keyframe acima de 100%");
     }; senao: { verificar(falso, "Parser aceita sintaxe do keyframe inválido"); };
-    var fonte_faixa_contraditoria: texto = "nsl visual(faixa-contraditoria): { adaptacao(layout, @coluna.conteudo): { faixa(invalida): { largura_minima_tela: 700dp; largura_maxima_tela: 500dp; aplicar: { direcao: \\"coluna\\"; }; }; }; };";
+    var fonte_faixa_contraditoria: texto = "nsl visual(faixa-contraditoria): { adaptacao(layout, @coluna.conteudo): { faixa(invalida): { largura_minima_tela: 700dp; largura_maxima_tela: 500dp; aplicar: { direcao: \"coluna\"; }; }; }; };";
     var parse_faixa_contraditoria: ParseResult = parser_analisar(fonte_faixa_contraditoria, "<range-invalid>");
     se (parse_faixa_contraditoria.valido): {
         var sem_faixa_contraditoria: SemanticResult = semantic_analyze(parse_faixa_contraditoria.programa, "<range-invalid>");
