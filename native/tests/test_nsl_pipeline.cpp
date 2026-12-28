@@ -15,6 +15,11 @@ static std::vector<std::string> split(const std::string &value, char delimiter) 
     return fields;
 }
 
+static double parse_dimension(std::string value) {
+    if (value.size() >= 2 && value.substr(value.size() - 2) == "dp") value.resize(value.size() - 2);
+    return std::stod(value);
+}
+
 static uint32_t parse_argb(const std::string &hex) {
     const uint32_t rgb = static_cast<uint32_t>(std::stoul(hex.substr(1), nullptr, 16));
     return 0xff000000u | rgb;
@@ -28,6 +33,8 @@ int main(int argc, char **argv) {
     uint32_t element_id = 0;
     std::string element_type;
     uint32_t background = 0;
+    double button_width = 0.0;
+    double button_height = 0.0;
     std::string line;
     while (std::getline(input, line)) {
         const auto fields = split(line, '|');
@@ -37,19 +44,24 @@ int main(int argc, char **argv) {
             element_type = fields[3];
         } else if (fields[0] == "P" && fields.size() >= 5 && fields[2] == "fundo") {
             background = parse_argb(fields[4]);
+        } else if (fields[0] == "P" && fields.size() >= 5 && fields[2] == "largura") {
+            button_width = parse_dimension(fields[4]);
+        } else if (fields[0] == "P" && fields.size() >= 5 && fields[2] == "altura") {
+            button_height = parse_dimension(fields[4]);
         }
     }
     assert(element_id == 42);
     assert(element_type == "botao");
     assert(background == 0xff3157d5u);
+    assert(button_width == 120.0 && button_height == 48.0);
 
     NslTaffyNode nodes[] = {
         { 1, -1, 0, 0, 800.0f, 600.0f, 0.0f },
-        { element_id, 0, 0, 0, 120.0f, 48.0f, 0.0f }
+        { element_id, 0, 0, 0, button_width, button_height, 0.0 }
     };
     NslTaffyLayout layouts[2]{};
     assert(nsl_taffy_compute(nodes, 2, 800.0f, 600.0f, layouts, 2) == 0);
-    assert(layouts[1].width == 120.0f && layouts[1].height == 48.0f);
+    assert(layouts[1].width == button_width && layouts[1].height == button_height);
 
     NslGlyph glyphs[128]{};
     size_t glyph_count = 0;
