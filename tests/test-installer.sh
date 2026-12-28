@@ -1,41 +1,34 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/nsl-installer-test.XXXXXX")"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-
-REPO="$TMP/repo"
 HOME_DIR="$TMP/home"
-BIN="$HOME_DIR/.local/bin"
-mkdir -p "$REPO/source" "$HOME_DIR" "$TMP/mock-bin"
-printf 'publico funcao principal() -> i32: { retornar 0; };\n' > "$REPO/source/nsl_main.nbx"
-git -C "$REPO" init -q -b main
-git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' add .
-git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' commit -qm 'fixture'
-git -C "$REPO" tag v9.9.9
-
-cat > "$TMP/mock-bin/nebula" <<'NEBULA'
+mkdir -p "$HOME_DIR" "$TMP/mock-bin"
+cat > "$TMP/mock-bin/nsl-native" <<'BIN'
 #!/usr/bin/env bash
-set -e
-[[ "$1" == "run" ]]
-[[ "$2" == */source/nsl_main.nbx ]]
-shift 2
-if [[ "${1:-}" == "--version" ]]; then
-  echo 'NSL installer test runtime'
-fi
-NEBULA
-chmod +x "$TMP/mock-bin/nebula"
-
-HOME="$HOME_DIR" PATH="$TMP/mock-bin:$PATH" NSL_PREFIX="$HOME_DIR/.local" NSL_REPOSITORY="$REPO" bash "$ROOT/install.sh"
-test -x "$BIN/nsl"
-output="$(HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" --version)"
-grep -q 'NSL installer test runtime' <<< "$output"
-
-HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" update
-
-HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" uninstall
-test ! -e "$BIN/nsl"
+if [[ "${1:-}" == "--version" ]]; then echo "NSL 1.0.0"; exit 0; fi
+echo "NSL native test: ${*:-help}"
+BIN
+chmod 0755 "$TMP/mock-bin/nsl-native"
+cat > "$TMP/mock-bin/curl" <<'CURL'
+#!/usr/bin/env bash
+set -euo pipefail
+out=""
+while (($#)); do
+  if [[ "$1" == "-o" ]]; then out="$2"; shift 2; else shift; fi
+done
+[[ -n "$out" ]]
+cp "$MOCK_NSL_BINARY" "$out"
+CURL
+chmod 0755 "$TMP/mock-bin/curl"
+HOME="$HOME_DIR" PATH="$TMP/mock-bin:/usr/bin:/bin" MOCK_NSL_BINARY="$TMP/mock-bin/nsl-native" NSL_PREFIX="$HOME_DIR/.local" bash "$ROOT/install.sh"
+BIN="$HOME_DIR/.local/bin/nsl"
+test -x "$BIN"
+env -i "$BIN" --version | grep -Fq "NSL 1.0.0"
+HOME="$HOME_DIR" PATH="$TMP/mock-bin:/usr/bin:/bin" MOCK_NSL_BINARY="$TMP/mock-bin/nsl-native" "$BIN" update
+"$BIN" --version | grep -Fq "NSL 1.0.0"
+"$BIN" uninstall
+test ! -e "$BIN"
 test ! -e "$HOME_DIR/.local/share/nsl"
-
-echo 'NSL installer tests: 5 verificações aprovadas'
+echo "NSL installer tests: 5 verificações aprovadas"
