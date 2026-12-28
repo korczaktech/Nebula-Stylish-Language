@@ -15,6 +15,7 @@
 #include "core/SkSurface.h"
 #include "gpu/ganesh/GrDirectContext.h"
 #include "gpu/ganesh/gl/GrGLDirectContext.h"
+#include "gpu/ganesh/gl/egl/GrGLMakeEGLInterface.h"
 #include "gpu/ganesh/SkSurfaceGanesh.h"
 
 #define EGL_EGLEXT_PROTOTYPES 1
@@ -195,7 +196,7 @@ extern "C" int32_t nsl_skia_gpu_render_rect(
 
     int32_t result = 0;
     {
-        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(nullptr);
+        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLMakeEGLInterface());
         if (!gr_context) {
             result = -8;
         } else {
