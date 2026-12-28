@@ -12,7 +12,8 @@ command -v curl >/dev/null 2>&1 || fail "curl não encontrado."
 if [[ "$VERSION" == latest ]]; then
   BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/latest/download"
 else
-  BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/download/v${VERSION}"
+  TAG="$VERSION"; [[ "$TAG" == v* ]] || TAG="v$TAG"
+  BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/download/$TAG"
 fi
 curl -fsSL "$BASE/nsl-linux-x86_64" -o "$TMP/nsl" || fail "binário nativo não publicado para a versão $VERSION."
 curl -fsSL "$BASE/SHA256SUMS" -o "$TMP/SHA256SUMS" || fail "checksum da release não encontrado."
@@ -43,7 +44,12 @@ case "${1:-}" in
     VERSION="${1:-latest}"
     TMP_UPDATE="$(mktemp -d)"
     trap 'rm -rf "$TMP_UPDATE"' EXIT
-    if [[ "$VERSION" == latest ]]; then BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/latest/download"; else BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/download/v$VERSION"; fi
+    if [[ "$VERSION" == latest ]]; then
+      BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/latest/download"
+    else
+      TAG="$VERSION"; [[ "$TAG" == v* ]] || TAG="v$TAG"
+      BASE="https://github.com/korczaktech/Nebula-Stylish-Language/releases/download/$TAG"
+    fi
     curl -fsSL "$BASE/nsl-linux-x86_64" -o "$TMP_UPDATE/nsl"
     curl -fsSL "$BASE/SHA256SUMS" -o "$TMP_UPDATE/SHA256SUMS"
     EXPECTED="$(awk '$2 == "nsl-linux-x86_64" { print $1 }' "$TMP_UPDATE/SHA256SUMS")"
