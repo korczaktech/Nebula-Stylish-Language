@@ -34,3 +34,13 @@ Primeira versão estável da Nebula Stylish Language.
 - O teste GPU de CI usa EGL/OpenGL/Mesa; não certifica aceleração em GPU física.
 - O orçamento do cache em caracteres e os custos estimados de recursos são métricas de gestão, não medição exata do heap.
 - A integração de framebuffer ZenithOS depende de runtime e driver ativos no sistema alvo.
+
+## Distribuição nativa independente
+
+- Adicionado build da CLI nativa Linux x86_64 a partir dos fontes Nebula via backend C11.
+- A execução da CLI não exige `nebula run` nem Nebula instalado.
+- Adicionados stubs explícitos de engines gráficas somente para o binário de CLI; o pipeline gráfico real continua no adaptador nativo de runtime.
+- Instalador baixa binário de release, valida SHA-256 e oferece atualização e remoção.
+- CI adicionada para build nativo e execução em ambiente isolado sem variáveis de ambiente.
+
+Limite: a primeira distribuição é Linux x86_64; a release binária depende da criação de uma tag `v*` e da aprovação da CI.
