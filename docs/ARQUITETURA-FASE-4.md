@@ -10,11 +10,11 @@ A Fase 4 consolida os recursos já implementados sem alterar a semântica da NSL
 
 - `nsl_compilar_incremental` compila Style-IR apenas quando a fonte ou o fingerprint de dependências muda.
 - Um acerto devolve a saída serializada previamente produzida, sem reconstruir a Style-IR.
-- `nsl_cache_invalidar_dependentes` propaga invalidação transitiva por até 64 rodadas, protegendo contra ciclos patológicos.
+- `nsl_cache_invalidar_dependentes` propaga invalidação transitiva até que nenhum módulo dependente permaneça invalidado, com limite dinâmico baseado no número de entradas do cache para encerrar ciclos.
 - `nsl_cache_inserir` aplica limite de memória configurável e remoção LRU.
 - `nsl_layout_cache_*` e `nsl_tipografia_cache_*` fornecem namespaces de cache separados para resultados de layout e runs de glifos.
 
-O fingerprint de fonte é o conteúdo integral, não um hash probabilístico; a comparação não depende de colisões. O fingerprint de dependências é fornecido pelo gerenciador de módulos chamador. A métrica `budget_chars` é uma estimativa de caracteres armazenados, não uma medição de bytes físicos do heap.
+O fingerprint de fonte é o conteúdo integral, não um hash probabilístico; a comparação não depende de colisões. O fingerprint de dependências é fornecido pelo gerenciador de módulos chamador. A métrica `budget_chars` é uma estimativa de caracteres armazenados, não uma medição de bytes físicos do heap. O cache mede hits, misses e evictions.
 
 ## Memória e recursos gráficos
 
@@ -44,7 +44,7 @@ As funções retornam diagnósticos; não alteram silenciosamente cores ou estil
 
 `NslPlatformCapabilities` descreve capacidades de CPU, GPU, shaping, layout e framebuffer. `nsl_backend_selecionar` escolhe Skia GPU quando solicitada e disponível, com fallback explícito para Skia CPU; rejeita plataformas sem os requisitos mínimos de layout e shaping.
 
-`nsl_zenithos_apresentar` conecta o resultado de pixels ao contrato nativo de framebuffer do Nebula: consulta `graphics_info`, valida dimensões, stride e capacidade do buffer e chama `graphics_present`. O código de formato é passado explicitamente pelo adaptador NML/ZenithOS, sem assumir que todos os framebuffers usam o mesmo packing.
+`nsl_zenithos_apresentar` conecta o resultado de pixels ao contrato nativo de framebuffer do Nebula: consulta `graphics_info`, valida os quatro campos `width`, `height`, `pixels_per_scanline` e `pixel_format`, confere a capacidade do buffer e chama `graphics_present`. O stride é medido em pixels por linha, o buffer contém valores `u64` cujo low 32 bits são ARGB32, e os formatos aceitos pelo kernel atual são 0 e 1. A validação pura está exposta em `nsl_zenithos_frame_validar` para teste sem framebuffer físico.
 
 A integração requer um runtime Nebula compilado com a API de framebuffer e um host ZenithOS que exponha o driver. O CI Linux não finge possuir um framebuffer ZenithOS; testes unitários cobrem validação de capacidades e buffers, e a chamada real é exercitada no ambiente alvo.
 
@@ -68,6 +68,6 @@ As ferramentas operam sobre Style-IR validada e não mudam o documento.
 - contraste WCAG, alto contraste, escala tipográfica e movimento reduzido;
 - seleção GPU/CPU e fallback;
 - exportação CSS, inspetor e trace;
-- estresse com 250 entradas e regressão de invalidação.
+- estresse com 64 entradas e regressão de invalidação. O número foi ajustado para respeitar o limite de passos do runtime de teste do Nebula; a suíte verifica ainda orçamento LRU e invalidação.
 
 A CI valida `source/nsl_phase4.nbx` e executa a suíte de Fase 4 junto às suítes anteriores. O teste de hardware ZenithOS é separado da CI host Linux porque depende do driver e do framebuffer do sistema operacional alvo.
