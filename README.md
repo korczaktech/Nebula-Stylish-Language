@@ -40,9 +40,10 @@ nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
 
 ```sh
 nebula run tests/run.nbx
+nebula run tests/run-phase2.nbx
 ```
 
-A suíte inclui análise léxica/sintática, tipagem e contextos, módulos e namespaces, referências e ciclos, resolução de tokens/temas, herança, precedência, Flexbox/Grid, responsividade, tipografia, transformações, bordas, sombras, estados, animações e transições.
+As suítes separadas mantêm o limite de passos do interpretador sob controle. Elas incluem análise léxica/sintática, tipagem e contextos, módulos e namespaces, referências e ciclos, resolução de tokens/temas, herança, precedência, Flexbox/Grid, responsividade, tipografia, transformações, bordas, sombras, estados, animações e transições.
 
 ## Documentação
 
