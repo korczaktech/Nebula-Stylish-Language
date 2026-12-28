@@ -12,6 +12,7 @@ trap 'rm -f "$C_FILE"' EXIT
 cd "$ROOT"
 "$NEBULA" check source/nsl_main.nbx
 "$NEBULA" emit-c source/nsl_main.nbx -o "$C_FILE"
+cat "$ROOT/native/cli_engine_stubs.inc" >> "$C_FILE"
 "$CC" -std=c11 -O2 -DNDEBUG "$C_FILE" -o "$OUTPUT" -lm
 chmod 0755 "$OUTPUT"
 "$OUTPUT" --version | grep -Fq "NSL 1.0.0"
