@@ -58,11 +58,11 @@ publico funcao nsl_style_mesclar(base: StyleSet, camada: StyleSet) -> StyleSet: 
     retornar StyleSet(propriedades = resultado);
 };
 
-funcao nsl_style_localizar_declaracao(itens: lista_Node, nome: texto) -> Node: {
-    para (n em itens): {
+funcao nsl_style_localizar_declaracao(programa: StyleProgram, nome: texto) -> Node: {
+    para (n em programa.itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == "estilo" e n.argumentos[0].valor.conteudo == nome): { retornar n; };
     };
-    retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = itens[0].intervalo), caminho = "", intervalo = itens[0].intervalo);
+    retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = programa.intervalo), caminho = "", intervalo = programa.intervalo);
 };
 
 funcao nsl_style_ref_estilo(valor: Value) -> texto: {
@@ -72,9 +72,9 @@ funcao nsl_style_ref_estilo(valor: Value) -> texto: {
 
 funcao nsl_style_herdar_rec(programa: StyleProgram, nome: texto, pilha: lista_texto, prioridade: u64) -> StyleSet: {
     var resultado: StyleSet = nsl_style_vazio();
-    se (propriedade_tem_nome([], nome) ou nome == ""): { retornar resultado; };
+    se (nome == ""): { retornar resultado; };
     para (visitado em pilha): { se (visitado == nome): { retornar resultado; }; };
-    var no: Node = nsl_style_localizar_declaracao(programa.itens, nome);
+    var no: Node = nsl_style_localizar_declaracao(programa, nome);
     se (no.nome == ""): { retornar resultado; };
     var nova_pilha: lista_texto = anexar_texto(pilha, [nome]);
     para (filho em no.filhos): {
