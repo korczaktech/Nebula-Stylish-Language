@@ -26,6 +26,21 @@ funcao principal() -> i32: {
         exibir_linha("FALHA: FFI Taffy");
         retornar 1;
     };
+    var grid_nodes: lista_NslTaffyNode = [
+        NslTaffyNode(id = 11, parent_index = -1, display = 1, direction = 0, width = 200.0, height = 100.0, gap = 0.0),
+        NslTaffyNode(id = 12, parent_index = 0, display = 0, direction = 0, width = 50.0, height = 20.0, gap = 0.0),
+        NslTaffyNode(id = 13, parent_index = 0, display = 0, direction = 0, width = 50.0, height = 20.0, gap = 0.0)
+    ];
+    var grid_layouts: lista_NslTaffyLayout = [
+        NslTaffyLayout(id = 0, x = 0.0, y = 0.0, width = 0.0, height = 0.0),
+        NslTaffyLayout(id = 0, x = 0.0, y = 0.0, width = 0.0, height = 0.0),
+        NslTaffyLayout(id = 0, x = 0.0, y = 0.0, width = 0.0, height = 0.0)
+    ];
+    var grid_status: NslNativeStatus = nsl_native_layout_calcular(grid_nodes, 200.0, 100.0, grid_layouts);
+    se (nao grid_status.ok ou grid_layouts[0].width != 200.0 ou grid_layouts[2].x < grid_layouts[1].x): {
+        exibir_linha("FALHA: Taffy Grid");
+        retornar 7;
+    };
 
     var glyphs: lista_NslGlyph = [
         NslGlyph(glyph_id = 0, cluster = 0, x_advance = 0, y_advance = 0, x_offset = 0, y_offset = 0),
