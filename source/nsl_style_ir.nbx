@@ -279,9 +279,6 @@ publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRB
     var documento: StyleIRDocument = StyleIRDocument(
         version = 1, nodes = nos, properties = propriedades, valid = verdadeiro, diagnostics = []
     );
-    se (nsl_style_ir_contar_nodes(documento.nodes) != nodes_esperados ou nsl_style_ir_contar_properties(documento.properties) != properties_esperadas): {
-        retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-016", "Contagem de registros não corresponde ao cabeçalho da Style-IR.", 1)]);
-    };
     retornar nsl_style_ir_validar(documento);
 };
 
@@ -382,6 +379,9 @@ publico funcao nsl_style_ir_desserializar(texto_ir: texto) -> StyleIRBuildResult
     };
     se (nao cabecalho): {
         retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-015", "Cabeçalho ausente na Style-IR.", 1)]);
+    };
+    se (nsl_style_ir_contar_nodes(documento.nodes) != nodes_esperados ou nsl_style_ir_contar_properties(documento.properties) != properties_esperadas): {
+        retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-016", "Contagem de registros não corresponde ao cabeçalho da Style-IR.", 1)]);
     };
     retornar nsl_style_ir_validar(documento);
 };
