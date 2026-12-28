@@ -695,20 +695,46 @@ funcao semantic_estilo_ref_ciclo(referencia: texto, itens: lista_Node, pilha: li
     };
     retornar falso;
 };
-funcao semantic_detectar_ciclos_estilos(itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
+funcao semantic_estilo_ref_ciclo_rec(itens: lista_Node, prefixo: texto, referencia: texto, pilha: lista_texto) -> booleano: {
+    se (nsl_lista_contem(pilha, referencia)): { retornar verdadeiro; };
+    var nova_pilha: lista_texto = anexar_t(pilha, [referencia]);
+    para (no in itens): {
+        se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estilo" e semantic_contar_argumentos(no.argumentos) == 1 e referencia == prefixo + "estilo." + no.argumentos[0].valor.conteudo): {
+            para (propriedade_heranca em no.filhos): {
+                se (propriedade_heranca.tipo == NodeKind.Propriedade e propriedade_heranca.nome == "herda" e propriedade_heranca.valor.tipo == ValueKind.Referencia): {
+                    se (semantic_estilo_ref_ciclo_rec(itens, "@", propriedade_heranca.valor.conteudo, nova_pilha)): { retornar verdadeiro; };
+                };
+            };
+        };
+        se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "namespace" e semantic_contar_argumentos(no.argumentos) == 1): {
+            var prefixo_namespace: texto = prefixo + "namespace." + no.argumentos[0].valor.conteudo + ".";
+            se (semantic_estilo_ref_ciclo_rec(no.filhos, prefixo_namespace, referencia, nova_pilha)): { retornar verdadeiro; };
+        };
+    };
+    retornar falso;
+};
+funcao semantic_detectar_ciclos_estilos_rec(itens: lista_Node, prefixo: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
     var acumulados: lista_Diagnostic = erros;
-    para (estilo em itens): {
-        se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) > 0): {
-            para (p em estilo.filhos): {
-                se (p.tipo == NodeKind.Propriedade e p.nome == "herda" e p.valor.tipo == ValueKind.Referencia): {
-                    se (semantic_estilo_ref_ciclo(p.valor.conteudo, itens, [])): {
-                        acumulados = anexar_d(acumulados, [diagnostico_erro("NSL-S018", "Herança circular de estilos detectada em '" + estilo.argumentos[0].valor.conteudo + "'.", arquivo, p.intervalo.inicio.linha, p.intervalo.inicio.coluna)]);
+    para (estilo in itens): {
+        se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) == 1): {
+            var referencia_estilo: texto = prefixo + "estilo." + estilo.argumentos[0].valor.conteudo;
+            para (propriedade_heranca em estilo.filhos): {
+                se (propriedade_heranca.tipo == NodeKind.Propriedade e propriedade_heranca.nome == "herda" e propriedade_heranca.valor.tipo == ValueKind.Referencia): {
+                    se (semantic_estilo_ref_ciclo_rec(raiz_itens, "@", referencia_estilo, [])): {
+                        acumulados = anexar_d(acumulados, [diagnostico_erro("NSL-S018", "Herança circular de estilos detectada em '" + referencia_estilo + "'.", arquivo, propriedade_heranca.intervalo.inicio.linha, propriedade_heranca.intervalo.inicio.coluna)]);
                     };
                 };
             };
         };
+        se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "namespace" e semantic_contar_argumentos(estilo.argumentos) == 1): {
+            var prefixo_namespace: texto = prefixo + "namespace." + estilo.argumentos[0].valor.conteudo + ".";
+            acumulados = semantic_detectar_ciclos_estilos_rec(estilo.filhos, prefixo_namespace, raiz_itens, arquivo, acumulados);
+        };
     };
     retornar acumulados;
+};
+funcao semantic_detectar_ciclos_estilos(itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
+    retornar semantic_detectar_ciclos_estilos_rec(itens, "@", itens, arquivo, erros);
 };
 publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> SemanticResult: {
     var erros: lista_Diagnostic = [];
