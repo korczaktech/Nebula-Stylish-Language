@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+cargo build --release --manifest-path native/taffy/Cargo.toml
+
+g++ -std=c++20 -O2 \
+  -I native/include -I /usr/include/skia \
+  $(pkg-config --cflags harfbuzz) \
+  native/graphics_bridge.cpp native/tests/test_native.cpp \
+  -L native/taffy/target/release -lnsl_native_taffy \
+  $(pkg-config --libs harfbuzz) \
+  -lskia -lEGL -lGL -ldl -lpthread \
+  -Wl,-rpath,"$ROOT/native/taffy/target/release" \
+  -o "$ROOT/native/tests/nsl-native-tests"
+
+export LD_LIBRARY_PATH="$ROOT/native/taffy/target/release:${LD_LIBRARY_PATH:-}"
+export LIBGL_ALWAYS_SOFTWARE=1
+export EGL_PLATFORM=surfaceless
+"$ROOT/native/tests/nsl-native-tests"
