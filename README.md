@@ -48,9 +48,11 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 ## Documentação
 
 - [Arquitetura da Fase 2](docs/ARQUITETURA-FASE-2.md)
+- [Arquitetura da Fase 3](docs/ARQUITETURA-FASE-3.md)
+- [Contrato NSL–NML Style-IR v1](docs/CONTRATO-NSL-NML.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
 - [Catálogo de propriedades](docs/PROPRIEDADES-FASE-1.md)
 - [Roadmap NSL](docs/ROADMAP.md)
 
-A Fase 2 inclui resolução de tokens e temas, herança, precedência, composição de estilos e validação dos sistemas de layout, responsividade, tipografia, estados e animações. A geração da Style-IR, integração com NML e renderização permanecem na Fase 3.
+A Fase 3 adiciona Style-IR v1, exportação pela CLI, atualização de estados/viewport/animações em runtime e consumo da Style-IR pelo layout e rasterizador CPU da NML. Os backends Taffy, HarfBuzz, Skia e GPU ainda não estão ligados como dependências nativas; ver a arquitetura da Fase 3.
