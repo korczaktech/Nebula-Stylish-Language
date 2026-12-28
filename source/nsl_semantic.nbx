@@ -436,6 +436,34 @@ funcao faixa_intervalo_valido(n: Node) -> booleano: {
     se (possui_densidade_minima e possui_densidade_maxima e densidade_minima > densidade_maxima): { retornar falso; };
     retornar verdadeiro;
 };
+funcao faixa_limite(n: Node, nome: texto, padrao: u64) -> u64: {
+    para (item in n.filhos): {
+        se (item.tipo == NodeKind.Propriedade e item.nome == nome): { retornar numero_prefixo_inteiro(item.valor.conteudo); };
+    };
+    retornar padrao;
+};
+funcao faixa_orientacao(n: Node) -> texto: {
+    para (item in n.filhos): { se (item.tipo == NodeKind.Propriedade e item.nome == "orientacao"): { retornar item.valor.conteudo; }; };
+    retornar "";
+};
+funcao faixas_sobrepoem(a: Node, b: Node) -> booleano: {
+    var orientacao_a: texto = faixa_orientacao(a);
+    var orientacao_b: texto = faixa_orientacao(b);
+    se (orientacao_a != "" e orientacao_b != "" e orientacao_a != orientacao_b): { retornar falso; };
+    var largura_min_a: u64 = faixa_limite(a, "largura_minima_tela", faixa_limite(a, "largura_minima", 0));
+    var largura_max_a: u64 = faixa_limite(a, "largura_maxima_tela", faixa_limite(a, "largura_maxima", 9999999999));
+    var largura_min_b: u64 = faixa_limite(b, "largura_minima_tela", faixa_limite(b, "largura_minima", 0));
+    var largura_max_b: u64 = faixa_limite(b, "largura_maxima_tela", faixa_limite(b, "largura_maxima", 9999999999));
+    var altura_min_a: u64 = faixa_limite(a, "altura_minima_tela", faixa_limite(a, "altura_minima", 0));
+    var altura_max_a: u64 = faixa_limite(a, "altura_maxima_tela", faixa_limite(a, "altura_maxima", 9999999999));
+    var altura_min_b: u64 = faixa_limite(b, "altura_minima_tela", faixa_limite(b, "altura_minima", 0));
+    var altura_max_b: u64 = faixa_limite(b, "altura_maxima_tela", faixa_limite(b, "altura_maxima", 9999999999));
+    var densidade_min_a: u64 = faixa_limite(a, "densidade_minima", 0);
+    var densidade_max_a: u64 = faixa_limite(a, "densidade_maxima", 9999999999);
+    var densidade_min_b: u64 = faixa_limite(b, "densidade_minima", 0);
+    var densidade_max_b: u64 = faixa_limite(b, "densidade_maxima", 9999999999);
+    retornar largura_min_a <= largura_max_b e largura_min_b <= largura_max_a e altura_min_a <= altura_max_b e altura_min_b <= altura_max_a e densidade_min_a <= densidade_max_b e densidade_min_b <= densidade_max_a;
+};
 funcao faixa_tem_condicao(n: Node) -> booleano: {
     para (item em n.filhos): {
         se (item.tipo == NodeKind.Propriedade e (item.nome == "largura_minima" ou item.nome == "largura_maxima" ou item.nome == "altura_minima" ou item.nome == "altura_maxima" ou item.nome == "largura_minima_tela" ou item.nome == "largura_maxima_tela" ou item.nome == "altura_minima_tela" ou item.nome == "altura_maxima_tela" ou item.nome == "densidade_minima" ou item.nome == "densidade_maxima" ou item.nome == "orientacao")): { retornar verdadeiro; };
@@ -490,6 +518,24 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             erros_acumulados = verificar_referencia(n.valor, raiz_itens, arquivo, erros_acumulados);
         };
         se (n.tipo == NodeKind.DeclaracaoBloco): {
+            se (n.nome == "adaptacao"): {
+                var pares_faixa: lista_texto = [];
+                para (faixa_a em n.filhos): {
+                    se (faixa_a.tipo == NodeKind.DeclaracaoBloco e faixa_a.nome == "faixa"): {
+                        para (faixa_b em n.filhos): {
+                            se (faixa_b.tipo == NodeKind.DeclaracaoBloco e faixa_b.nome == "faixa" e faixa_a.nome != faixa_b.nome): {
+                                var par_ab: texto = faixa_a.argumentos[0].valor.conteudo + "|" + faixa_b.argumentos[0].valor.conteudo;
+                                var par_ba: texto = faixa_b.argumentos[0].valor.conteudo + "|" + faixa_a.argumentos[0].valor.conteudo;
+                                se (nao nsl_lista_contem(pares_faixa, par_ab) e nao nsl_lista_contem(pares_faixa, par_ba) e faixas_sobrepoem(faixa_a, faixa_b)): {
+                                    erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S025", "Faixas responsivas sobrepostas produzem seleção ambígua.", arquivo, faixa_a.intervalo.inicio.linha, faixa_a.intervalo.inicio.coluna)]);
+                                    pares_faixa = anexar_t(pares_faixa, [par_ab]);
+                                    pares_faixa = anexar_t(pares_faixa, [par_ba]);
+                                };
+                            };
+                        };
+                    };
+                };
+            };
             erros_acumulados = verificar_itens(n.filhos, n.nome, raiz, raiz_itens, arquivo, erros_acumulados);
             para (arg em n.argumentos): { erros_acumulados = verificar_referencia(arg.valor, raiz_itens, arquivo, erros_acumulados); };
         };
