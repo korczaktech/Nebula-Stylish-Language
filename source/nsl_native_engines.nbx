@@ -5,6 +5,8 @@ importar sistema(nsl_taffy_compute);
 importar sistema(nsl_harfbuzz_shape);
 importar sistema(nsl_skia_render_rect);
 importar sistema(nsl_skia_gpu_render_rect);
+importar sistema(nsl_skia_render_glyphs);
+importar sistema(nsl_skia_gpu_render_glyphs);
 
 publico estrutura NslNativeStatus: {
     ok: booleano,
@@ -60,6 +62,41 @@ publico funcao nsl_native_render_gpu(
 ) -> NslNativeStatus: {
     var status: i64 = nsl_skia_gpu_render_rect(
         pixels, width, height, argb, left, top, rect_width, rect_height
+    );
+    retornar NslNativeStatus(ok = status == 0, code = status);
+};
+
+
+publico funcao nsl_native_render_glyphs_cpu(
+    pixels: lista_u64,
+    glyphs: lista_NslGlyph,
+    width: u64,
+    height: u64,
+    argb: u64,
+    font_path: texto,
+    pixel_size: d64,
+    origin_x: d64,
+    origin_y: d64
+) -> NslNativeStatus: {
+    var status: i64 = nsl_skia_render_glyphs(
+        pixels, glyphs, width, height, argb, font_path, pixel_size, origin_x, origin_y
+    );
+    retornar NslNativeStatus(ok = status == 0, code = status);
+};
+
+publico funcao nsl_native_render_glyphs_gpu(
+    pixels: lista_u64,
+    glyphs: lista_NslGlyph,
+    width: u64,
+    height: u64,
+    argb: u64,
+    font_path: texto,
+    pixel_size: d64,
+    origin_x: d64,
+    origin_y: d64
+) -> NslNativeStatus: {
+    var status: i64 = nsl_skia_gpu_render_glyphs(
+        pixels, glyphs, width, height, argb, font_path, pixel_size, origin_x, origin_y
     );
     retornar NslNativeStatus(ok = status == 0, code = status);
 };
