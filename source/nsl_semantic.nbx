@@ -698,7 +698,7 @@ funcao semantic_estilo_ref_ciclo(referencia: texto, itens: lista_Node, pilha: li
 funcao semantic_estilo_ref_ciclo_rec(itens: lista_Node, prefixo: texto, referencia: texto, pilha: lista_texto) -> booleano: {
     se (nsl_lista_contem(pilha, referencia)): { retornar verdadeiro; };
     var nova_pilha: lista_texto = anexar_t(pilha, [referencia]);
-    para (no in itens): {
+    para (no em itens): {
         se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estilo" e semantic_contar_argumentos(no.argumentos) == 1 e referencia == prefixo + "estilo." + no.argumentos[0].valor.conteudo): {
             para (propriedade_heranca em no.filhos): {
                 se (propriedade_heranca.tipo == NodeKind.Propriedade e propriedade_heranca.nome == "herda" e propriedade_heranca.valor.tipo == ValueKind.Referencia): {
@@ -715,7 +715,7 @@ funcao semantic_estilo_ref_ciclo_rec(itens: lista_Node, prefixo: texto, referenc
 };
 funcao semantic_detectar_ciclos_estilos_rec(itens: lista_Node, prefixo: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
     var acumulados: lista_Diagnostic = erros;
-    para (estilo in itens): {
+    para (estilo em itens): {
         se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) == 1): {
             var referencia_estilo: texto = prefixo + "estilo." + estilo.argumentos[0].valor.conteudo;
             para (propriedade_heranca em estilo.filhos): {
