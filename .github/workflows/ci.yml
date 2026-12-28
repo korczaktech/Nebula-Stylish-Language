@@ -26,7 +26,29 @@ jobs:
         run: nebula check source/nsl_main.nbx
 
       - name: Run NSL conformance tests
-        run: nebula run tests/run.nbx
+        shell: bash
+        run: |
+          output="$(nebula run tests/run.nbx 2>&1)"
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -Eq 'NSL tests: [1-9][0-9]* falhas'; then
+            echo "NSL conformance tests reported failures."
+            exit 1
+          fi
+          if ! printf '%s\n' "$output" | grep -Eq 'NSL tests: [0-9]+ verificações aprovadas'; then
+            echo "NSL conformance test summary was not produced."
+            exit 1
+          fi
 
       - name: Validate imported NSL project
-        run: nebula run source/nsl_main.nbx check tests/fixtures/app.nsl
+        shell: bash
+        run: |
+          output="$(nebula run source/nsl_main.nbx check tests/fixtures/app.nsl 2>&1)"
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -Eq 'NSL-[A-Z][0-9]{3}:'; then
+            echo "NSL project validation emitted diagnostics."
+            exit 1
+          fi
+          if ! printf '%s\n' "$output" | grep -q 'NSL: projeto validado sem erros'; then
+            echo "NSL project validation did not confirm success."
+            exit 1
+          fi

@@ -117,6 +117,18 @@ funcao parser_normalizar_declaracao(nome: texto) -> texto: {
     se (nome == "vers"): { retornar "versao"; };
     retornar nome;
 };
+funcao parser_esperar_identificador() -> texto: {
+    var t: Token = parser_atual();
+    se (t.tipo == TokenKind.Identificador): {
+        parser_indice = parser_indice + 1;
+        retornar t.lexema;
+    };
+    se (nao parser_falhou): {
+        parser_diagnosticos = anexar_d(parser_diagnosticos, [diagnostico_erro("NSL-P001", "Esperado identificador, encontrado '" + t.lexema + "'.", parser_arquivo, t.intervalo.inicio.linha, t.intervalo.inicio.coluna)]);
+        parser_falhou = verdadeiro;
+    };
+    retornar "";
+};
 funcao parser_parse_item() -> Node: {
     var t: Token = parser_atual();
     var valor_vazio: Value = parser_value_vazio();
@@ -135,11 +147,9 @@ funcao parser_parse_item() -> Node: {
             ref = parser_parse_value();
         };
         senao: {
-            var caminho_exportado: texto = parser_atual().lexema;
-            parser_esperar("identificador");
+            var caminho_exportado: texto = parser_esperar_identificador();
             enquanto (parser_aceitar(".")): {
-                caminho_exportado = caminho_exportado + "." + parser_atual().lexema;
-                parser_esperar("identificador");
+                caminho_exportado = caminho_exportado + "." + parser_esperar_identificador();
             };
             ref = Value(tipo = ValueKind.Referencia, conteudo = "@" + caminho_exportado, itens = [], intervalo = parser_span(t.intervalo.inicio));
         };
@@ -147,7 +157,7 @@ funcao parser_parse_item() -> Node: {
         retornar Node(tipo = NodeKind.Exportacao, nome = "exportar", argumentos = [], propriedades = [], filhos = [], valor = ref, caminho = ref.conteudo, intervalo = parser_span(t.intervalo.inicio));
     };
     se (t.tipo != TokenKind.Identificador e t.lexema != "visual"): {
-        parser_esperar("identificador");
+        parser_esperar_identificador();
         se (nao parser_fim()): { parser_indice = parser_indice + 1; };
         retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = valor_vazio, caminho = "", intervalo = parser_span(t.intervalo.inicio));
     };
