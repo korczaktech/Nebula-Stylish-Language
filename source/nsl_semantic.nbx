@@ -251,8 +251,8 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     se (nome == "repeticoes" e nao numero_inteiro_0_255(valor)): { retornar falso; };
     se (nome == "linhas_maximas" e (nao numero_inteiro_0_255(valor) ou valor.conteudo == "0")): { retornar falso; };
     se (nome == "propriedades" e nao lista_propriedades_animaveis(valor)): { retornar falso; };
-    se (nome == "duracao" e valor.tipo == ValueKind.Numero and comeca_com(valor.conteudo, "-")): { retornar falso; };
-    se (nome == "atraso" e valor.tipo == ValueKind.Numero and comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (nome == "duracao" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (nome == "atraso" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "opacidade" e valor.tipo == ValueKind.Numero): {
         retornar valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0" ou valor.conteudo == "0.1" ou valor.conteudo == "0.2" ou valor.conteudo == "0.3" ou valor.conteudo == "0.4" ou valor.conteudo == "0.5" ou valor.conteudo == "0.6" ou valor.conteudo == "0.7" ou valor.conteudo == "0.8" ou valor.conteudo == "0.9";
     };
