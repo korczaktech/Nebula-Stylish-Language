@@ -441,6 +441,14 @@ funcao principal() -> i32: {
         verificar(transicao_resolvida.filhos[0].valor.tipo == ValueKind.Lista, "Resolvedor preserva a lista tipada de propriedades da transição");
     };
 
+    var fonte_ciclo_namespace: texto = "nsl visual(ciclo-namespace): { namespace(interface): { estilo(a): { herda: @namespace.interface.estilo.b; }; estilo(b): { herda: @namespace.interface.estilo.a; }; }; };";
+    var parse_ciclo_namespace: ParseResult = parser_analisar(fonte_ciclo_namespace, "<namespace-style-cycle>");
+    verificar(parse_ciclo_namespace.valido, "Parser aceita estilos com herança qualificada em namespace");
+    se (parse_ciclo_namespace.valido): {
+        var sem_ciclo_namespace: SemanticResult = semantic_analyze(parse_ciclo_namespace.programa, "<namespace-style-cycle>");
+        verificar(nao sem_ciclo_namespace.valido, "Semântica rejeita ciclos de herança dentro de namespace");
+    };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
