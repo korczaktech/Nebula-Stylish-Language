@@ -697,20 +697,23 @@ funcao semantic_estilo_ref_ciclo(referencia: texto, itens: lista_Node, pilha: li
     };
     retornar falso;
 };
-funcao semantic_estilo_ref_ciclo_rec(itens: lista_Node, prefixo: texto, referencia: texto, pilha: lista_texto) -> booleano: {
-    se (nsl_lista_contem(pilha, referencia)): { retornar verdadeiro; };
+funcao semantic_estilo_ref_ciclo_rec(raiz_itens: lista_Node, itens_atuais: lista_Node, prefixo: texto, referencia: texto, pilha: lista_texto, profundidade: u64) -> booleano: {
+    se (profundidade >= 32 ou nsl_lista_contem(pilha, referencia)): { retornar verdadeiro; };
     var nova_pilha: lista_texto = anexar_t(pilha, [referencia]);
-    para (no em itens): {
+    para (no em itens_atuais): {
         se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estilo" e semantic_contar_argumentos(no.argumentos) == 1 e referencia == prefixo + "estilo." + no.argumentos[0].valor.conteudo): {
             para (propriedade_heranca em no.filhos): {
                 se (propriedade_heranca.tipo == NodeKind.Propriedade e propriedade_heranca.nome == "herda" e propriedade_heranca.valor.tipo == ValueKind.Referencia): {
-                    se (semantic_estilo_ref_ciclo_rec(itens, "@", propriedade_heranca.valor.conteudo, nova_pilha)): { retornar verdadeiro; };
+                    se (semantic_estilo_ref_ciclo_rec(raiz_itens, raiz_itens, "@", propriedade_heranca.valor.conteudo, nova_pilha, profundidade + 1)): { retornar verdadeiro; };
                 };
             };
+            retornar falso;
         };
         se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "namespace" e semantic_contar_argumentos(no.argumentos) == 1): {
             var prefixo_namespace: texto = prefixo + "namespace." + no.argumentos[0].valor.conteudo + ".";
-            se (semantic_estilo_ref_ciclo_rec(no.filhos, prefixo_namespace, referencia, nova_pilha)): { retornar verdadeiro; };
+            se (comeca_com(referencia, prefixo_namespace)): {
+                retornar semantic_estilo_ref_ciclo_rec(raiz_itens, no.filhos, prefixo_namespace, referencia, nova_pilha, profundidade + 1);
+            };
         };
     };
     retornar falso;
@@ -722,7 +725,7 @@ funcao semantic_detectar_ciclos_estilos_rec(itens: lista_Node, prefixo: texto, r
             var referencia_estilo: texto = prefixo + "estilo." + estilo.argumentos[0].valor.conteudo;
             para (propriedade_heranca em estilo.filhos): {
                 se (propriedade_heranca.tipo == NodeKind.Propriedade e propriedade_heranca.nome == "herda" e propriedade_heranca.valor.tipo == ValueKind.Referencia): {
-                    se (semantic_estilo_ref_ciclo_rec(raiz_itens, "@", referencia_estilo, [])): {
+                    se (semantic_estilo_ref_ciclo_rec(raiz_itens, raiz_itens, "@", referencia_estilo, [], 0)): {
                         acumulados = anexar_d(acumulados, [diagnostico_erro("NSL-S018", "Herança circular de estilos detectada em '" + referencia_estilo + "'.", arquivo, propriedade_heranca.intervalo.inicio.linha, propriedade_heranca.intervalo.inicio.coluna)]);
                     };
                 };
