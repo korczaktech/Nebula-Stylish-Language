@@ -215,6 +215,9 @@ funcao principal() -> i32: {
     verificar(app_v2_roundtrip.ok, "Round-trip aceita exportação real v2 da CLI");
     verificar(app_v2_roundtrip.tables.modules[0].module_name == "base.nsl", "Round-trip preserva tabela de módulos");
     verificar(app_v2_roundtrip.tables.references[0].target == "@tokens.base.primaria", "Round-trip preserva tabela de referências");
+    verificar(app_v2_roundtrip.tables.colors[0].argb == 4281423829, "Round-trip preserva ARGB u32");
+    verificar(app_v2_roundtrip.tables.dimensions[0].magnitude == 12.0, "Round-trip preserva magnitude d64");
+    verificar(app_v2_roundtrip.tables.tokens[0].token_id == 0, "Round-trip preserva ID numérico de token");
         var viewport_atualizado: NslRuntimeCompileResult = nsl_runtime_viewport_atualizar(
             contexto, 500, 800, 1000, "retrato"
         );
