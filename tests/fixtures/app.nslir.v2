@@ -1,0 +1,9 @@
+NSL-STYLE-IR|2|1|3
+N|1|42|botao|-|0|3
+P|1|fundo|texto|#3157D5|3|cartao|3
+P|1|preenchimento|lista|[numero:12dp,numero:24dp]|3|cartao|5
+P|1|raio|numero|12dp|3|cartao|6
+C|1|0|4281423829
+D|1|2|12|dp
+L|1|1|preenchimento|[numero:12dp,numero:24dp]
+X|END|3
