@@ -69,16 +69,20 @@ funcao principal() -> i32: {
     var parse_valido: ParseResult = parser_analisar(fonte_valida, "<memoria-valid>");
     verificar(parse_valido.valido, "Parser aceita documento válido");
     se (parse_valido.valido): {
-        var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
-        verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
+        exibir_linha("MARCADOR antes-sem-valida");
+    var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
+        exibir_linha("MARCADOR depois-sem-valida");
+    verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
     };
 
     var fonte_completa: texto = "nsl visual(completo): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [\"#3157D5\", \"#7C3AED\"]); }; adaptacao(layout, @coluna.conteudo): { faixa(compacta): { largura_maxima: 599dp; aplicar: { direcao: \"coluna\"; preenchimento: 12dp; }; }; }; animacao(entrada): { duracao: 200ms; quadro(0%): { opacidade: 0; deslocamento_y: -12dp; }; }; };";
     var parse_completo: ParseResult = parser_analisar(fonte_completa, "<memoria-full>");
     verificar(parse_completo.valido, "Parser aceita chamadas com argumentos nomeados, adaptar e blocos aplicar");
     se (parse_completo.valido): {
-        var sem_completa: SemanticResult = semantic_analyze(parse_completo.programa, "<memoria-full>");
-        verificar(sem_completa.valido, "Semântica aceita animação, responsividade e propriedades tipadas");
+        exibir_linha("MARCADOR antes-sem-completa");
+    var sem_completa: SemanticResult = semantic_analyze(parse_completo.programa, "<memoria-full>");
+        exibir_linha("MARCADOR depois-sem-completa");
+    verificar(sem_completa.valido, "Semântica aceita animação, responsividade e propriedades tipadas");
     };
 
     var fonte_invalida: texto = "nsl visual(erro): { estilo(card): { largura: 12dp; } }";
@@ -98,6 +102,7 @@ funcao principal() -> i32: {
     var parse_valor_ausente: ParseResult = parser_analisar("nsl visual(x): { estilo(card): { fundo: ; }; };", "<missing-value>");
     verificar(nao parse_valor_ausente.valido, "Parser rejeita propriedade sem valor sem entrar em loop");
 
+    exibir_linha("MARCADOR invalidos-sem");
     var fonte_propriedade: texto = "nsl visual(erro): { estilo(card): { propriedade_inexistente: 1dp; }; };";
     var parse_propriedade: ParseResult = parser_analisar(fonte_propriedade, "<memoria-property>");
     verificar(parse_propriedade.valido, "Parser aceita propriedade desconhecida sintaticamente");
@@ -114,6 +119,7 @@ funcao principal() -> i32: {
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
 
     exibir_linha("MARCADOR namespace");
+    exibir_linha("MARCADOR antes-namespace");
     var fonte_namespace: texto = "nsl visual(namespace): { namespace(interface): { estilo(card): { fundo: \"#FFFFFF\"; }; }; estilo(uso): { herda: @namespace.interface.estilo.card; }; };";
     var parse_namespace: ParseResult = parser_analisar(fonte_namespace, "<namespace>");
     verificar(parse_namespace.valido, "Parser aceita namespace com declarações aninhadas");
