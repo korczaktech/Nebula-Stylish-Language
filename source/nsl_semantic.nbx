@@ -11,7 +11,7 @@ importar nsl_ast(StyleProgram);
 importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
-importar nsl_modules(modulo_grafo_vazio);
+importar nsl_modules(nsl_modulo_grafo_vazio);
 importar nsl_module_loader(module_exported_ref_exists);
 
 publico estrutura SemanticResult: { valido: booleano, diagnosticos: lista_Diagnostic, modulos: ModuleGraph; };
@@ -210,7 +210,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
 };
 publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> SemanticResult: {
     var erros: lista_Diagnostic = [];
-    var grafo: ModuleGraph = modulo_grafo_vazio();
+    var grafo: ModuleGraph = nsl_modulo_grafo_vazio();
     se (programa.raiz != "programa-base" e programa.raiz != "visual"): {
         erros = anexar_d(erros, [diagnostico_erro("NSL-S005", "Raiz inválida. Esperado 'programa-base' ou 'visual'.", arquivo, 1, 1)]);
     };
