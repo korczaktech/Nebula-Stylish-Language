@@ -128,6 +128,8 @@ jobs:
         shell: bash
         run: |
           nebula run source/nsl_main.nbx --version | grep -q "NSL 1.0.0"
+          nebula run source/nsl_main.nbx compile tests/fixtures/app.nsl cartao 42 botao - - 800 600 paisagem 1000 > "$RUNNER_TEMP/nsl-compile.nslir"
+          diff -u tests/fixtures/app.nslir.v2 "$RUNNER_TEMP/nsl-compile.nslir"
           nebula run source/nsl_main.nbx inspect-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-inspect.txt"
           grep -q "Style-IR v1" "$RUNNER_TEMP/nsl-inspect.txt"
           nebula run source/nsl_main.nbx debug-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-debug.txt"
