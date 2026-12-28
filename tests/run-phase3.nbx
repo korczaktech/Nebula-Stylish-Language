@@ -93,8 +93,8 @@ funcao principal() -> i32: {
     var parse_runtime: ParseResult = parser_analisar(fonte_runtime, "<runtime-phase3>");
     verificar(parse_runtime.valido, "Parser aceita fixture de runtime");
     se (parse_runtime.valido): {
-        var sem_runtime: SemanticResult = semantic_analyze(parse_runtime.programa, "<runtime-phase3>");
-        verificar(sem_runtime.valido, "Fixture de runtime passa pela semântica");
+        var analise_runtime: SemanticResult = semantic_analyze(parse_runtime.programa, "<runtime-phase3>");
+        verificar(analise_runtime.valido, "Fixture de runtime passa pela semântica");
         var elemento_runtime: NslRuntimeElement = NslRuntimeElement(
             element_id = 99, tag = "botao", style_name = "", reference = "@botao.confirmar",
             states = ["pressionado"]
