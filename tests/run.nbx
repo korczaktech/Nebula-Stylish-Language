@@ -58,20 +58,16 @@ funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
     };
 };
 funcao principal() -> i32: {
-    exibir_linha("MARCADOR inicio");
     var lex_ok: LexResult = scanner_tokenizar("/* início */ nsl visual(x): { estilo(card): { deslocamento_y: -12dp; }; }; // fim", "<lex>");
     verificar(lex_ok.valido, "Lexer aceita comentários, referências de estrutura e dimensão negativa");
     var lex_ruim: LexResult = scanner_tokenizar("nsl visual(x): {}; /* aberto", "<lex-invalid>");
     verificar(nao lex_ruim.valido, "Lexer rejeita comentário de bloco não encerrado");
 
-    exibir_linha("MARCADOR lexer-parser");
     var fonte_valida: texto = "nsl visual(tema): { tokens(base): { primaria: \"#3157D5\"; }; estilo(cartao): { fundo: @tokens.base.primaria; preenchimento: [12dp, 24dp]; }; };";
     var parse_valido: ParseResult = parser_analisar(fonte_valida, "<memoria-valid>");
     verificar(parse_valido.valido, "Parser aceita documento válido");
     se (parse_valido.valido): {
-        exibir_linha("MARCADOR antes-sem-valida");
     var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
-        exibir_linha("MARCADOR depois-sem-valida");
     verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
     };
 
@@ -79,9 +75,7 @@ funcao principal() -> i32: {
     var parse_completo: ParseResult = parser_analisar(fonte_completa, "<memoria-full>");
     verificar(parse_completo.valido, "Parser aceita chamadas com argumentos nomeados, adaptar e blocos aplicar");
     se (parse_completo.valido): {
-        exibir_linha("MARCADOR antes-sem-completa");
     var sem_completa: SemanticResult = semantic_analyze(parse_completo.programa, "<memoria-full>");
-        exibir_linha("MARCADOR depois-sem-completa");
     verificar(sem_completa.valido, "Semântica aceita animação, responsividade e propriedades tipadas");
     };
 
@@ -102,7 +96,6 @@ funcao principal() -> i32: {
     var parse_valor_ausente: ParseResult = parser_analisar("nsl visual(x): { estilo(card): { fundo: ; }; };", "<missing-value>");
     verificar(nao parse_valor_ausente.valido, "Parser rejeita propriedade sem valor sem entrar em loop");
 
-    exibir_linha("MARCADOR invalidos-sem");
     var fonte_propriedade: texto = "nsl visual(erro): { estilo(card): { propriedade_inexistente: 1dp; }; };";
     var parse_propriedade: ParseResult = parser_analisar(fonte_propriedade, "<memoria-property>");
     verificar(parse_propriedade.valido, "Parser aceita propriedade desconhecida sintaticamente");
@@ -118,8 +111,6 @@ funcao principal() -> i32: {
         verificar(nao sem_tipo.valido, "Semântica rejeita tipo incompatível");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
 
-    exibir_linha("MARCADOR namespace");
-    exibir_linha("MARCADOR antes-namespace");
     var fonte_namespace: texto = "nsl visual(namespace): { namespace(interface): { estilo(card): { fundo: \"#FFFFFF\"; }; }; estilo(uso): { herda: @namespace.interface.estilo.card; }; };";
     var parse_namespace: ParseResult = parser_analisar(fonte_namespace, "<namespace>");
     verificar(parse_namespace.valido, "Parser aceita namespace com declarações aninhadas");
@@ -128,7 +119,6 @@ funcao principal() -> i32: {
         verificar(sem_namespace.valido, "Semântica resolve referência qualificada de namespace");
     };
 
-    exibir_linha("MARCADOR ciclos-tokens");
     var fonte_ciclo_tokens: texto = "nsl visual(ciclo): { tokens(base): { a: @tokens.base.b; b: @tokens.base.a; }; };";
     var parse_ciclo_tokens: ParseResult = parser_analisar(fonte_ciclo_tokens, "<token-cycle>");
     se (parse_ciclo_tokens.valido): {
@@ -178,7 +168,6 @@ funcao principal() -> i32: {
         verificar(nao sem_decl.valido, "Semântica rejeita identificador de declaração duplicado");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de declaração duplicada"); };
 
-    exibir_linha("MARCADOR manifesto");
     var fonte_manifesto: texto = "nsl programa-base(principal): { arq(unico): \"app.nml\"; visual(claro): \"base.nsl\"; visual(escuro): \"alt.nsl\"; vers(unico): 2.0; };";
     var parse_manifesto: ParseResult = parser_analisar(fonte_manifesto, "<manifesto>");
     verificar(parse_manifesto.valido, "Parser aceita a raiz programa-base e os aliases");
@@ -191,7 +180,6 @@ funcao principal() -> i32: {
         verificar(sem_manifesto.valido, "Semântica valida manifesto e tipos simples");
     };
 
-    exibir_linha("MARCADOR projeto-modulos");
     var projeto: ModuleProject = module_project_load("tests/fixtures/app.nsl");
     verificar(projeto.valido, "Carregador resolve importação relativa e exportação");
     verificar(contar_unidades(projeto.unidades) == 2, "Grafo contém entrada e módulo importado");
@@ -216,7 +204,6 @@ funcao principal() -> i32: {
     verificar(contar_unidades(manifesto_projeto.unidades) == 3, "Manifesto carrega cada arquivo visual declarado uma única vez");
 
     var parse_ambiguo: ParseResult = parser_analisar(ler_arquivo("tests/fixtures/ambiguous.nsl"), "<ambiguous>");
-    exibir_linha("MARCADOR ambiguidades");
     var projeto_ambiguo: ModuleProject = module_project_load("tests/fixtures/ambiguous.nsl");
     verificar(projeto_ambiguo.valido, "Carregador resolve os módulos que exportam referências homônimas");
     se (parse_ambiguo.valido): {
@@ -224,7 +211,6 @@ funcao principal() -> i32: {
         verificar(nao sem_ambiguo.valido, "Semântica rejeita referências exportadas ambíguas");
     };
 
-    exibir_linha("MARCADOR namespace-projeto");
     var projeto_namespace: ModuleProject = module_project_load("tests/fixtures/namespace.nsl");
     verificar(projeto_namespace.valido, "Carregador valida exportação qualificada de namespace");
     var estilo_namespace: StyleSet = nsl_style_resolver_projeto_cascata(projeto_namespace, "@namespace.interface.estilo.card", "", "", "", "", "");
