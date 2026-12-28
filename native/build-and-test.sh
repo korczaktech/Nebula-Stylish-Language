@@ -8,10 +8,10 @@ cargo build --release --manifest-path native/taffy/Cargo.toml
 
 g++ -std=c++20 -O2 \
   -I native/include -I /usr/include/skia \
-  $(pkg-config --cflags harfbuzz) \
+  $(pkg-config --cflags harfbuzz fontconfig) \
   native/graphics_bridge.cpp native/tests/test_native.cpp \
   -L native/taffy/target/release -lnsl_native_taffy \
-  $(pkg-config --libs harfbuzz) \
+  $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
   -o "$ROOT/native/tests/nsl-native-tests"
@@ -23,10 +23,10 @@ export EGL_PLATFORM=surfaceless
 
 g++ -std=c++20 -O2 \
   -I native/include -I /usr/include/skia \
-  $(pkg-config --cflags harfbuzz) \
+  $(pkg-config --cflags harfbuzz fontconfig) \
   native/graphics_bridge.cpp native/tests/test_nsl_pipeline.cpp \
   -L native/taffy/target/release -lnsl_native_taffy \
-  $(pkg-config --libs harfbuzz) \
+  $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
   -o "$ROOT/native/tests/nsl-native-pipeline-tests"
@@ -37,10 +37,10 @@ nebula emit-c tests/native-engines.nbx -o "$ROOT/native/tests/native-engines.c"
 cc -std=c11 -O2 -c "$ROOT/native/tests/native-engines.c" -o "$ROOT/native/tests/native-engines.o"
 g++ -std=c++20 -O2 \
   -I native/include -I /usr/include/skia \
-  $(pkg-config --cflags harfbuzz) \
+  $(pkg-config --cflags harfbuzz fontconfig) \
   native/graphics_bridge.cpp "$ROOT/native/tests/native-engines.o" \
   -L native/taffy/target/release -lnsl_native_taffy \
-  $(pkg-config --libs harfbuzz) \
+  $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread -lm \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
   -o "$ROOT/native/tests/nsl-native-ffi-tests"
