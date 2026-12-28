@@ -246,6 +246,74 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
 };
 
 
+
+funcao nsl_style_numero_prefixo(valor: texto) -> u64: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var indice: u64 = 0;
+    var numero: u64 = 0;
+    enquanto (indice < total): {
+        combinar car_para_texto(caracteres[indice]): {
+            caso "0": { numero = numero * 10; };
+            caso "1": { numero = numero * 10 + 1; };
+            caso "2": { numero = numero * 10 + 2; };
+            caso "3": { numero = numero * 10 + 3; };
+            caso "4": { numero = numero * 10 + 4; };
+            caso "5": { numero = numero * 10 + 5; };
+            caso "6": { numero = numero * 10 + 6; };
+            caso "7": { numero = numero * 10 + 7; };
+            caso "8": { numero = numero * 10 + 8; };
+            caso "9": { numero = numero * 10 + 9; };
+            padrao: { retornar numero; };
+        };
+        indice = indice + 1;
+    };
+    retornar numero;
+};
+funcao nsl_style_faixa_corresponde(faixa: Node, largura: u64, altura: u64, orientacao: texto, densidade: u64) -> booleano: {
+    var largura_minima: u64 = 0;
+    var largura_maxima: u64 = 18446744073709551615;
+    var altura_minima: u64 = 0;
+    var altura_maxima: u64 = 18446744073709551615;
+    var densidade_minima: u64 = 0;
+    var densidade_maxima: u64 = 18446744073709551615;
+    para (condicao em faixa.filhos): {
+        se (condicao.tipo == NodeKind.Propriedade): {
+            se (condicao.nome == "largura_minima" ou condicao.nome == "largura_minima_tela"): { largura_minima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "largura_maxima" ou condicao.nome == "largura_maxima_tela"): { largura_maxima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "altura_minima" ou condicao.nome == "altura_minima_tela"): { altura_minima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "altura_maxima" ou condicao.nome == "altura_maxima_tela"): { altura_maxima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "densidade_minima"): { densidade_minima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "densidade_maxima"): { densidade_maxima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
+            se (condicao.nome == "orientacao" e condicao.valor.conteudo != orientacao): { retornar falso; };
+        };
+    };
+    retornar largura >= largura_minima e largura <= largura_maxima e altura >= altura_minima e altura <= altura_maxima e densidade >= densidade_minima e densidade <= densidade_maxima;
+};
+funcao nsl_style_faixa_especificidade(faixa: Node) -> u64: {
+    var total: u64 = 0;
+    para (condicao em faixa.filhos): { se (condicao.tipo == NodeKind.Propriedade): { total = total + 1; }; };
+    retornar total;
+};
+publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, largura: u64, altura: u64, orientacao: texto, densidade: u64, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
+    var faixa_escolhida: texto = "";
+    var maior_especificidade: u64 = 0;
+    para (adaptacao em programa.itens): {
+        se (adaptacao.tipo == NodeKind.DeclaracaoBloco e adaptacao.nome == "adaptacao" e contar_argumentos_estilo(adaptacao.argumentos) == 2 e adaptacao.argumentos[0].valor.conteudo == tipo_elemento e adaptacao.argumentos[1].valor.conteudo == referencia): {
+            para (faixa em adaptacao.filhos): {
+                se (faixa.tipo == NodeKind.DeclaracaoBloco e faixa.nome == "faixa" e nsl_style_faixa_corresponde(faixa, largura, altura, orientacao, densidade)): {
+                    var especificidade: u64 = nsl_style_faixa_especificidade(faixa);
+                    se (faixa_escolhida == "" ou especificidade > maior_especificidade): {
+                        faixa_escolhida = faixa.argumentos[0].valor.conteudo;
+                        maior_especificidade = especificidade;
+                    };
+                };
+            };
+        };
+    };
+    retornar nsl_style_resolver_cascata(programa, nome_estilo, tipo_elemento, referencia, faixa_escolhida, estado_ativo, tema_ativo);
+};
+
 publico funcao nsl_style_resolver_projeto_cascata(projeto: ModuleProject, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
     var itens: lista_Node = [];
     var raiz: texto = "visual";
