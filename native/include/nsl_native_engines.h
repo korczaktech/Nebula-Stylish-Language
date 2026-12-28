@@ -8,38 +8,45 @@
 extern "C" {
 #endif
 
+typedef struct NslNebulaList {
+    void *dados;
+    size_t tamanho;
+    size_t tamanho_elemento;
+    size_t capacidade;
+} NslNebulaList;
+
 typedef struct NslTaffyNode {
-    uint32_t id;
-    int32_t parent_index;
-    uint32_t display;       /* 0 = flex, 1 = grid */
-    uint32_t direction;     /* 0 = row, 1 = column */
-    float width;            /* negative = auto */
-    float height;           /* negative = auto */
-    float gap;
+    uint64_t id;
+    int64_t parent_index;
+    uint64_t display;
+    uint64_t direction;
+    double width;           /* negative = auto */
+    double height;          /* negative = auto */
+    double gap;
 } NslTaffyNode;
 
 typedef struct NslTaffyLayout {
-    uint32_t id;
-    float x;
-    float y;
-    float width;
-    float height;
+    uint64_t id;
+    double x;
+    double y;
+    double width;
+    double height;
 } NslTaffyLayout;
 
 typedef struct NslGlyph {
-    uint32_t glyph_id;
-    uint32_t cluster;
-    int32_t x_advance;
-    int32_t y_advance;
-    int32_t x_offset;
-    int32_t y_offset;
+    uint64_t glyph_id;
+    uint64_t cluster;
+    int64_t x_advance;
+    int64_t y_advance;
+    int64_t x_offset;
+    int64_t y_offset;
 } NslGlyph;
 
 int32_t nsl_taffy_compute(
     const NslTaffyNode *nodes,
     size_t node_count,
-    float available_width,
-    float available_height,
+    double available_width,
+    double available_height,
     NslTaffyLayout *layouts,
     size_t layout_capacity
 );
@@ -47,7 +54,7 @@ int32_t nsl_taffy_compute(
 int32_t nsl_harfbuzz_shape(
     const char *font_path,
     const char *utf8_text,
-    float pixel_size,
+    double pixel_size,
     NslGlyph *glyphs,
     size_t glyph_capacity,
     size_t *glyph_count
@@ -57,10 +64,10 @@ int32_t nsl_skia_render_rect(
     uint32_t width,
     uint32_t height,
     uint32_t argb,
-    float left,
-    float top,
-    float rect_width,
-    float rect_height,
+    double left,
+    double top,
+    double rect_width,
+    double rect_height,
     uint32_t *pixels,
     size_t pixel_capacity
 );
@@ -69,13 +76,19 @@ int32_t nsl_skia_gpu_render_rect(
     uint32_t width,
     uint32_t height,
     uint32_t argb,
-    float left,
-    float top,
-    float rect_width,
-    float rect_height,
+    double left,
+    double top,
+    double rect_width,
+    double rect_height,
     uint32_t *pixels,
     size_t pixel_capacity
 );
+
+/* ABI adaptors used by Nebula's lista<T> (NebulaLista). */
+int64_t nebula_nsl_taffy_compute(NslNebulaList nodes, double width, double height, NslNebulaList layouts);
+int64_t nebula_nsl_harfbuzz_shape(NslNebulaList glyphs, const char *font_path, const char *utf8_text, double pixel_size);
+int64_t nebula_nsl_skia_render_rect(NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb, double left, double top, double rect_width, double rect_height);
+int64_t nebula_nsl_skia_gpu_render_rect(NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb, double left, double top, double rect_width, double rect_height);
 
 #ifdef __cplusplus
 }
