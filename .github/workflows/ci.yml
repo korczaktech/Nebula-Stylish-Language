@@ -19,7 +19,7 @@ jobs:
       - name: Install native engine toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y libharfbuzz-dev libskia-dev libegl-dev libgl-dev fonts-dejavu-core pkg-config
+          sudo apt-get install -y libharfbuzz-dev libfontconfig1-dev libskia-dev libegl-dev libgl-dev fonts-dejavu-core pkg-config
 
       - name: Checkout Nebula compiler source
         run: git clone --depth 1 https://github.com/korczaktech/Nebula.git external/NebulaCompiler
