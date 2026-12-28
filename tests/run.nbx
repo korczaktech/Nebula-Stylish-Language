@@ -40,6 +40,9 @@ funcao principal() -> i32: {
     var parse_valido: ParseResult = parser_analisar(fonte_valida, "<memoria-valid>");
     verificar(parse_valido.valido, "Parser aceita documento válido");
     se (parse_valido.valido): {
+        verificar(parse_valido.programa.itens[0].intervalo.fim.deslocamento > parse_valido.programa.itens[0].intervalo.inicio.deslocamento, "Style-AST preserva o intervalo completo da declaração");
+    };
+    se (parse_valido.valido): {
         var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
         verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
     };
@@ -165,6 +168,27 @@ funcao principal() -> i32: {
 
     var projeto_namespace: ModuleProject = module_project_load("tests/fixtures/namespace.nsl");
     verificar(projeto_namespace.valido, "Carregador valida exportação qualificada de namespace");
+
+    var fonte_contexto_invalido: texto = "nsl visual(erro): { estilo(card): { faixa(compacta): {}; }; };";
+    var parse_contexto_invalido: ParseResult = parser_analisar(fonte_contexto_invalido, "<context-invalid>");
+    se (parse_contexto_invalido.valido): {
+        var sem_contexto_invalido: SemanticResult = semantic_analyze(parse_contexto_invalido.programa, "<context-invalid>");
+        verificar(nao sem_contexto_invalido.valido, "Semântica rejeita declaração em contexto incompatível");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de declaração em contexto incompatível"); };
+
+    var fonte_argumento_invalido: texto = "nsl visual(erro): { regra(botao, identificador): { fundo: \"#FFFFFF\"; }; };";
+    var parse_argumento_invalido: ParseResult = parser_analisar(fonte_argumento_invalido, "<argument-invalid>");
+    se (parse_argumento_invalido.valido): {
+        var sem_argumento_invalido: SemanticResult = semantic_analyze(parse_argumento_invalido.programa, "<argument-invalid>");
+        verificar(nao sem_argumento_invalido.valido, "Semântica exige referência tipada no segundo argumento de regra");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de regra com argumentos"); };
+
+    var fonte_tema_customizado: texto = "nsl visual(tema): { tema(claro): { marca: \"#3157D5\"; }; estilo(botao): { fundo: @tema.marca; }; };";
+    var parse_tema_customizado: ParseResult = parser_analisar(fonte_tema_customizado, "<theme-custom>");
+    se (parse_tema_customizado.valido): {
+        var sem_tema_customizado: SemanticResult = semantic_analyze(parse_tema_customizado.programa, "<theme-custom>");
+        verificar(sem_tema_customizado.valido, "Semântica aceita propriedades de tema definidas pelo projeto e suas referências");
+    }; senao: { verificar(falso, "Parser aceita propriedades customizadas de tema"); };
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");

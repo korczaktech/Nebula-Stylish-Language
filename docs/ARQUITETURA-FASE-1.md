@@ -43,7 +43,7 @@ Os módulos executáveis ficam diretamente em `source/` e usam prefixo `nsl_`. E
 
 ## Style-AST
 
-A AST separa cinco categorias de item: bloco, declaração simples, propriedade, importação e exportação. Valores são tipados como texto, número, booleano, nulo, identificador, referência, lista ou chamada. Cada token e nó mantém seu intervalo de origem para diagnóstico.
+A AST separa cinco categorias de item: bloco, declaração simples, propriedade, importação e exportação. Valores são tipados como texto, número, booleano, nulo, identificador, referência, lista ou chamada. Cada token e nó mantém intervalos de origem completos, incluindo os terminadores, para diagnóstico.
 
 ## Sistema semântico
 

@@ -202,11 +202,31 @@ funcao declaracao_contexto_valido(raiz: texto, nome: texto) -> booleano: {
     se (raiz == "programa-base"): { retornar nome == "arquivo" ou nome == "visual" ou nome == "versao"; };
     retornar nome == "tokens" ou nome == "tema" ou nome == "estilo" ou nome == "regra" ou nome == "animacao" ou nome == "transicao" ou nome == "adaptacao" ou nome == "namespace";
 };
+funcao declaracao_filha_contexto_valido(contexto: texto, nome: texto) -> booleano: {
+    se (contexto == "namespace"): {
+        retornar nome == "tokens" ou nome == "tema" ou nome == "estilo" ou nome == "regra" ou nome == "animacao" ou nome == "transicao" ou nome == "adaptacao" ou nome == "namespace";
+    };
+    se (contexto == "regra"): { retornar nome == "estado"; };
+    se (contexto == "animacao"): { retornar nome == "quadro"; };
+    se (contexto == "adaptacao"): { retornar nome == "faixa"; };
+    se (contexto == "faixa"): { retornar nome == "aplicar"; };
+    retornar falso;
+};
+funcao valor_tema_valido(valor: Value) -> booleano: {
+    retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Booleano ou valor.tipo == ValueKind.Identificador ou valor.tipo == ValueKind.Referencia ou valor.tipo == ValueKind.Lista ou valor.tipo == ValueKind.Chamada;
+};
 funcao argumentos_validos(n: Node) -> booleano: {
-    se (n.nome == "aplicar"): { retornar semantic_contar_argumentos(n.argumentos) == 0; };
-    se (n.nome == "regra" ou n.nome == "adaptacao"): { retornar semantic_contar_argumentos(n.argumentos) == 2; };
-    se (n.nome == "arquivo" ou n.nome == "visual" ou n.nome == "versao" ou n.nome == "tokens" ou n.nome == "tema" ou n.nome == "estilo" ou n.nome == "animacao" ou n.nome == "transicao" ou n.nome == "namespace" ou n.nome == "estado" ou n.nome == "quadro" ou n.nome == "faixa"): { retornar semantic_contar_argumentos(n.argumentos) == 1; };
-    retornar verdadeiro;
+    var total: u64 = semantic_contar_argumentos(n.argumentos);
+    se (n.nome == "aplicar"): { retornar total == 0; };
+    se (n.nome == "regra" ou n.nome == "adaptacao"): {
+        se (total != 2): { retornar falso; };
+        retornar n.argumentos[0].valor.tipo == ValueKind.Identificador e n.argumentos[1].valor.tipo == ValueKind.Referencia;
+    };
+    se (n.nome == "quadro"): { retornar total == 1 e n.argumentos[0].valor.tipo == ValueKind.Numero; };
+    se (n.nome == "arquivo" ou n.nome == "visual" ou n.nome == "versao" ou n.nome == "tokens" ou n.nome == "tema" ou n.nome == "estilo" ou n.nome == "animacao" ou n.nome == "transicao" ou n.nome == "namespace" ou n.nome == "estado" ou n.nome == "faixa"): {
+        retornar total == 1 e n.argumentos[0].valor.tipo == ValueKind.Identificador;
+    };
+    retornar total == 0;
 };
 funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
     var erros_acumulados: lista_Diagnostic = erros;
@@ -218,14 +238,20 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             nomes = anexar_t(nomes, [declaracao_chave(n)]);
             se (nao declaracao_conhecida(n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S007", "Declaração desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-            se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Quantidade de argumentos inválida para '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (contexto != raiz e nao declaracao_filha_contexto_valido(contexto, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S017", "Declaração '" + n.nome + "' não é permitida dentro de '" + contexto + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Argumentos inválidos para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
             se (nsl_lista_contem(propriedades, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             propriedades = anexar_t(propriedades, [n.nome]);
             var def: PropertyDefinition = propriedade_buscar(n.nome);
-            se (contexto == "tokens"): {
-                se (n.valor.tipo == ValueKind.Nulo): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S008", "Propriedade exige um valor.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (contexto == "tokens" ou contexto == "tema"): {
+                se (nao valor_tema_valido(n.valor)): {
+                    erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S008", "Tokens e propriedades de tema exigem um valor tipado válido.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]);
+                };
+                se (contexto == "tema" e def.tipo != PropertyType.Qualquer e nao propriedade_valor_valido(n.nome, def.tipo, n.valor)): {
+                    erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade de tema '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]);
+                };
             }; senao: {
                 se (contexto == "namespace"): {
                     erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S015", "Namespaces só podem conter declarações, não propriedades diretas.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]);
