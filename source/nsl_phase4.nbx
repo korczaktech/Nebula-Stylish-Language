@@ -453,6 +453,12 @@ publico funcao nsl_acessibilidade_movimento_reduzido(duration_ms: u64, repeat_co
 };
 
 publico funcao nsl_backend_selecionar(capabilities: NslPlatformCapabilities, prefer_gpu: booleano) -> NslBackendSelection: {
+    se (capabilities.target != "linux" e capabilities.target != "zenithos"): {
+        retornar NslBackendSelection(ok = falso, backend = "", diagnostics = ["NSL-PLAT-002: alvo sem adaptador NSL validado."]);
+    };
+    se (capabilities.target == "zenithos" e nao capabilities.framebuffer): {
+        retornar NslBackendSelection(ok = falso, backend = "", diagnostics = ["NSL-PLAT-003: ZenithOS sem framebuffer ativo não pode apresentar frames."]);
+    };
     se (nao capabilities.cpu ou nao capabilities.layout ou nao capabilities.text_shaping): {
         retornar NslBackendSelection(ok = falso, backend = "", diagnostics = ["NSL-PLAT-001: backend requer CPU, layout e shaping tipográfico."]);
     };
