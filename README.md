@@ -9,9 +9,9 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
-## Dependência do Nebula
+## Implementação e bootstrap com Nebula
 
-O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fixado no commit que contém a ABI C/FFI dos motores NSL. Os arquivos `runtime_texto.nbx` e `sistema.nbx` em `source/` são links simbólicos para esse submódulo; o código da biblioteca não é copiado para este repositório.
+O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fixado no commit que contém a ABI C/FFI dos motores NSL. Os arquivos `runtime_texto.nbx` e `sistema.nbx` em `source/` são links simbólicos para esse submódulo; o código da biblioteca não é copiado para este repositório. Essa dependência é de implementação e build, não de execução: a release compila o programa `.nbx` em um executável nativo que já contém o runtime necessário para a CLI.
 
 ## Instalação pelo terminal
 
