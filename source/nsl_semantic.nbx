@@ -115,15 +115,13 @@ funcao contar_valores_gradiente(valores: lista_Value) -> u64: {
     para (valor em valores): { total = total + 1; };
     retornar total;
 };
-funcao numero_inteiro_entre(valor: Value, minimo: texto, maximo: texto) -> booleano: {
-    se (valor.tipo != ValueKind.Numero): { retornar falso; };
-    se (sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
-    var caracteres_numero: lista_car = caracteres_texto(valor.conteudo);
-    var tamanho: u64 = tamanho_lista_car(caracteres_numero);
-    se (tamanho == 0 ou tamanho > 3): { retornar falso; };
+funcao numero_prefixo_inteiro(conteudo: texto) -> u64: {
+    var caracteres_numero: lista_car = caracteres_texto(conteudo);
+    var total: u64 = tamanho_lista_car(caracteres_numero);
+    var indice: u64 = 0;
     var numero: u64 = 0;
-    para (caractere_numero em caracteres_numero): {
-        combinar car_para_texto(caractere_numero): {
+    enquanto (indice < total): {
+        combinar car_para_texto(caracteres_numero[indice]): {
             caso "0": { numero = numero * 10; };
             caso "1": { numero = numero * 10 + 1; };
             caso "2": { numero = numero * 10 + 2; };
@@ -134,10 +132,42 @@ funcao numero_inteiro_entre(valor: Value, minimo: texto, maximo: texto) -> boole
             caso "7": { numero = numero * 10 + 7; };
             caso "8": { numero = numero * 10 + 8; };
             caso "9": { numero = numero * 10 + 9; };
-            padrao: { retornar falso; };
+            padrao: { retornar numero; };
         };
+        indice = indice + 1;
     };
-    se (numero > 255): { retornar falso; };
+    retornar numero;
+};
+funcao numero_inteiro_0_255(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
+    var tamanho: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    se (tamanho == 0 ou tamanho > 3): { retornar falso; };
+    retornar numero_prefixo_inteiro(valor.conteudo) <= 255;
+};
+funcao quadro_percentual_valido(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "%"): { retornar falso; };
+    se (comeca_com(valor.conteudo, "-") ou contem_texto(valor.conteudo, ".")): { retornar falso; };
+    retornar numero_prefixo_inteiro(valor.conteudo) <= 100;
+};
+funcao grid_track_valida(valor: Value) -> booleano: {
+    se (valor.tipo == ValueKind.Numero): {
+        var unidade: texto = sufixo_numero(valor.conteudo);
+        se (unidade != "dp" e unidade != "%" e unidade != "fr"): { retornar falso; };
+        se (comeca_com(valor.conteudo, "-") ou contem_texto(valor.conteudo, ".")): { retornar falso; };
+        se (unidade == "fr" e numero_prefixo_inteiro(valor.conteudo) == 0): { retornar falso; };
+        retornar verdadeiro;
+    };
+    se (valor.tipo == ValueKind.Identificador): {
+        retornar valor.conteudo == "automatico" ou valor.conteudo == "minimo" ou valor.conteudo == "maximo" ou valor.conteudo == "preencher";
+    };
+    se (valor.tipo == ValueKind.Chamada e valor.conteudo == "minmax" e contar_valores_gradiente(valor.itens) == 2): {
+        retornar grid_track_valida(valor.itens[0]) e grid_track_valida(valor.itens[1]);
+    };
+    retornar falso;
+};
+funcao grid_tracks_validas(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Lista ou contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
+    para (track em valor.itens): { se (nao grid_track_valida(track)): { retornar falso; }; };
     retornar verdadeiro;
 };
 funcao cor_rgb_valida(valor: Value) -> booleano: {
@@ -153,7 +183,7 @@ funcao cor_rgb_valida(valor: Value) -> booleano: {
             se (componente.tipo != ValueKind.Numero): { retornar falso; };
             se (componente.conteudo != "0" e componente.conteudo != "1" e componente.conteudo != "0.0" e componente.conteudo != "1.0" e componente.conteudo != "0.5" e componente.conteudo != "0.25" e componente.conteudo != "0.75"): { retornar falso; };
         }; senao: {
-            se (nao numero_inteiro_entre(componente, "0", "255")): { retornar falso; };
+            se (nao numero_inteiro_0_255(componente)): { retornar falso; };
         };
         indice = indice + 1;
     };
