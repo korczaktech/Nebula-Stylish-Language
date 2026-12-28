@@ -6,4 +6,10 @@ P|1|raio|numero|12dp|3|cartao|6
 C|1|0|4281423829
 D|1|2|12|dp
 L|1|1|preenchimento|[numero:12dp,numero:24dp]
-X|END|3
+M|0|0|base.nsl|aplicacao
+T|0|0|base.primaria|#3157D5
+C|0|0|4281423829
+T|0|0|base.superficie|#FFFFFF
+C|0|0|4294967295
+F|0|0|@tokens.base.primaria
+X|END|9
