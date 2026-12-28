@@ -96,6 +96,11 @@ jobs:
           printf '%s\n' "$output" > "$RUNNER_TEMP/app.nslir"
           diff -u tests/fixtures/app.nslir "$RUNNER_TEMP/app.nslir"
           diff -u external/NML/tests/fixtures/estilo_nsl.ir "$RUNNER_TEMP/app.nslir"
+          output_v2="$(nebula run source/nsl_main.nbx emit-ir-v2 tests/fixtures/app.nsl cartao 42 botao - - 800 600 paisagem 1000 2>&1)"
+          printf '%s\\n' "$output_v2"
+          printf '%s\\n' "$output_v2" > "$RUNNER_TEMP/app.nslir.v2"
+          diff -u tests/fixtures/app.nslir.v2 "$RUNNER_TEMP/app.nslir.v2"
+          diff -u external/NML/tests/fixtures/estilo_nsl_v2.ir "$RUNNER_TEMP/app.nslir.v2"
           nebula check external/NML/source/main.nbx
           nebula emit-c external/NML/source/main.nbx -o "$RUNNER_TEMP/nml-integration-tests.c"
           cc -std=c11 -O2 "$RUNNER_TEMP/nml-integration-tests.c" -o "$RUNNER_TEMP/nml-integration-tests" -lm
