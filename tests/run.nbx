@@ -189,6 +189,13 @@ funcao principal() -> i32: {
         var sem_tema_customizado: SemanticResult = semantic_analyze(parse_tema_customizado.programa, "<theme-custom>");
         verificar(sem_tema_customizado.valido, "Semântica aceita propriedades de tema definidas pelo projeto e suas referências");
     }; senao: { verificar(falso, "Parser aceita propriedades customizadas de tema"); };
+    var fonte_transicao: texto = "nsl visual(transicao): { transicao(suave): { propriedades: [\"fundo\", \"opacidade\"]; duracao: 150ms; curva: \"padrao\"; }; };";
+    var parse_transicao: ParseResult = parser_analisar(fonte_transicao, "<transition>");
+    se (parse_transicao.valido): {
+        var sem_transicao: SemanticResult = semantic_analyze(parse_transicao.programa, "<transition>");
+        verificar(sem_transicao.valido, "Semântica aceita propriedades válidas de transição");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de transição"); };
+
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
