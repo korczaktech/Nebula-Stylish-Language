@@ -110,6 +110,22 @@ funcao comando_check(caminho: texto) -> i32: {
     exibir_linha("NSL: projeto validado sem erros em " + nsl_texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
     retornar 0;
 };
+funcao comando_dependencias(caminho: texto) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): {
+        exibir_linha("NSL: arquivo não encontrado: " + caminho);
+        retornar 1;
+    };
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): {
+        mostrar_diagnosticos(projeto.diagnosticos);
+        retornar 1;
+    };
+    para (unidade em projeto.unidades): {
+        exibir_linha("NSL-DEPENDENCY|" + unidade.caminho);
+    };
+    retornar 0;
+};
+
 funcao valor_exibir(valor: Value) -> texto: {
     combinar valor.tipo: {
         caso ValueKind.Texto: { retornar "\"" + valor.conteudo + "\""; };
@@ -333,6 +349,7 @@ funcao executar() -> i32: {
         caso "tokens": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_tokens(args[1]); };
         caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
         caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
+        caso "dependencies": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_dependencias(args[1]); };
         caso "resolve": { se (contar_textos(args) != 4): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_resolve(args[1], args[2], args[3]); };
         caso "inspect-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], falso); };
         caso "debug-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], verdadeiro); };
