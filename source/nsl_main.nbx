@@ -254,7 +254,7 @@ funcao comando_emit_ir_v2(
     var compilado: StyleIRCompleteBuildResult = nsl_style_ir_compilar_com_tabelas([binding]);
     se (nao compilado.ok): {
         exibir_linha("NSL: falha ao construir Style-IR v2.");
-        para (diagnostico in compilado.diagnostics): { exibir_linha(diagnostico); };
+        para (diagnostico em compilado.diagnostics): { exibir_linha(diagnostico); };
         retornar 1;
     };
     var serializado: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
@@ -262,7 +262,7 @@ funcao comando_emit_ir_v2(
     );
     se (nao serializado.ok): {
         exibir_linha("NSL: falha ao serializar Style-IR v2.");
-        para (diagnostico_serializacao in serializado.diagnostics): { exibir_linha(diagnostico_serializacao); };
+        para (diagnostico_serializacao em serializado.diagnostics): { exibir_linha(diagnostico_serializacao); };
         retornar 1;
     };
     exibir_linha(serializado.text);
