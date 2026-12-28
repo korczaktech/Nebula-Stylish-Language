@@ -100,10 +100,6 @@ funcao nsl_style_ir_escapar_valor(valor: texto) -> texto: {
     resultado = substituir_texto(resultado, "\\", "%5C");
     resultado = substituir_texto(resultado, "\n", "%0A");
     resultado = substituir_texto(resultado, "\r", "%0D");
-    resultado = substituir_texto(resultado, ",", "%2C");
-    resultado = substituir_texto(resultado, ":", "%3A");
-    resultado = substituir_texto(resultado, "[", "%5B");
-    resultado = substituir_texto(resultado, "]", "%5D");
     retornar resultado;
 };
 
