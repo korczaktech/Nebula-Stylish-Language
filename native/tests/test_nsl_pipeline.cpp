@@ -20,8 +20,9 @@ static uint32_t parse_argb(const std::string &hex) {
     return 0xff000000u | rgb;
 }
 
-int main() {
-    std::ifstream input("tests/fixtures/app.nslir.v2");
+int main(int argc, char **argv) {
+    const char *fixture_path = argc > 1 ? argv[1] : "tests/fixtures/app.nslir.v2";
+    std::ifstream input(fixture_path);
     assert(input.good());
 
     uint32_t element_id = 0;
