@@ -28,6 +28,15 @@ jobs:
       - name: Validate style engine sources
         run: nebula check source/nsl_style_engine.nbx
 
+      - name: Validate semantic sources
+        run: nebula check source/nsl_semantic.nbx
+
+      - name: Validate parser and module loader sources
+        run: |
+          nebula check source/nsl_parser.nbx
+          nebula check source/nsl_module_loader.nbx
+
+
       - name: Run NSL conformance tests
         shell: bash
         run: |
