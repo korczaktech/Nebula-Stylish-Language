@@ -116,14 +116,6 @@ funcao nsl_cache_tamanho(cache: NslCompileCache) -> u64: {
     };
     retornar total;
 };
-funcao nsl_cache_indice(cache: NslCompileCache, key: texto) -> i64: {
-    var indice: u64 = 0;
-    para (entrada em cache.entries): {
-        se (entrada.key == key e entrada.active): { retornar indice as i64; };
-        indice = indice + 1;
-    };
-    retornar -1;
-};
 publico funcao nsl_cache_obter(cache: NslCompileCache, key: texto, fingerprint: texto) -> NslCacheLookup: {
     var atualizado: NslCompileCache = cache;
     atualizado.clock = atualizado.clock + 1;
@@ -201,21 +193,23 @@ publico funcao nsl_cache_inserir(
     var limite: u64 = 0;
     enquanto (nsl_cache_tamanho(atualizado) > atualizado.budget_chars e limite < 100000): {
         var menor_tempo: u64 = 18446744073709551615;
-        var menor_indice: i64 = -1;
+        var menor_indice: u64 = 0;
+        var encontrou_lru: booleano = falso;
         var indice: u64 = 0;
         para (entrada_lru em atualizado.entries): {
-            se (entrada_lru.active e entrada_lru.last_used < menor_tempo): {
+            se (entrada_lru.active e (nao encontrou_lru ou entrada_lru.last_used < menor_tempo)): {
                 menor_tempo = entrada_lru.last_used;
-                menor_indice = indice as i64;
+                menor_indice = indice;
+                encontrou_lru = verdadeiro;
             };
             indice = indice + 1;
         };
-        se (menor_indice < 0): { limite = 100000; }; senao: {
+        se (nao encontrou_lru): { limite = 100000; }; senao: {
             var nova_lista: lista_NslCacheEntry = [];
             indice = 0;
             para (entrada_lru em atualizado.entries): {
                 var item: NslCacheEntry = entrada_lru;
-                se (indice as i64 == menor_indice): { item.active = falso; atualizado.evictions = atualizado.evictions + 1; };
+                se (indice == menor_indice): { item.active = falso; atualizado.evictions = atualizado.evictions + 1; };
                 nova_lista = nova_lista + [item];
                 indice = indice + 1;
             };
@@ -384,7 +378,8 @@ funcao nsl_a11y_cor_valida(cor: texto) -> booleano: {
     retornar verdadeiro;
 };
 funcao nsl_a11y_linear(channel: u64) -> d64: {
-    retornar nsl_a11y_lut(channel) as d64 / 1000000.0;
+    var linear: ResultadoDecimal = converter_d64(nsl_style_ir_numero_texto(nsl_a11y_lut(channel)));
+    retornar linear.valor / 1000000.0;
 };
 funcao nsl_a11y_luminancia(cor: texto) -> d64: {
     var chars: lista_car = caracteres_texto(cor);
@@ -429,7 +424,8 @@ publico funcao nsl_acessibilidade_escalar_fonte(value: texto, scale_milli: u64) 
     se (numero == ""): { retornar ""; };
     var parsed: ResultadoDecimal = converter_d64(numero);
     se (nao parsed.ok ou nao parsed.finito): { retornar ""; };
-    var scaled: d64 = parsed.valor * (scale_milli as d64 / 1000.0);
+    var factor: ResultadoDecimal = converter_d64(nsl_style_ir_numero_texto(scale_milli));
+    var scaled: d64 = parsed.valor * (factor.valor / 1000.0);
     var unidade: texto = "";
     enquanto (indice < tamanho_lista_car(chars)): { unidade = unidade + car_para_texto(chars[indice]); indice = indice + 1; };
     retornar texto_de_d64(scaled) + unidade;
@@ -522,12 +518,9 @@ publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult
     retornar NslCssExportResult(ok = verdadeiro, css = css, diagnostics = diagnosticos);
 };
 publico funcao nsl_css_contem(value: texto, needle: texto) -> booleano: {
-    retornar nsl_css_buscar(value, needle, 0) >= 0;
-};
-funcao nsl_css_buscar(value: texto, needle: texto, start: u64) -> i64: {
     var a: lista_car = caracteres_texto(value);
     var b: lista_car = caracteres_texto(needle);
-    var i: u64 = start;
+    var i: u64 = 0;
     enquanto (i + tamanho_lista_car(b) <= tamanho_lista_car(a)): {
         var igual: booleano = verdadeiro;
         var j: u64 = 0;
@@ -535,10 +528,10 @@ funcao nsl_css_buscar(value: texto, needle: texto, start: u64) -> i64: {
             se (a[i + j] != b[j]): { igual = falso; };
             j = j + 1;
         };
-        se (igual): { retornar i as i64; };
+        se (igual): { retornar verdadeiro; };
         i = i + 1;
     };
-    retornar -1;
+    retornar falso;
 };
 publico funcao nsl_style_ir_inspecionar(document: StyleIRDocument) -> texto: {
     var saida: texto = "Style-IR v" + nsl_style_ir_numero_texto(document.version) + "\n";
