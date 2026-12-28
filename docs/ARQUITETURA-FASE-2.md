@@ -66,7 +66,7 @@ A resolução de projeto compõe as unidades carregadas pelo `ModuleProject`, pe
 
 ## Testes e CI
 
-`tests/run.nbx` contém testes de conformidade para parser, semântica, módulos, namespaces, tokens, temas, cascata, estados simultâneos, responsividade, cores, gradientes, Grid, tipografia, animações e transições.
+`tests/run.nbx` e `tests/run-phase2.nbx` contêm suítes separadas de conformidade para parser, semântica, módulos, namespaces, tokens, temas, cascata, estados simultâneos, responsividade, cores, gradientes, Grid, tipografia, animações e transições.
 
 O workflow `.github/workflows/ci.yml` instala o Nebula, valida os módulos centrais, executa a suíte e valida um projeto com importações. A conclusão da fase depende de uma execução verde no GitHub Actions sobre o commit final.
 
