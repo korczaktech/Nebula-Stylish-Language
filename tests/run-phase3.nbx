@@ -103,7 +103,7 @@ funcao principal() -> i32: {
     verificar(tabelas_especializadas.references[0].target == "@tokens.base.primaria", "Tabela de referências preserva destino");
 
     verificar(tabelas_especializadas.rules[0].priority == 4, "Tabela de regras preserva prioridade e origem");
-    verificar(tabelas_especializadas.animations[1].property_name == "duracao", "Tabela de animações indexa timeline");
+    verificar(tabelas_especializadas.animations[0].property_name == "duracao", "Tabela de animações indexa timeline");
     verificar(tabelas_especializadas.states[0].state_name == "estado:pressionado", "Tabela de estados preserva estado ativo");
     verificar(tabelas_especializadas.adaptations[0].adaptation_name == "adaptacao:compacta", "Tabela de adaptações preserva breakpoint");
     verificar(tabelas_especializadas.modules[0].module_name == "tema-base", "Tabela de módulos registra importação");
