@@ -45,8 +45,8 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     densidade: u64,
     estados: lista_texto
 ) -> NslRuntimeStyleResult: {
-    se (caminho == "" ou nome_estilo == "" ou element_id == 0 or tipo_elemento == "" or
-        largura == 0 or altura == 0 or densidade == 0 or orientacao == ""): {
+    se (caminho == "" ou nome_estilo == "" ou element_id == 0 ou tipo_elemento == "" or
+        largura == 0 ou altura == 0 ou densidade == 0 ou orientacao == ""): {
         retornar NslRuntimeStyleResult(
             ok = falso, text = "",
             diagnostics = ["NSL-RT-001: parametros de estilo ou viewport invalidos."]
@@ -96,7 +96,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
         [binding], programas
     );
     se (nao compilado.ok): {
-        return NslRuntimeStyleResult(
+        retornar NslRuntimeStyleResult(
             ok = falso, text = "", diagnostics = compilado.diagnostics
         );
     };
