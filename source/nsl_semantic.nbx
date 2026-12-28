@@ -282,7 +282,7 @@ funcao bloco_tem_propriedade(no: Node, nome: texto) -> booleano: {
 funcao propriedade_animavel(nome: texto) -> booleano: {
     retornar nome == "opacidade" ou nome == "escala" ou nome == "rotacao" ou nome == "deslocamento_x" ou nome == "deslocamento_y" ou nome == "fundo" ou nome == "cor" ou nome == "cor_texto" ou nome == "borda_cor" ou nome == "raio" ou nome == "sombra_x" ou nome == "sombra_y" ou nome == "sombra_desfoque" ou nome == "preenchimento" ou nome == "margem";
 };
-funcao lista_propriedades_animaveis(valor: Value) -> booleano: {
+funcao transicao_propriedades_validas(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Lista ou contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
     para (item_animado em valor.itens): {
         se (item_animado.tipo != ValueKind.Texto ou nao propriedade_animavel(item_animado.conteudo)): { retornar falso; };
@@ -300,14 +300,14 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     se ((nome == "colunas" ou nome == "linhas") e nao grid_tracks_validas(valor)): { retornar falso; };
     se (nome == "repeticoes" e nao numero_inteiro_nao_negativo(valor)): { retornar falso; };
     se (nome == "linhas_maximas" e (nao numero_inteiro_nao_negativo(valor) ou valor.conteudo == "0")): { retornar falso; };
-    se (nome == "propriedades" e nao lista_propriedades_animaveis(valor)): { retornar falso; };
+    se (nome == "propriedades" e nao transicao_propriedades_validas(valor)): { retornar falso; };
     se (nome == "duracao" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") ou numero_prefixo_inteiro(valor.conteudo) == 0)): { retornar falso; };
     se (nome == "atraso" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "opacidade" e valor.tipo == ValueKind.Numero): { retornar cor_alpha_valida(valor); };
     se (tipo == PropertyType.Dimensao e valor.tipo == ValueKind.Numero e dimensao_deve_ser_nao_negativa(nome) e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "peso_fonte" e nao numero_inteiro_1_1000(valor)): { retornar falso; };
-    se (nome == "altura_linha" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") or valor.conteudo == "0")): { retornar falso; };
-    se (nome == "escala" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") or valor.conteudo == "0")): { retornar falso; };
+    se (nome == "altura_linha" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") ou valor.conteudo == "0")): { retornar falso; };
+    se (nome == "escala" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") ou valor.conteudo == "0")): { retornar falso; };
     se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         se (nome == "rotacao"): { retornar unidade == "" ou unidade == "deg"; };
