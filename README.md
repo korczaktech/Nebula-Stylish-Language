@@ -5,7 +5,7 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 - Implementação: Nebula (`.nbx`)
 - Fontes da linguagem: `.nsl`
 - Especificação de linguagem: v2.0
-- Fase atual: **Fase 2 — Sistema completo de estilização**
+- Fase atual: **Fase 3 — Integração e execução**
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
@@ -34,6 +34,7 @@ nebula run source/nsl_main.nbx tokens tema.nsl
 nebula run source/nsl_main.nbx parse tema.nsl
 nebula run source/nsl_main.nbx check tema.nsl
 nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
+nebula run source/nsl_main.nbx emit-ir tema.nsl cartao 42 botao @botao.confirmar - 800 600 paisagem 1000
 ```
 
 ## Testes
@@ -41,6 +42,7 @@ nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
 ```sh
 nebula run tests/run.nbx
 nebula run tests/run-phase2.nbx
+nebula run tests/run-phase3.nbx
 ```
 
 As suítes separadas mantêm o limite de passos do interpretador sob controle. Elas incluem análise léxica/sintática, tipagem e contextos, módulos e namespaces, referências e ciclos, resolução de tokens/temas, herança, precedência, Flexbox/Grid, responsividade, tipografia, transformações, bordas, sombras, estados, animações e transições.
