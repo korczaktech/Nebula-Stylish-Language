@@ -110,16 +110,6 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
     retornar nsl_style_herdar_rec(programa, nome, [], 3);
 };
 
-publico funcao nsl_style_resolver_tema(programa: StyleProgram, nome: texto, tema_ativo: texto) -> StyleSet: {
-    var herdado: StyleSet = nsl_style_resolver(programa, nome);
-    var resolvidas: lista_StyleProperty = [];
-    para (propriedade em herdado.propriedades): {
-        var valor: Value = nsl_valor_resolver_tema(propriedade.valor, programa.itens, tema_ativo, 0);
-        resolvidas = anexar_propriedade(resolvidas, [StyleProperty(nome = propriedade.nome, valor = valor, origem = propriedade.origem, prioridade = propriedade.prioridade)]);
-    };
-    retornar StyleSet(propriedades = resolvidas);
-};
-
 // Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
 publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
@@ -171,3 +161,14 @@ publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade:
     };
     retornar valor;
 };
+
+publico funcao nsl_style_resolver_tema(programa: StyleProgram, nome: texto, tema_ativo: texto) -> StyleSet: {
+    var herdado: StyleSet = nsl_style_resolver(programa, nome);
+    var resolvidas: lista_StyleProperty = [];
+    para (propriedade em herdado.propriedades): {
+        var valor: Value = nsl_valor_resolver_tema(propriedade.valor, programa.itens, tema_ativo, 0);
+        resolvidas = anexar_propriedade(resolvidas, [StyleProperty(nome = propriedade.nome, valor = valor, origem = propriedade.origem, prioridade = propriedade.prioridade)]);
+    };
+    retornar StyleSet(propriedades = resolvidas);
+};
+
