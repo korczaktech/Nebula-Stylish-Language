@@ -394,36 +394,46 @@ funcao faixa_intervalo_valido(n: Node) -> booleano: {
     var largura_maxima: u64 = 0;
     var altura_minima: u64 = 0;
     var altura_maxima: u64 = 0;
+    var densidade_minima: u64 = 0;
+    var densidade_maxima: u64 = 0;
     var possui_largura_minima: booleano = falso;
     var possui_largura_maxima: booleano = falso;
     var possui_altura_minima: booleano = falso;
     var possui_altura_maxima: booleano = falso;
+    var possui_densidade_minima: booleano = falso;
+    var possui_densidade_maxima: booleano = falso;
     para (item em n.filhos): {
         se (item.tipo == NodeKind.Propriedade): {
             se (item.nome == "largura_minima" ou item.nome == "largura_minima_tela"): {
-                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                se (item.valor.tipo != ValueKind.Numero ou sufixo_numero(item.valor.conteudo) != "dp" ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
                 largura_minima = numero_prefixo_inteiro(item.valor.conteudo);
                 possui_largura_minima = verdadeiro;
             };
             se (item.nome == "largura_maxima" ou item.nome == "largura_maxima_tela"): {
-                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                se (item.valor.tipo != ValueKind.Numero ou sufixo_numero(item.valor.conteudo) != "dp" ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
                 largura_maxima = numero_prefixo_inteiro(item.valor.conteudo);
                 possui_largura_maxima = verdadeiro;
             };
             se (item.nome == "altura_minima" ou item.nome == "altura_minima_tela"): {
-                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                se (item.valor.tipo != ValueKind.Numero ou sufixo_numero(item.valor.conteudo) != "dp" ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
                 altura_minima = numero_prefixo_inteiro(item.valor.conteudo);
                 possui_altura_minima = verdadeiro;
             };
             se (item.nome == "altura_maxima" ou item.nome == "altura_maxima_tela"): {
-                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                se (item.valor.tipo != ValueKind.Numero ou sufixo_numero(item.valor.conteudo) != "dp" ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
                 altura_maxima = numero_prefixo_inteiro(item.valor.conteudo);
                 possui_altura_maxima = verdadeiro;
+            };
+            se (item.nome == "densidade_minima" ou item.nome == "densidade_maxima"): {
+                se (item.valor.tipo != ValueKind.Numero ou sufixo_numero(item.valor.conteudo) != "" ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                se (item.nome == "densidade_minima"): { densidade_minima = numero_prefixo_inteiro(item.valor.conteudo); possui_densidade_minima = verdadeiro; };
+                senao: { densidade_maxima = numero_prefixo_inteiro(item.valor.conteudo); possui_densidade_maxima = verdadeiro; };
             };
         };
     };
     se (possui_largura_minima e possui_largura_maxima e largura_minima > largura_maxima): { retornar falso; };
     se (possui_altura_minima e possui_altura_maxima e altura_minima > altura_maxima): { retornar falso; };
+    se (possui_densidade_minima e possui_densidade_maxima e densidade_minima > densidade_maxima): { retornar falso; };
     retornar verdadeiro;
 };
 funcao faixa_tem_condicao(n: Node) -> booleano: {
