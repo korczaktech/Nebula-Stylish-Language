@@ -188,6 +188,35 @@ funcao nsl_runtime_numero_prefixo(valor: texto) -> texto: {
     retornar resultado;
 };
 
+funcao nsl_runtime_u64_texto(valor: u64) -> texto: {
+    se (valor < 10): {
+        combinar valor: {
+            caso 0: { retornar "0"; };
+            caso 1: { retornar "1"; };
+            caso 2: { retornar "2"; };
+            caso 3: { retornar "3"; };
+            caso 4: { retornar "4"; };
+            caso 5: { retornar "5"; };
+            caso 6: { retornar "6"; };
+            caso 7: { retornar "7"; };
+            caso 8: { retornar "8"; };
+            caso 9: { retornar "9"; };
+            padrao: { retornar "0"; };
+        };
+    };
+    retornar nsl_runtime_u64_texto(valor / 10) + nsl_runtime_u64_texto(valor % 10);
+};
+
+funcao nsl_runtime_fracao(progresso_milli: u64) -> d64: {
+    var digitos: texto = nsl_runtime_u64_texto(progresso_milli);
+    enquanto (tamanho_lista_car(caracteres_texto(digitos)) < 3): {
+        digitos = "0" + digitos;
+    };
+    var fracao_texto: texto = "0." + digitos;
+    var resultado = converter_d64(fracao_texto);
+    retornar resultado.valor;
+};
+
 funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: u64) -> texto: {
     var numero_inicio: texto = nsl_runtime_numero_prefixo(inicio);
     var numero_fim: texto = nsl_runtime_numero_prefixo(fim);
@@ -201,7 +230,7 @@ funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: 
         se (progresso_milli >= 1000): { retornar fim; };
         retornar inicio;
     };
-    var fracao: d64 = progresso_milli as d64 / 1000.0;
+    var fracao: d64 = nsl_runtime_fracao(progresso_milli);
     var valor_interpolado: d64 = decimal_inicio.valor + (decimal_fim.valor - decimal_inicio.valor) * fracao;
     var unidade: texto = remover_prefixo(inicio, numero_inicio);
     se (unidade != remover_prefixo(fim, numero_fim)): {
@@ -222,11 +251,11 @@ publico funcao nsl_runtime_animacao_validar(animacao: NslRuntimeAnimation) -> bo
             propriedades = propriedades + [quadro.property];
         };
     };
-    para (nome in propriedades): {
+    para (nome em propriedades): {
         var percentual_anterior: u64 = 0;
         var primeiro: booleano = verdadeiro;
         var quantidade: u64 = 0;
-        para (quadro in animacao.keyframes): {
+        para (quadro em animacao.keyframes): {
             se (quadro.property == nome): {
                 se (nao primeiro e quadro.percentage <= percentual_anterior): { retornar falso; };
                 percentual_anterior = quadro.percentage;
@@ -283,7 +312,7 @@ publico funcao nsl_runtime_animacao_avancar(
             var proximo: NslRuntimeKeyframe = quadro_nome;
             var possui_anterior: booleano = falso;
             var possui_proximo: booleano = falso;
-            para (candidato in animacao.keyframes): {
+            para (candidato em animacao.keyframes): {
                 se (candidato.property == quadro_nome.property): {
                     se (candidato.percentage <= percentual e (nao possui_anterior ou candidato.percentage >= anterior.percentage)): {
                         anterior = candidato;
