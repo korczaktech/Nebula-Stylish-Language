@@ -378,18 +378,21 @@ funcao principal() -> i32: {
         verificar(estilo_denso.propriedades[0].valor.conteudo == "32dp", "Resolvedor considera densidade da tela");
     };
 
+    exibir_linha("MARCADOR rgba-alpha");
     var fonte_rgba_alpha_ruim: texto = "nsl visual(rgba-ruim): { estilo(card): { fundo: rgba(0, 0, 0, 1.2); }; };";
     var parse_rgba_alpha_ruim: ParseResult = parser_analisar(fonte_rgba_alpha_ruim, "<rgba-alpha-invalid>");
     se (parse_rgba_alpha_ruim.valido): {
         var sem_rgba_alpha_ruim: SemanticResult = semantic_analyze(parse_rgba_alpha_ruim.programa, "<rgba-alpha-invalid>");
         verificar(nao sem_rgba_alpha_ruim.valido, "Semântica rejeita alpha RGBA acima de 1");
     }; senao: { verificar(falso, "Parser aceita sintaxe do RGBA inválido"); };
+    exibir_linha("MARCADOR animacao-invalid");
     var fonte_animacao_nao_animavel: texto = "nsl visual(animacao-nao-animavel): { animacao(entrada): { duracao: 200ms; quadro(50%): { direcao: \"linha\"; }; }; };";
     var parse_animacao_nao_animavel: ParseResult = parser_analisar(fonte_animacao_nao_animavel, "<animation-property-invalid>");
     se (parse_animacao_nao_animavel.valido): {
         var sem_animacao_nao_animavel: SemanticResult = semantic_analyze(parse_animacao_nao_animavel.programa, "<animation-property-invalid>");
         verificar(nao sem_animacao_nao_animavel.valido, "Semântica rejeita propriedade não animável em keyframe");
     }; senao: { verificar(falso, "Parser aceita sintaxe do keyframe inválido"); };
+    exibir_linha("MARCADOR transicao-invalid");
     var fonte_transicao_nao_animavel: texto = "nsl visual(transicao-nao-animavel): { transicao(mudanca): { propriedades: [\"modo_layout\"]; duracao: 150ms; }; };";
     var parse_transicao_nao_animavel: ParseResult = parser_analisar(fonte_transicao_nao_animavel, "<transition-property-invalid>");
     se (parse_transicao_nao_animavel.valido): {
@@ -415,6 +418,7 @@ funcao principal() -> i32: {
     verificar(contar_propriedades_estilo(mesclagem_normalizada.propriedades) == 1, "Mesclagem normaliza propriedades repetidas em uma camada");
     verificar(mesclagem_normalizada.propriedades[0].valor.conteudo == "0.8" e mesclagem_normalizada.propriedades[0].prioridade == 6, "Mesclagem preserva somente o valor de maior precedência");
 
+    exibir_linha("MARCADOR limites-visuais");
     var fonte_limites_visuais: texto = "nsl visual(limites-visuais): { estilo(card): { opacidade: 1.1; largura: -10dp; }; };";
     var parse_limites_visuais: ParseResult = parser_analisar(fonte_limites_visuais, "<visual-limits>");
     se (parse_limites_visuais.valido): {
@@ -428,6 +432,7 @@ funcao principal() -> i32: {
         verificar(nao sem_repeticoes_negativas.valido, "Semântica rejeita quantidade negativa de repetições");
     }; senao: { verificar(falso, "Parser aceita sintaxe de repetição inválida"); };
 
+    exibir_linha("MARCADOR gradiente-posicionado");
     var fonte_gradiente_posicionado: texto = "nsl visual(gradiente-posicionado): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\"#FFFFFF\", 0%), parada(\"#000000\", 100%)]); }; };";
     var parse_gradiente_posicionado: ParseResult = parser_analisar(fonte_gradiente_posicionado, "<gradient-stops>");
     verificar(parse_gradiente_posicionado.valido, "Parser aceita paradas de gradiente com posições");
@@ -450,6 +455,7 @@ funcao principal() -> i32: {
     }; senao: { verificar(falso, "Parser aceita sintaxe de posições de gradiente inválidas"); };
 
     exibir_linha("MARCADOR animacao-resolver");
+    exibir_linha("MARCADOR resolver-animacao");
     var fonte_animacao_resolver: texto = "nsl visual(animacao-resolver): { tokens(base): { deslocamento: 12dp; }; animacao(entrada): { duracao: 200ms; quadro(0%): { deslocamento_y: @tokens.base.deslocamento; }; quadro(100%): { deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\"opacidade\", \"escala\"]; duracao: 150ms; }; };";
     var parse_animacao_resolver: ParseResult = parser_analisar(fonte_animacao_resolver, "<animation-resolver>");
     verificar(parse_animacao_resolver.valido, "Parser aceita animação e transição com referências tipadas");
