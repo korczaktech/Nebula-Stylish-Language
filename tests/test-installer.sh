@@ -23,7 +23,7 @@ while (($#)); do
 done
 [[ -n "$out" ]]
 if [[ "$url" == */SHA256SUMS ]]; then
-  printf '%s  nsl-linux-x86_64\\n' "$(sha256sum "$MOCK_NSL_BINARY" | awk '{print $1}')" > "$out"
+  printf '%s  nsl-linux-x86_64\n' "$(sha256sum "$MOCK_NSL_BINARY" | awk '{print $1}')" > "$out"
 else
   cp "$MOCK_NSL_BINARY" "$out"
 fi
