@@ -904,3 +904,11 @@ publico funcao nsl_ir_tabelas_resumo(tabelas: StyleIRSpecializedTables) -> texto
         " M=" + nsl_style_ir_numero_para_texto(modulos) +
         " Q=" + nsl_style_ir_numero_para_texto(recursos);
 };
+
+
+publico funcao nsl_ir_tabelas_tem_tipografia(tabelas: StyleIRSpecializedTables, nome: texto) -> booleano: {
+    para (entrada_tipografia em tabelas.typography): {
+        se (entrada_tipografia.property_name == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
