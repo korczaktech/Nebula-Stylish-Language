@@ -76,6 +76,7 @@ funcao principal() -> i32: {
     verificar(parse_namespace.valido, "Parser aceita namespace com declarações aninhadas");
     se (parse_namespace.valido): {
         var sem_namespace: SemanticResult = semantic_analyze(parse_namespace.programa, "<namespace>");
+        para (d em sem_namespace.diagnosticos): { exibir_linha(d.codigo + ": " + d.mensagem); };
         verificar(sem_namespace.valido, "Semântica resolve referência qualificada de namespace");
     };
 
@@ -153,6 +154,7 @@ funcao principal() -> i32: {
     verificar(manifesto_projeto.valido, "Manifesto resolve aliases, arquivo NML e múltiplos arquivos visuais");
     verificar(contar_textos(manifesto_projeto.arquivos_aplicacao) == 1, "Manifesto registra um arquivo de aplicação");
     verificar(contar_textos(manifesto_projeto.arquivos_visuais) == 2, "Manifesto registra múltiplos arquivos visuais");
+    exibir_linha("GRAPH imports=" + nsl_texto_de_u64(contar_textos(manifesto_projeto.grafo.imports)) + " exports=" + nsl_texto_de_u64(contar_textos(manifesto_projeto.grafo.exports)));
     verificar(contar_textos(manifesto_projeto.grafo.imports) == 2, "Grafo modular registra os vínculos com os arquivos visuais");
     verificar(contar_textos(manifesto_projeto.grafo.exports) == 1, "Grafo modular registra as exportações públicas");
     verificar(contar_unidades(manifesto_projeto.unidades) == 3, "Manifesto carrega cada arquivo visual declarado uma única vez");
