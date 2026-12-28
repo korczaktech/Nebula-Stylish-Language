@@ -453,6 +453,17 @@ funcao principal() -> i32: {
         verificar(nao sem_ciclo_namespace.valido, "Semântica rejeita ciclos de herança dentro de namespace");
     };
 
+    var fonte_tokens_compostos: texto = "nsl visual(tokens-compostos): { tokens(base): { primaria: \\"#3157D5\\"; secundaria: \\"#7C3AED\\"; espaco: 12dp; }; estilo(componente): { preenchimento: [@tokens.base.espaco, 16dp]; fundo_gradiente: linear(direcao: 90deg, cores: [@tokens.base.primaria, @tokens.base.secundaria]); }; };";
+    var parse_tokens_compostos: ParseResult = parser_analisar(fonte_tokens_compostos, "<nested-token-values>");
+    verificar(parse_tokens_compostos.valido, "Parser aceita referências de tokens em listas e gradientes");
+    se (parse_tokens_compostos.valido): {
+        var sem_tokens_compostos: SemanticResult = semantic_analyze(parse_tokens_compostos.programa, "<nested-token-values>");
+        verificar(sem_tokens_compostos.valido, "Semântica aceita referências tipadas em listas e paradas de gradiente");
+        var estilo_tokens_compostos: StyleSet = nsl_style_resolver_tema(parse_tokens_compostos.programa, "componente", "");
+        verificar(estilo_tokens_compostos.propriedades[0].valor.itens[0].conteudo == "12dp", "Resolvedor substitui tokens dimensionais dentro de listas");
+        verificar(estilo_tokens_compostos.propriedades[1].valor.itens[1].itens[0].itens[0].conteudo == "#3157D5", "Resolvedor substitui tokens de cor dentro de gradientes");
+    };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
