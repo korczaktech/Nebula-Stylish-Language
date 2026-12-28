@@ -23,7 +23,7 @@ Execute na raiz do repositório:
 bash native/build-and-test.sh
 ```
 
-Dependências de desenvolvimento: Rust/Cargo, C/C++, `pkg-config`, HarfBuzz, Skia com Ganesh/OpenGL, EGL e OpenGL.
+Dependências de desenvolvimento: Rust/Cargo, C/C++, `pkg-config`, HarfBuzz, Skia com Ganesh/OpenGL, FontConfig, FreeType, EGL e OpenGL.
 
 O CI executa a rota GPU por EGL/OpenGL em modo headless com Mesa. Nesse ambiente o driver pode ser llvmpipe (renderização por software); isso valida o backend GPU/API sem afirmar que a máquina de CI possui uma GPU física. Em produção, EGL/Skia usa o driver disponível no sistema.
 
