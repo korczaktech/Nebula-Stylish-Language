@@ -10,7 +10,7 @@ HOME_DIR="$TMP/home"
 BIN="$HOME_DIR/.local/bin"
 mkdir -p "$REPO/source" "$HOME_DIR" "$TMP/mock-bin"
 printf 'publico funcao principal() -> i32: { retornar 0; };\\n' > "$REPO/source/nsl_main.nbx"
-git -C "$REPO" init -q
+git -C "$REPO" init -q -b main
 git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' add .
 git -C "$REPO" -c user.name='NSL test' -c user.email='nsl-test@example.invalid' commit -qm 'fixture'
 git -C "$REPO" tag v9.9.9
@@ -32,8 +32,10 @@ test -x "$BIN/nsl"
 output="$(HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" --version)"
 grep -q 'NSL installer test runtime' <<< "$output"
 
+HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" update
+
 HOME="$HOME_DIR" PATH="$TMP/mock-bin:$BIN:$PATH" "$BIN/nsl" uninstall
 test ! -e "$BIN/nsl"
 test ! -e "$HOME_DIR/.local/share/nsl"
 
-echo 'NSL installer tests: 4 verificações aprovadas'
+echo 'NSL installer tests: 5 verificações aprovadas'
