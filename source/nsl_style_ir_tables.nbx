@@ -978,6 +978,7 @@ funcao nsl_ir_ast_processar_no(
                 atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(
                     node_id = 0, property_index = 0,
                     magnitude_text = substituir_texto(token_ast.valor.conteudo, unidade_token, ""),
+                    magnitude = nsl_ir_magnitude_decimal(substituir_texto(token_ast.valor.conteudo, unidade_token, "")),
                     unit = unidade_token
                 )];
             };
