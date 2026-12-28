@@ -17,7 +17,7 @@ jobs:
           submodules: recursive
 
       - name: Install Nebula
-        run: curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash
+        run: curl --retry 5 --retry-all-errors --retry-delay 2 -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh -o /tmp/nebula-install.sh && bash /tmp/nebula-install.sh
 
       - name: Add Nebula to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
