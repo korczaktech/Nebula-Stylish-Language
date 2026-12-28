@@ -16,7 +16,7 @@ O módulo `source/nsl_style_ir.nbx` implementa uma IR independente da AST e do b
 - Serialização: `nsl_style_ir_serializar`.
 - Desserialização: `nsl_style_ir_desserializar`.
 
-O contrato v1 usa registros textuais versionados. Campos com separadores, percentuais, barras e quebras de linha são escapados. Os limites atuais são 250.000 nós e 1.000.000 de propriedades. A validação verifica versão, identidade, duplicidade, tipo de valor, prioridade, associação de propriedade ao nó e limites de cada faixa contígua.
+A implementação atual mantém tabelas contíguas de nós e propriedades, com valores compostos preservados em formato canônico. Ainda não materializa todas as tabelas especializadas exigidas pela especificação v2.0 (cores, dimensões, tokens, layouts, tipografia, animações, estados, adaptações, referências, módulos e recursos); essa etapa permanece pendente.\n\nO contrato v1 usa registros textuais versionados. Campos com separadores, percentuais, barras e quebras de linha são escapados. Os limites atuais são 250.000 nós e 1.000.000 de propriedades. A validação verifica versão, identidade, duplicidade, tipo de valor, prioridade, associação de propriedade ao nó e limites de cada faixa contígua.
 
 ## Contrato com NML
 
@@ -43,7 +43,7 @@ O runtime não executa lógica de negócio nem handlers NML.
 
 O backend integrado desta entrega é o pipeline nativo existente da NML: cálculo de layout e rasterização por CPU. O contrato Style-IR não contém objetos de janela, DOM, HTML ou CSS.
 
-Taffy, HarfBuzz e Skia permanecem engines substituíveis por adaptadores do hospedeiro; esta implementação não os incorpora como dependências binárias nem afirma aceleração GPU. O contrato de integração permite que esses backends sejam ligados sem alterar a gramática, a AST ou a Style-IR.
+Taffy, HarfBuzz e Skia permanecem engines substituíveis por adaptadores do hospedeiro; esta implementação não os incorpora como dependências binárias nem afirma aceleração GPU. A linguagem Nebula ainda não oferece ABI/FFI para ligar essas bibliotecas externas de forma nativa. O contrato de integração permite que esses backends sejam ligados sem alterar a gramática, a AST ou a Style-IR.
 
 ## Pipeline
 
