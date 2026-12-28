@@ -1,0 +1,65 @@
+importar sistema(NslTaffyNode);
+importar sistema(NslTaffyLayout);
+importar sistema(NslGlyph);
+importar sistema(nsl_taffy_compute);
+importar sistema(nsl_harfbuzz_shape);
+importar sistema(nsl_skia_render_rect);
+importar sistema(nsl_skia_gpu_render_rect);
+
+publico estrutura NslNativeStatus: {
+    ok: booleano,
+    code: i64;
+};
+
+publico funcao nsl_native_layout_calcular(
+    nodes: lista_NslTaffyNode,
+    available_width: d64,
+    available_height: d64,
+    layouts: lista_NslTaffyLayout
+) -> NslNativeStatus: {
+    var status: i64 = nsl_taffy_compute(
+        nodes, available_width, available_height, layouts
+    );
+    retornar NslNativeStatus(ok = status == 0, code = status);
+};
+
+publico funcao nsl_native_modelar_texto(
+    glyphs: lista_NslGlyph,
+    font_path: texto,
+    utf8_text: texto,
+    pixel_size: d64
+) -> i64: {
+    retornar nsl_harfbuzz_shape(glyphs, font_path, utf8_text, pixel_size);
+};
+
+publico funcao nsl_native_render_cpu(
+    pixels: lista_u64,
+    width: u64,
+    height: u64,
+    argb: u64,
+    left: d64,
+    top: d64,
+    rect_width: d64,
+    rect_height: d64
+) -> NslNativeStatus: {
+    var status: i64 = nsl_skia_render_rect(
+        pixels, width, height, argb, left, top, rect_width, rect_height
+    );
+    retornar NslNativeStatus(ok = status == 0, code = status);
+};
+
+publico funcao nsl_native_render_gpu(
+    pixels: lista_u64,
+    width: u64,
+    height: u64,
+    argb: u64,
+    left: d64,
+    top: d64,
+    rect_width: d64,
+    rect_height: d64
+) -> NslNativeStatus: {
+    var status: i64 = nsl_skia_gpu_render_rect(
+        pixels, width, height, argb, left, top, rect_width, rect_height
+    );
+    retornar NslNativeStatus(ok = status == 0, code = status);
+};
