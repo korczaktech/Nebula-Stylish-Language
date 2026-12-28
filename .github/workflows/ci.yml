@@ -143,5 +143,10 @@ jobs:
           bash -n install.sh tests/test-installer.sh
           bash tests/test-installer.sh
 
+      - name: Build and test standalone NSL CLI
+        run: |
+          bash -n install.sh tools/build-native-cli.sh tests/test-native-cli.sh tests/test-installer.sh
+          bash tools/build-native-cli.sh
+          bash tests/test-native-cli.sh
       - name: Build and test Taffy, HarfBuzz and Skia against generated NSL IR
         run: NSL_STYLE_IR_V2_PATH="$RUNNER_TEMP/app.nslir.v2" bash native/build-and-test.sh
