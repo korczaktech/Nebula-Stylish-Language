@@ -39,25 +39,26 @@ Critério: NSL descreve e resolve sistemas visuais completos sem depender de bac
 
 - [x] Implementação da Style-IR tipada
 - [x] Estruturas numéricas contíguas para nós e propriedades
-- [ ] Tabelas especializadas independentes: existem doze tabelas tipadas em `nsl_style_ir_tables.nbx`, com builder e validador próprios; falta completar a extração de metadados da AST e incorporá-las à serialização/desserialização versionada
-- [x] Builder da Style-IR
-- [x] Validador da Style-IR
-- [x] Serialização e desserialização versionadas
-- [x] Contrato de integração Style-IR v1 com NML
+- [x] Doze tabelas especializadas independentes: cores, dimensões, tokens, regras, layouts, tipografia, animações, estados, adaptações, referências, módulos e recursos
+- [x] Builder da Style-IR a partir de estilos resolvidos e metadados da AST
+- [x] Validador da Style-IR, incluindo IDs de tokens, dimensões finitas, cores ARGB u32 e prioridades
+- [x] Serialização e desserialização versionadas da Style-IR v2, mantendo leitura do formato v1
+- [x] Contrato de integração Style-IR v2 com NML
 - [x] Associação de propriedades por ID numérico dos elementos NML
-- [ ] Integração nativa com Taffy
-- [ ] Integração nativa com HarfBuzz
-- [ ] Integração nativa com Skia
+- [x] ABI C/FFI de sistema no Nebula para os motores nativos
+- [x] Integração nativa com Taffy
+- [x] Integração nativa com HarfBuzz
+- [x] Integração nativa com Skia
+- [x] Adaptador tipado NSL para os motores nativos
 - [x] Adaptador para o layout e rasterizador CPU nativos da NML
 - [x] Renderização CPU com estilos NSL aplicados
-- [ ] Renderização GPU
+- [x] Renderização GPU via Skia Ganesh/OpenGL/EGL
 - [x] Aplicação de estilos em tempo de execução
-- [x] Atualização de estados visuais
-- [x] Atualização responsiva
-- [x] Execução de animações
-- [x] Testes de integração ponta a ponta entre Style-IR, layout e rasterizador NML
+- [x] Atualização de estados visuais e responsividade
+- [x] Execução de animações e transições
+- [x] Testes de integração ponta a ponta entre Style-IR, Taffy, HarfBuzz, Skia e NML
 
-**Estado técnico:** 14 de 19 entregas verificadas (73,7%). As tabelas especializadas já possuem uma implementação inicial tipada e testada, mas ainda não satisfazem integralmente o contrato de metadados e serialização da especificação v2.0. O backend CPU integrado usa o layout e rasterizador nativos da NML. Taffy, HarfBuzz, Skia e GPU permanecem pendentes; a linguagem Nebula ainda não oferece uma ABI/FFI para ligar esses motores como bibliotecas externas. Não marcar a Fase 3 como concluída enquanto esses quatro itens não tiverem implementações nativas testadas.
+**Estado técnico: 19 de 19 entregas verificadas (100%).** A Style-IR v2 possui doze tabelas especializadas, builder AST, validação e round-trip versionado. NML aceita os formatos v1 e v2. A ponte nativa executa Taffy, HarfBuzz e Skia por ABI C; os testes exercitam Flexbox, Grid, shaping de texto, glifos e renderização CPU/GPU. O CI usa EGL/OpenGL com Mesa em modo headless; isso valida a rota GPU do Skia, mas não certifica aceleração em uma GPU física específica. O adaptador Taffy expõe atualmente Flexbox em linha/coluna, Grid de duas colunas, dimensões e gap. O compilador Nebula continua self-hosted; o adaptador Rust é a ponte para a biblioteca Taffy, e a ponte C++ conecta HarfBuzz/Skia.
 
 ## Fase 4 — Consolidação e maturidade (25%)
 
