@@ -23,6 +23,17 @@ funcao propriedade_tem_nome(itens: lista_StyleProperty, nome: texto) -> booleano
 };
 funcao prioridade_maior_ou_igual(a: u64, b: u64) -> booleano: { retornar a >= b; };
 
+publico funcao nsl_style_prioridade(tipo: StylePriority) -> u64: {
+    combinar tipo: {
+        caso StylePriority.Ambiente: { retornar 0; };
+        caso StylePriority.Global: { retornar 1; };
+        caso StylePriority.TipoElemento: { retornar 2; };
+        caso StylePriority.Reutilizavel: { retornar 3; };
+        caso StylePriority.ReferenciaDireta: { retornar 4; };
+        caso StylePriority.Responsivo: { retornar 5; };
+        caso StylePriority.Estado: { retornar 6; };
+    };
+};
 publico funcao nsl_style_vazio() -> StyleSet: { retornar StyleSet(propriedades = []); };
 
 publico funcao nsl_style_declaracao(no: Node, origem: texto, prioridade: u64) -> StyleSet: {
