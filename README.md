@@ -82,3 +82,8 @@ nebula run source/nsl_main.nbx export-css build/tema.nslir
 ```
 
 A exportação CSS é explícita e não altera o núcleo da NSL. A apresentação ZenithOS usa as APIs `graphics_info` e `graphics_present` do runtime Nebula; depende de execução no host com framebuffer disponível. A métrica do orçamento de cache em caracteres é estimativa, não medição do heap físico.
+
+
+### Plataformas
+
+O núcleo NSL é independente de plataforma. Nesta versão, os adaptadores de execução validados são Linux (Skia CPU/GPU) e ZenithOS (framebuffer via API de sistema Nebula). Windows, macOS e Web ainda não possuem adaptadores NSL próprios e não são anunciados como suportados. A exportação CSS é uma saída opcional para integração web, não um backend de execução NSL.
