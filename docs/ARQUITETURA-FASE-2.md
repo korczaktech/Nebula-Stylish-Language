@@ -14,6 +14,9 @@ O módulo `source/nsl_style_engine.nbx` concentra as operações de resolução 
 - `nsl_style_resolver`: resolve herança de estilos reutilizáveis.
 - `nsl_valor_resolver`: resolve referências de tokens.
 - `nsl_valor_resolver_tema`: resolve tokens e referências `@tema.*` para o tema ativo.
+- `nsl_tema_existe`: valida a seleção do tema antes da resolução.
+
+Temas podem sobrescrever tokens autorizados por meio de blocos `tokens(nome)` internos ao tema. A resolução prioriza a sobrescrita do tema ativo e recorre ao token-base quando não existe sobrescrita.
 
 A resolução possui limite defensivo de profundidade para referências. A análise semântica rejeita ciclos de tokens e, nesta fase, também ciclos de herança.
 
