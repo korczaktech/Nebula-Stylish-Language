@@ -25,7 +25,9 @@ env -i "$TMP/nsl" --version | grep -Fq "NSL " || fail "o binário baixado não p
 SHARE_DIR="${NSL_SHARE_DIR:-$PREFIX/share}"
 INSTALL_DIR="$SHARE_DIR/nsl"
 mkdir -p "$BIN_DIR" "$SHARE_DIR"
-install -m 0755 "$TMP/nsl" "$INSTALL_DIR.new"
+rm -rf "$INSTALL_DIR.new"
+mkdir -p "$INSTALL_DIR.new"
+install -m 0755 "$TMP/nsl" "$INSTALL_DIR.new/nsl"
 rm -rf "$INSTALL_DIR"
 mv "$INSTALL_DIR.new" "$INSTALL_DIR"
 cat > "$BIN_DIR/nsl" <<'LAUNCHER'
