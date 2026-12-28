@@ -153,7 +153,7 @@ publico funcao nsl_cache_invalidar_dependentes(cache: NslCompileCache, changed_k
         para (entrada em atualizado.entries): {
             var item: NslCacheEntry = entrada;
             se (item.active): {
-                var depende: booleano = falso;
+                var depende: booleano = item.key == changed_key;
                 para (dependencia em item.dependencies): {
                     para (chave em invalidados): { se (dependencia == chave): { depende = verdadeiro; }; };
                 };
@@ -169,6 +169,17 @@ publico funcao nsl_cache_invalidar_dependentes(cache: NslCompileCache, changed_k
         rodada = rodada + 1;
     };
     retornar atualizado;
+};
+funcao nsl_cache_contar_invalidacoes(antes: NslCompileCache, depois: NslCompileCache, excluido: texto) -> u64: {
+    var total: u64 = 0;
+    para (entrada em antes.entries): {
+        se (entrada.active e entrada.key != excluido): {
+            para (atual em depois.entries): {
+                se (atual.key == entrada.key e nao atual.active): { total = total + 1; };
+            };
+        };
+    };
+    retornar total;
 };
 publico funcao nsl_cache_inserir(
     cache: NslCompileCache,
@@ -244,7 +255,8 @@ publico funcao nsl_compilar_incremental(
             output = "", cache = consulta.cache, diagnostics = ["NSL-CACHE-002: falha ao serializar Style-IR incremental."]);
     };
     var atualizado: NslCompileCache = nsl_cache_inserir(consulta.cache, module_key, fingerprint, dependencies, serializado.text);
-    retornar NslIncrementalResult(ok = verdadeiro, reused = falso, changed = verdadeiro, invalidated = 0,
+    var invalidados: u64 = nsl_cache_contar_invalidacoes(consulta.cache, atualizado, module_key);
+    retornar NslIncrementalResult(ok = verdadeiro, reused = falso, changed = verdadeiro, invalidated = invalidados,
         output = serializado.text, cache = atualizado, diagnostics = []);
 };
 
