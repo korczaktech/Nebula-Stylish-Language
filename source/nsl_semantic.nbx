@@ -125,8 +125,8 @@ funcao gradiente_valido(valor: Value) -> booleano: {
             se (argumento.itens[0].tipo == ValueKind.Numero ou argumento.itens[0].tipo == ValueKind.Identificador): { possui_direcao = verdadeiro; };
         };
         se (argumento.conteudo == "cores" e contar_valores_gradiente(argumento.itens) == 1): {
-            var lista_cores: Value = argumento.itens[0];
-            se (lista_cores.tipo == ValueKind.Lista e contar_valores_gradiente(lista_cores.itens) >= 2): { possui_cores = verdadeiro; };
+            var cores_extraidas: Value = argumento.itens[0];
+            se (cores_extraidas.tipo == ValueKind.Lista e contar_valores_gradiente(cores_extraidas.itens) >= 2): { possui_cores = verdadeiro; };
         };
     };
     retornar possui_direcao e possui_cores;
