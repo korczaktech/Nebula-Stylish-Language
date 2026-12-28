@@ -22,6 +22,8 @@ importar nsl_diagnostics(nsl_texto_de_u64);
 importar nsl_style_engine(StyleSet);
 importar nsl_style_engine(StyleProperty);
 importar nsl_style_engine(nsl_style_resolver_tema);
+importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
+importar nsl_style_engine(nsl_tema_existe_projeto);
 importar nsl_style_engine(nsl_tema_existe);
 
 funcao token_nome(tipo: TokenKind) -> texto: {
@@ -107,12 +109,16 @@ funcao contar_estilo_propriedades(valores: lista_StyleProperty) -> u64: {
 };
 funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: {
     se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
-    var programa: ParseResult = parser_analisar(ler_arquivo(caminho), caminho);
-    se (nao programa.valido): { mostrar_diagnosticos(programa.diagnosticos); retornar 1; };
-    var sem: SemanticResult = semantic_analyze(programa.programa, caminho);
-    se (nao sem.valido): { mostrar_diagnosticos(sem.diagnosticos); retornar 1; };
-    se (nao nsl_tema_existe(programa.programa.itens, tema)): { exibir_linha("NSL: tema não encontrado: " + tema); retornar 1; };
-    var resolvido: StyleSet = nsl_style_resolver_tema(programa.programa, nome_estilo, tema);
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): { mostrar_diagnosticos(projeto.diagnosticos); retornar 1; };
+    var erros: lista_Diagnostic = [];
+    para (unidade em projeto.unidades): {
+        var sem: SemanticResult = semantic_analyze(unidade.programa, unidade.caminho);
+        erros = anexar_diagnosticos(erros, sem.diagnosticos);
+    };
+    se (contar_diagnosticos(erros) > 0): { mostrar_diagnosticos(erros); retornar 1; };
+    se (nao nsl_tema_existe_projeto(projeto, tema)): { exibir_linha("NSL: tema não encontrado: " + tema); retornar 1; };
+    var resolvido: StyleSet = nsl_style_resolver_projeto_cascata(projeto, nome_estilo, "", "", "", "", tema);
     se (contar_estilo_propriedades(resolvido.propriedades) == 0): { exibir_linha("NSL: estilo não encontrado ou sem propriedades: " + nome_estilo); retornar 1; };
     exibir_linha("Estilo " + nome_estilo + " (tema " + tema + "):");
     para (propriedade em resolvido.propriedades): {
