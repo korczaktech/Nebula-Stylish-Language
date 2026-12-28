@@ -5,6 +5,7 @@ importar nsl_style_ir(nsl_style_ir_validar);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
+importar runtime_texto(substituir_texto);
 
 // Tabelas especializadas independentes. Cada registro mantém índices numéricos
 // para a tabela-base, evitando duplicar identidade e propriedade em strings.
@@ -202,7 +203,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
     };
     var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_vazias();
     var indice_global: u64 = 0;
-    para (no in documento.nodes): {
+    para (no em documento.nodes): {
         var indice: u64 = no.property_start;
         enquanto (indice < no.property_start + no.property_count): {
             var propriedade: StyleIRProperty = documento.properties[indice];
@@ -293,17 +294,17 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
 
 publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantidade_properties: u64) -> booleano: {
     se (nao tabelas.valid): { retornar falso; };
-    para (entrada_cor in tabelas.colors): { se (entrada_cor.property_index >= quantidade_properties ou entrada_cor.argb == 0): { retornar falso; }; };
-    para (entrada_dimensao in tabelas.dimensions): { se (entrada_dimensao.property_index >= quantidade_properties ou entrada_dimensao.unit == ""): { retornar falso; }; };
-    para (entrada_token in tabelas.tokens): { se (entrada_token.property_index >= quantidade_properties ou entrada_token.token_name == ""): { retornar falso; }; };
-    para (entrada_regra in tabelas.rules): { se (entrada_regra.property_index >= quantidade_properties ou entrada_regra.priority > 6): { retornar falso; }; };
-    para (entrada_layout in tabelas.layouts): { se (entrada_layout.property_index >= quantidade_properties): { retornar falso; }; };
-    para (entrada_tipografia in tabelas.typography): { se (entrada_tipografia.property_index >= quantidade_properties): { retornar falso; }; };
-    para (entrada_animacao in tabelas.animations): { se (entrada_animacao.property_index >= quantidade_properties): { retornar falso; }; };
-    para (entrada_estado in tabelas.states): { se (entrada_estado.property_index >= quantidade_properties): { retornar falso; }; };
-    para (entrada_adaptacao in tabelas.adaptations): { se (entrada_adaptacao.property_index >= quantidade_properties): { retornar falso; }; };
-    para (entrada_referencia in tabelas.references): { se (entrada_referencia.property_index >= quantidade_properties ou entrada_referencia.target == ""): { retornar falso; }; };
-    para (entrada_modulo in tabelas.modules): { se (entrada_modulo.property_index >= quantidade_properties ou entrada_modulo.module_name == ""): { retornar falso; }; };
-    para (entrada_recurso in tabelas.resources): { se (entrada_recurso.property_index >= quantidade_properties ou entrada_recurso.resource_value == ""): { retornar falso; }; };
+    para (entrada_cor em tabelas.colors): { se (entrada_cor.property_index >= quantidade_properties ou entrada_cor.argb == 0): { retornar falso; }; };
+    para (entrada_dimensao em tabelas.dimensions): { se (entrada_dimensao.property_index >= quantidade_properties ou entrada_dimensao.unit == ""): { retornar falso; }; };
+    para (entrada_token em tabelas.tokens): { se (entrada_token.property_index >= quantidade_properties ou entrada_token.token_name == ""): { retornar falso; }; };
+    para (entrada_regra em tabelas.rules): { se (entrada_regra.property_index >= quantidade_properties ou entrada_regra.priority > 6): { retornar falso; }; };
+    para (entrada_layout em tabelas.layouts): { se (entrada_layout.property_index >= quantidade_properties): { retornar falso; }; };
+    para (entrada_tipografia em tabelas.typography): { se (entrada_tipografia.property_index >= quantidade_properties): { retornar falso; }; };
+    para (entrada_animacao em tabelas.animations): { se (entrada_animacao.property_index >= quantidade_properties): { retornar falso; }; };
+    para (entrada_estado em tabelas.states): { se (entrada_estado.property_index >= quantidade_properties): { retornar falso; }; };
+    para (entrada_adaptacao em tabelas.adaptations): { se (entrada_adaptacao.property_index >= quantidade_properties): { retornar falso; }; };
+    para (entrada_referencia em tabelas.references): { se (entrada_referencia.property_index >= quantidade_properties ou entrada_referencia.target == ""): { retornar falso; }; };
+    para (entrada_modulo em tabelas.modules): { se (entrada_modulo.property_index >= quantidade_properties ou entrada_modulo.module_name == ""): { retornar falso; }; };
+    para (entrada_recurso em tabelas.resources): { se (entrada_recurso.property_index >= quantidade_properties ou entrada_recurso.resource_value == ""): { retornar falso; }; };
     retornar verdadeiro;
 };
