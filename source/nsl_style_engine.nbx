@@ -335,6 +335,39 @@ funcao nsl_style_faixa_especificidade(faixa: Node) -> u64: {
     para (condicao em faixa.filhos): { se (condicao.tipo == NodeKind.Propriedade): { total = total + 1; }; };
     retornar total;
 };
+funcao nsl_style_lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
+    retornar falso;
+};
+funcao nsl_style_aplicar_estados(programa: StyleProgram, referencia: texto, estados: lista_texto, tema_ativo: texto, base: StyleSet) -> StyleSet: {
+    var resultado: StyleSet = base;
+    var ordem: lista_texto = ["normal", "ativo", "selecionado", "sobreposto", "foco", "pressionado", "desabilitado"];
+    para (nome_estado em ordem): {
+        se (nsl_style_lista_contem(estados, nome_estado)): {
+            para (regra_estado in programa.itens): {
+                se (regra_estado.tipo == NodeKind.DeclaracaoBloco e regra_estado.nome == "regra" e contar_argumentos_estilo(regra_estado.argumentos) == 2 e regra_estado.argumentos[1].valor.conteudo == referencia): {
+                    var estado_no: Node = nsl_style_buscar_filho(regra_estado.filhos, "estado", nome_estado);
+                    se (estado_no.nome != ""): {
+                        var camada_estado: StyleSet = nsl_style_declaracao(estado_no, "estado:" + nome_estado, nsl_style_prioridade(StylePriority.Estado));
+                        var camada_resolvida: lista_StyleProperty = [];
+                        para (propriedade_estado em camada_estado.propriedades): {
+                            var valor_estado: Value = nsl_valor_resolver_tema(propriedade_estado.valor, programa.itens, tema_ativo, 0);
+                            camada_resolvida = anexar_propriedade(camada_resolvida, [StyleProperty(nome = propriedade_estado.nome, valor = valor_estado, origem = propriedade_estado.origem, prioridade = propriedade_estado.prioridade)]);
+                        };
+                        resultado = nsl_style_mesclar(resultado, StyleSet(propriedades = camada_resolvida));
+                    };
+                };
+            };
+        };
+    };
+    retornar resultado;
+};
+
+publico funcao nsl_style_resolver_cascata_estados(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estados: lista_texto, tema_ativo: texto) -> StyleSet: {
+    var base: StyleSet = nsl_style_resolver_cascata(programa, nome_estilo, tipo_elemento, referencia, faixa_ativa, "", tema_ativo);
+    retornar nsl_style_aplicar_estados(programa, referencia, estados, tema_ativo, base);
+};
+
 publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, largura: u64, altura: u64, orientacao: texto, densidade: u64, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
     var faixa_escolhida: texto = "";
     var maior_especificidade: u64 = 0;
@@ -360,6 +393,12 @@ publico funcao nsl_tema_existe_projeto(projeto: ModuleProject, nome: texto) -> b
     };
     retornar falso;
 };
+
+publico funcao nsl_style_resolver_ambiente_estados(programa: StyleProgram, nome_estilo: texto, tipo_elemento: texto, referencia: texto, largura: u64, altura: u64, orientacao: texto, densidade: u64, estados: lista_texto, tema_ativo: texto) -> StyleSet: {
+    var base: StyleSet = nsl_style_resolver_ambiente(programa, nome_estilo, tipo_elemento, referencia, largura, altura, orientacao, densidade, "", tema_ativo);
+    retornar nsl_style_aplicar_estados(programa, referencia, estados, tema_ativo, base);
+};
+
 publico funcao nsl_style_resolver_projeto_cascata(projeto: ModuleProject, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
     var itens: lista_Node = [];
     var raiz: texto = "visual";
