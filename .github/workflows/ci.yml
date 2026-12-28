@@ -48,7 +48,7 @@ jobs:
       - name: Run NSL conformance tests
         shell: bash
         run: |
-          for suite in tests/run.nbx tests/run-phase2.nbx; do
+          for suite in tests/run.nbx tests/run-phase2.nbx tests/run-phase3.nbx; do
             echo "Running $suite"
             set +e
             output="$(nebula run "$suite" 2>&1)"
