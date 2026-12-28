@@ -16,6 +16,14 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install native engine toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libharfbuzz-dev libskia-dev libegl-dev libgl-dev fonts-dejavu-core pkg-config
+
+      - name: Build and test Taffy, HarfBuzz and Skia
+        run: bash native/build-and-test.sh
+
       - name: Install Nebula
         run: curl --retry 5 --retry-all-errors --retry-delay 2 -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh -o /tmp/nebula-install.sh && bash /tmp/nebula-install.sh
 
