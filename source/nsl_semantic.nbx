@@ -335,7 +335,7 @@ funcao semantic_estilo_ref_ciclo(referencia: texto, itens: lista_Node, pilha: li
     var nova_pilha: lista_texto = anexar_t(pilha, [referencia]);
     para (estilo em itens): {
         se (estilo.tipo == NodeKind.DeclaracaoBloco e estilo.nome == "estilo" e semantic_contar_argumentos(estilo.argumentos) > 0 e referencia == "@estilo." + estilo.argumentos[0].valor.conteudo): {
-            para (p in estilo.filhos): {
+            para (p em estilo.filhos): {
                 se (p.tipo == NodeKind.Propriedade e p.nome == "herda" e p.valor.tipo == ValueKind.Referencia): {
                     se (semantic_estilo_ref_ciclo(p.valor.conteudo, itens, nova_pilha)): { retornar verdadeiro; };
                 };
