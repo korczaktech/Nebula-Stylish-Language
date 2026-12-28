@@ -1,0 +1,6 @@
+nsl visual(exportacao-invalida): {
+    tokens(base): {
+        primaria: "#3157D5";
+    };
+    exportar(@tokens.base.nao_existe);
+};

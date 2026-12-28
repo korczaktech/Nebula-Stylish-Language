@@ -1,0 +1,30 @@
+publico estrutura SourcePosition: { linha: u64, coluna: u64, deslocamento: u64; };
+publico estrutura SourceSpan: { inicio: SourcePosition, fim: SourcePosition; };
+
+publico sinonimo NodeKind: { DeclaracaoBloco, DeclaracaoSimples, Propriedade, Importacao, Exportacao, };
+publico sinonimo ValueKind: { Texto, Numero, Booleano, Nulo, Identificador, Referencia, Lista, Chamada, };
+
+publico estrutura Value: {
+    tipo: ValueKind,
+    texto: texto,
+    itens: lista_Value,
+    intervalo: SourceSpan;
+};
+publico estrutura Argument: { valor: Value, intervalo: SourceSpan; };
+publico estrutura Property: { nome: texto, valor: Value, intervalo: SourceSpan; };
+publico estrutura Node: {
+    tipo: NodeKind,
+    nome: texto,
+    argumentos: lista_Argument,
+    propriedades: lista_Property,
+    filhos: lista_Node,
+    valor: Value,
+    caminho: texto,
+    intervalo: SourceSpan;
+};
+publico estrutura StyleProgram: {
+    raiz: texto,
+    nome: texto,
+    itens: lista_Node,
+    intervalo: SourceSpan;
+};

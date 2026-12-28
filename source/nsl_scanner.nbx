@@ -1,0 +1,184 @@
+importar nsl_tokens(TokenKind);
+importar nsl_tokens(Token);
+importar nsl_ast(SourcePosition);
+importar nsl_tokens(token_novo);
+importar nsl_tokens(posicao_nova);
+importar runtime_text(caractere_em_byte);
+importar runtime_text(tamanho_bytes_texto);
+importar runtime_text(tamanho_bytes_car);
+importar runtime_text(eh_espaco);
+importar runtime_text(eh_alfabetico);
+importar runtime_text(eh_digito_ascii);
+importar runtime_text(car_para_texto);
+importar sistema(tamanho_lista);
+
+publico estrutura LexDiagnostic: {
+    codigo: texto,
+    mensagem: texto,
+    linha: u64,
+    coluna: u64,
+    arquivo: texto;
+};
+publico estrutura LexResult: {
+    valido: booleano,
+    tokens: lista_Token,
+    diagnosticos: lista_LexDiagnostic;
+};
+estrutura ScannerState: {
+    codigo: texto,
+    arquivo: texto,
+    tamanho: u64,
+    indice: u64,
+    linha: u64,
+    coluna: u64,
+    tokens: lista_Token,
+    diagnosticos: lista_LexDiagnostic;
+};
+global variavel scanner_estado: ScannerState = ScannerState(codigo = "", arquivo = "", tamanho = 0, indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
+funcao anexar_token(a: lista_Token, b: lista_Token) -> lista_Token: { retornar a + b; };
+funcao anexar_diagnostico(a: lista_LexDiagnostic, b: lista_LexDiagnostic) -> lista_LexDiagnostic: { retornar a + b; };
+funcao scanner_existe() -> booleano: { retornar scanner_estado.indice < scanner_estado.tamanho; };
+funcao scanner_atual() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice); };
+funcao scanner_proximo() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice + 1); };
+funcao scanner_avancar() -> car: {
+    var c: car = scanner_atual();
+    scanner_estado.indice = scanner_estado.indice + tamanho_bytes_car(c);
+    se (c == '\r'): {
+        se (scanner_existe() e scanner_atual() == '\n'): { scanner_estado.indice = scanner_estado.indice + 1; };
+        scanner_estado.linha = scanner_estado.linha + 1;
+        scanner_estado.coluna = 1;
+    };
+    senao: {
+        se (c == '\n'): { scanner_estado.linha = scanner_estado.linha + 1; scanner_estado.coluna = 1; };
+        senao: { scanner_estado.coluna = scanner_estado.coluna + 1; };
+    };
+    retornar c;
+};
+funcao scanner_posicao() -> SourcePosition: { retornar posicao_nova(scanner_estado.linha, scanner_estado.coluna, scanner_estado.indice); };
+funcao scanner_erro(codigo: texto, mensagem: texto, linha: u64, coluna: u64) -> vazio: {
+    scanner_estado.diagnosticos = anexar_diagnostico(scanner_estado.diagnosticos, [LexDiagnostic(codigo = codigo, mensagem = mensagem, linha = linha, coluna = coluna, arquivo = scanner_estado.arquivo)]);
+};
+funcao scanner_adicionar(tipo: TokenKind, lexema: texto, inicio: SourcePosition) -> vazio: {
+    scanner_estado.tokens = anexar_token(scanner_estado.tokens, [token_novo(tipo, lexema, inicio, scanner_posicao())]);
+};
+funcao scanner_espacos() -> vazio: {
+    enquanto (scanner_existe() e eh_espaco(scanner_atual())): { scanner_avancar(); };
+};
+funcao scanner_comentario_linha() -> vazio: {
+    enquanto (scanner_existe() e scanner_atual() != '\n' e scanner_atual() != '\r'): { scanner_avancar(); };
+};
+funcao scanner_comentario_bloco(linha: u64, coluna: u64) -> vazio: {
+    scanner_avancar(); scanner_avancar();
+    var fechado: booleano = falso;
+    enquanto (scanner_existe()): {
+        se (scanner_atual() == '*' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '/'): {
+            scanner_avancar(); scanner_avancar(); fechado = verdadeiro; parar;
+        };
+        scanner_avancar();
+    };
+    se (nao fechado): { scanner_erro("NSL-L001", "Comentário de bloco não foi encerrado.", linha, coluna); };
+};
+funcao scanner_string(inicio: SourcePosition) -> vazio: {
+    var valor: texto = "";
+    scanner_avancar();
+    var fechou: booleano = falso;
+    enquanto (scanner_existe()): {
+        var c: car = scanner_avancar();
+        se (c == '"'): { fechou = verdadeiro; parar; };
+        se (c == '\n' ou c == '\r'): { scanner_erro("NSL-L002", "Quebra de linha literal dentro de texto.", inicio.linha, inicio.coluna); parar; };
+        se (c == '\\'): {
+            se (nao scanner_existe()): { parar; };
+            var e: car = scanner_avancar();
+            combinar e: {
+                caso 'n': { valor = valor + "\n"; };
+                caso 'r': { valor = valor + "\r"; };
+                caso 't': { valor = valor + "\t"; };
+                caso '"': { valor = valor + '"'; };
+                caso '\\': { valor = valor + '\\'; };
+                padrao: { scanner_erro("NSL-L003", "Sequência de escape inválida.", scanner_estado.linha, scanner_estado.coluna); };
+            };
+        } senao: { valor = valor + car_para_texto(c); };
+    };
+    se (nao fechou): { scanner_erro("NSL-L004", "Texto não foi encerrado.", inicio.linha, inicio.coluna); };
+    scanner_adicionar(TokenKind.Texto, valor, inicio);
+};
+funcao scanner_palavra(inicio: SourcePosition) -> vazio: {
+    var valor: texto = "";
+    enquanto (scanner_existe()): {
+        var c: car = scanner_atual();
+        se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-'): { valor = valor + car_para_texto(scanner_avancar()); };
+        senao: { parar; };
+    };
+    combinar valor: {
+        caso "nsl": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "programa-base": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "visual": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "importar": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "exportar": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "verdadeiro": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "falso": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        caso "nulo": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
+        padrao: { scanner_adicionar(TokenKind.Identificador, valor, inicio); };
+    };
+};
+funcao scanner_numero(inicio: SourcePosition) -> vazio: {
+    var valor: texto = "";
+    se (scanner_atual() == '-'): { valor = valor + car_para_texto(scanner_avancar()); };
+    enquanto (scanner_existe() e eh_digito_ascii(scanner_atual())): { valor = valor + car_para_texto(scanner_avancar()); };
+    se (scanner_existe() e scanner_atual() == '.'): {
+        valor = valor + car_para_texto(scanner_avancar());
+        se (nao scanner_existe() ou nao eh_digito_ascii(scanner_atual())): { scanner_erro("NSL-L005", "Número decimal exige dígitos após o ponto.", inicio.linha, inicio.coluna); };
+        enquanto (scanner_existe() e eh_digito_ascii(scanner_atual())): { valor = valor + car_para_texto(scanner_avancar()); };
+    };
+    enquanto (scanner_existe() e eh_alfabetico(scanner_atual())): { valor = valor + car_para_texto(scanner_avancar()); };
+    se (scanner_existe() e scanner_atual() == '%'): { valor = valor + car_para_texto(scanner_avancar()); };
+    scanner_adicionar(TokenKind.Numero, valor, inicio);
+};
+funcao scanner_referencia(inicio: SourcePosition) -> vazio: {
+    var valor: texto = "@";
+    scanner_avancar();
+    se (nao scanner_existe() ou nao eh_alfabetico(scanner_atual())): {
+        scanner_erro("NSL-L006", "Referência exige identificador após '@'.", inicio.linha, inicio.coluna);
+    } senao: {
+        enquanto (scanner_existe()): {
+            var c: car = scanner_atual();
+            se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-' ou c == '.'): { valor = valor + car_para_texto(scanner_avancar()); };
+            senao: { parar; };
+        };
+    };
+    scanner_adicionar(TokenKind.Referencia, valor, inicio);
+};
+publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
+    scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, tamanho = tamanho_bytes_texto(codigo), indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
+    enquanto (scanner_existe()): {
+        scanner_espacos();
+        se (nao scanner_existe()): { parar; };
+        var inicio: SourcePosition = scanner_posicao();
+        var c: car = scanner_atual();
+        se (c == '/' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '/'): { scanner_comentario_linha(); };
+        senao: {
+            se (c == '/' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '*'): { scanner_comentario_bloco(inicio.linha, inicio.coluna); };
+            senao: {
+                se (c == '"'): { scanner_string(inicio); };
+                senao: {
+                    se (c == '@'): { scanner_referencia(inicio); };
+                    senao: {
+                        se (eh_alfabetico(c) ou c == '_'): { scanner_palavra(inicio); };
+                        senao: {
+                            se (eh_digito_ascii(c) ou (c == '-' e scanner_estado.indice + 1 < scanner_estado.tamanho e eh_digito_ascii(scanner_proximo()))): { scanner_numero(inicio); };
+                            senao: {
+                                var simbolo: texto = car_para_texto(scanner_avancar());
+                                se (simbolo == "{" ou simbolo == "}" ou simbolo == "(" ou simbolo == ")" ou simbolo == "[" ou simbolo == "]" ou simbolo == ":" ou simbolo == ";" ou simbolo == "," ou simbolo == "."): {
+                                    scanner_adicionar(TokenKind.Simbolo, simbolo, inicio);
+                                } senao: { scanner_erro("NSL-L007", "Caractere não reconhecido: '" + simbolo + "'.", inicio.linha, inicio.coluna); };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    var fim: SourcePosition = scanner_posicao();
+    scanner_estado.tokens = anexar_token(scanner_estado.tokens, [token_novo(TokenKind.FimArquivo, "", fim, fim)]);
+    retornar LexResult(valido = tamanho_lista(scanner_estado.diagnosticos) == 0, tokens = scanner_estado.tokens, diagnosticos = scanner_estado.diagnosticos);
+};

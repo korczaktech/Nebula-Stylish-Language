@@ -1,0 +1,5 @@
+nsl visual(invalido): {
+    estilo(cartao): {
+        propriedade_inexistente: 12dp;
+    };
+};

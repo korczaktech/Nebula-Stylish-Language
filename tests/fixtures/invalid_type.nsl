@@ -1,0 +1,5 @@
+nsl visual(invalido): {
+    estilo(cartao): {
+        opacidade: "alta";
+    };
+};

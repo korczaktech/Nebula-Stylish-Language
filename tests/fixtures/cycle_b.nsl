@@ -1,0 +1,3 @@
+nsl visual(ciclo-b): {
+    importar("cycle_a.nsl");
+};

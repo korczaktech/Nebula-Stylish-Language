@@ -1,0 +1,3 @@
+nsl visual(importacao-invalida): {
+    importar("arquivo-ausente.nsl");
+};

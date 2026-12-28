@@ -1,0 +1,29 @@
+importar nsl_ast(SourcePosition);
+importar nsl_ast(SourceSpan);
+publico sinonimo TokenKind: {
+    Identificador,
+    PalavraReservada,
+    Texto,
+    Numero,
+    Referencia,
+    Simbolo,
+    FimArquivo,
+};
+
+publico estrutura Token: {
+    tipo: TokenKind,
+    lexema: texto,
+    intervalo: SourceSpan;
+};
+
+publico funcao posicao_nova(linha: u64, coluna: u64, deslocamento: u64) -> SourcePosition: {
+    retornar SourcePosition(linha = linha, coluna = coluna, deslocamento = deslocamento);
+};
+
+publico funcao intervalo_novo(inicio: SourcePosition, fim: SourcePosition) -> SourceSpan: {
+    retornar SourceSpan(inicio = inicio, fim = fim);
+};
+
+publico funcao token_novo(tipo: TokenKind, lexema: texto, inicio: SourcePosition, fim: SourcePosition) -> Token: {
+    retornar Token(tipo = tipo, lexema = lexema, intervalo = intervalo_novo(inicio, fim));
+};

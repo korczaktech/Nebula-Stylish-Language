@@ -1,0 +1,34 @@
+publico sinonimo ModuleVisibility: { Publico, Privado, };
+publico estrutura ModuleSymbol: {
+    modulo: texto,
+    nome: texto,
+    caminho: texto,
+    visibilidade: ModuleVisibility;
+};
+publico estrutura ModuleGraph: {
+    simbolos: lista_ModuleSymbol,
+    imports: lista_texto,
+    exports: lista_texto,
+    diagnosticos: lista_texto;
+};
+funcao anexar_simbolo(a: lista_ModuleSymbol, b: lista_ModuleSymbol) -> lista_ModuleSymbol: { retornar a + b; };
+funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+publico funcao modulo_grafo_vazio() -> ModuleGraph: {
+    retornar ModuleGraph(simbolos = [], imports = [], exports = [], diagnosticos = []);
+};
+publico funcao modulo_registrar(g: ModuleGraph, modulo: texto, nome: texto, caminho: texto, publico: booleano) -> ModuleGraph: {
+    var vis: ModuleVisibility = ModuleVisibility.Privado;
+    se (publico): { vis = ModuleVisibility.Publico; };
+    retornar ModuleGraph(simbolos = anexar_simbolo(g.simbolos, [ModuleSymbol(modulo = modulo, nome = nome, caminho = caminho, visibilidade = vis)]), imports = g.imports, exports = g.exports, diagnosticos = g.diagnosticos);
+};
+publico funcao modulo_exportado(g: ModuleGraph, modulo: texto, nome: texto) -> booleano: {
+    para (s em g.simbolos): { se (s.modulo == modulo e s.nome == nome e s.visibilidade == ModuleVisibility.Publico): { retornar verdadeiro; }; };
+    retornar falso;
+};
+publico funcao modulo_importar(g: ModuleGraph, modulo: texto, recurso: texto) -> ModuleGraph: {
+    se (nao modulo_exportado(g, modulo, recurso)): {
+        retornar ModuleGraph(simbolos = g.simbolos, imports = g.imports, exports = g.exports, diagnosticos = anexar_texto(g.diagnosticos, ["NSL-M001: recurso '" + recurso + "' não exportado pelo módulo '" + modulo + "'"]));
+    };
+    retornar ModuleGraph(simbolos = g.simbolos, imports = anexar_texto(g.imports, [modulo + "." + recurso]), exports = g.exports, diagnosticos = g.diagnosticos);
+};
+publico funcao namespace_qualificar(namespace: texto, nome: texto) -> texto: { retornar namespace + "." + nome; };

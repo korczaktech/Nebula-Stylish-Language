@@ -1,0 +1,148 @@
+importar nsl_ast(NodeKind);
+importar nsl_ast(Node);
+importar nsl_ast(StyleProgram);
+importar nsl_parser(ParseResult);
+importar nsl_parser(parser_analisar);
+importar nsl_diagnostics(Diagnostic);
+importar nsl_diagnostics(diagnostico_erro);
+importar nsl_modules(ModuleGraph);
+importar nsl_modules(modulo_grafo_vazio);
+importar runtime_text(arquivo_existe);
+importar runtime_text(diretorio_de);
+importar runtime_text(juntar_caminho);
+importar runtime_text(caminho_canonico);
+importar runtime_text(caminho_dentro_de);
+importar runtime_text(contem_texto);
+importar runtime_text(comeca_com);
+importar sistema(ler_arquivo);
+importar sistema(tamanho_lista);
+
+publico estrutura ModuleUnit: {
+    caminho: texto,
+    programa: StyleProgram,
+    exportacoes: lista_texto;
+};
+publico estrutura ModuleProject: {
+    valido: booleano,
+    entrada: texto,
+    raiz: texto,
+    unidades: lista_ModuleUnit,
+    diagnosticos: lista_Diagnostic;
+};
+global variavel loader_unidades: lista_ModuleUnit = [];
+global variavel loader_em_carga: lista_texto = [];
+global variavel loader_raiz: texto = "";
+global variavel loader_diagnosticos: lista_Diagnostic = [];
+funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+funcao anexar_unidade(a: lista_ModuleUnit, b: lista_ModuleUnit) -> lista_ModuleUnit: { retornar a + b; };
+funcao anexar_d(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };
+funcao loader_lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
+    retornar falso;
+};
+funcao loader_contem_unidade(caminho: texto) -> booleano: {
+    para (u em loader_unidades): { se (u.caminho == caminho): { retornar verdadeiro; }; };
+    retornar falso;
+};
+funcao loader_remover_em_carga(caminho: texto) -> vazio: {
+    var restante: lista_texto = [];
+    para (p em loader_em_carga): { se (p != caminho): { restante = anexar_texto(restante, [p]); }; };
+    loader_em_carga = restante;
+};
+funcao loader_adicionar_erro(codigo: texto, mensagem: texto, arquivo: texto, linha: u64, coluna: u64) -> vazio: {
+    loader_diagnosticos = anexar_d(loader_diagnosticos, [diagnostico_erro(codigo, mensagem, arquivo, linha, coluna)]);
+};
+funcao loader_exportacao_existe(programa: StyleProgram, referencia: texto) -> booleano: {
+    para (n em programa.itens): {
+        se (n.tipo == NodeKind.DeclaracaoBloco): {
+            se (n.nome == "tema"): {
+                para (p em n.filhos): {
+                    se (p.tipo == NodeKind.Propriedade e referencia == "@tema." + p.nome): { retornar verdadeiro; };
+                };
+            };
+            para (a em n.argumentos): {
+                var prefixo: texto = "@" + n.nome + "." + a.valor.texto;
+                se (referencia == prefixo): { retornar verdadeiro; };
+                para (p em n.filhos): {
+                    se (p.tipo == NodeKind.Propriedade e referencia == prefixo + "." + p.nome): { retornar verdadeiro; };
+                };
+            };
+        };
+    };
+    retornar falso;
+};
+funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
+    se (profundidade > 128): {
+        loader_adicionar_erro("NSL-M004", "Limite de profundidade de módulos (128) excedido.", caminho, 1, 1);
+        retornar falso;
+    };
+    var canonico: texto = caminho_canonico(caminho);
+    se (canonico == "" ou nao caminho_dentro_de(loader_raiz, canonico)): {
+        loader_adicionar_erro("NSL-M005", "Importação fora da raiz do projeto ou caminho inválido.", caminho, 1, 1);
+        retornar falso;
+    };
+    se (loader_lista_contem(loader_em_carga, canonico)): {
+        loader_adicionar_erro("NSL-M006", "Ciclo de importação detectado: " + canonico, canonico, 1, 1);
+        retornar falso;
+    };
+    se (loader_contem_unidade(canonico)): { retornar verdadeiro; };
+    se (nao arquivo_existe(canonico)): {
+        loader_adicionar_erro("NSL-M007", "Arquivo importado não encontrado: " + canonico, canonico, 1, 1);
+        retornar falso;
+    };
+    loader_em_carga = anexar_texto(loader_em_carga, [canonico]);
+    var parse: ParseResult = parser_analisar(ler_arquivo(canonico), canonico);
+    se (nao parse.valido): {
+        loader_diagnosticos = anexar_d(loader_diagnosticos, parse.diagnosticos);
+        loader_remover_em_carga(canonico);
+        retornar falso;
+    };
+    var exportacoes: lista_texto = [];
+    para (n em parse.programa.itens): {
+        se (n.tipo == NodeKind.Importacao): {
+            var importado: texto = n.caminho;
+            var base: texto = diretorio_de(canonico);
+            var candidato: texto = juntar_caminho(base, importado);
+            se (nao comeca_com(importado, "/") e nao contem_texto(importado, ":")): {
+                se (nao loader_carregar(candidato, profundidade + 1)): {
+                    loader_remover_em_carga(canonico);
+                    retornar falso;
+                };
+            } senao: {
+                loader_adicionar_erro("NSL-M008", "Importações devem usar caminhos relativos ao arquivo atual.", canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
+                loader_remover_em_carga(canonico);
+                retornar falso;
+            };
+        };
+        se (n.tipo == NodeKind.Exportacao): {
+            se (nao loader_exportacao_existe(parse.programa, n.valor.texto)): {
+                loader_adicionar_erro("NSL-M009", "A referência exportada não existe neste módulo: " + n.valor.texto, canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
+                loader_remover_em_carga(canonico);
+                retornar falso;
+            };
+            exportacoes = anexar_texto(exportacoes, [n.valor.texto]);
+        };
+    };
+    loader_unidades = anexar_unidade(loader_unidades, [ModuleUnit(caminho = canonico, programa = parse.programa, exportacoes = exportacoes)]);
+    loader_remover_em_carga(canonico);
+    retornar verdadeiro;
+};
+publico funcao module_project_load(entrada: texto) -> ModuleProject: {
+    loader_unidades = [];
+    loader_em_carga = [];
+    loader_diagnosticos = [];
+    var canonico: texto = caminho_canonico(entrada);
+    loader_raiz = caminho_canonico(diretorio_de(canonico));
+    se (canonico == "" ou loader_raiz == ""): {
+        loader_adicionar_erro("NSL-M010", "Não foi possível resolver o arquivo de entrada.", entrada, 1, 1);
+        retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", unidades = [], diagnosticos = loader_diagnosticos);
+    };
+    var ok: booleano = loader_carregar(canonico, 0);
+    retornar ModuleProject(valido = ok e tamanho_lista(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, diagnosticos = loader_diagnosticos);
+};
+publico funcao module_exported_ref_exists(referencia: texto) -> booleano: {
+    para (unidade em loader_unidades): {
+        se (loader_lista_contem(unidade.exportacoes, referencia)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};

@@ -1,0 +1,18 @@
+importar runtime_text(texto_de_u64);
+publico sinonimo DiagnosticSeverity: { Erro, Aviso, Nota, };
+publico estrutura Diagnostic: {
+    codigo: texto,
+    severidade: DiagnosticSeverity,
+    mensagem: texto,
+    arquivo: texto,
+    linha: u64,
+    coluna: u64,
+    contexto: texto,
+    sugestao: texto;
+};
+publico funcao diagnostico_erro(codigo: texto, mensagem: texto, arquivo: texto, linha: u64, coluna: u64) -> Diagnostic: {
+    retornar Diagnostic(codigo = codigo, severidade = DiagnosticSeverity.Erro, mensagem = mensagem, arquivo = arquivo, linha = linha, coluna = coluna, contexto = "", sugestao = "");
+};
+publico funcao diagnostico_formatar(d: Diagnostic) -> texto: {
+    retornar d.arquivo + ":" + texto_de_u64(d.linha) + ":" + texto_de_u64(d.coluna) + ": " + d.codigo + ": " + d.mensagem;
+};

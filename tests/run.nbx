@@ -1,0 +1,108 @@
+importar nsl_scanner(LexResult);
+importar nsl_scanner(scanner_tokenizar);
+importar nsl_parser(ParseResult);
+importar nsl_parser(parser_analisar);
+importar nsl_semantic(SemanticResult);
+importar nsl_semantic(semantic_analyze);
+importar nsl_module_loader(ModuleProject);
+importar nsl_module_loader(module_project_load);
+importar sistema(exibir_linha);
+importar sistema(tamanho_lista);
+importar sistema(texto_de_u64);
+
+global variavel testes_falhas: u64 = 0;
+global variavel testes_total: u64 = 0;
+funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
+    testes_total = testes_total + 1;
+    se (nao condicao): {
+        testes_falhas = testes_falhas + 1;
+        exibir_linha("FALHA: " + descricao);
+    };
+};
+funcao principal() -> i32: {
+    var lex_ok: LexResult = scanner_tokenizar("/* início */ nsl visual(x): { estilo(card): { deslocamento_y: -12dp; }; }; // fim", "<lex>");
+    verificar(lex_ok.valido, "Lexer aceita comentários, referências de estrutura e dimensão negativa");
+    var lex_ruim: LexResult = scanner_tokenizar("nsl visual(x): {}; /* aberto", "<lex-invalid>");
+    verificar(nao lex_ruim.valido, "Lexer rejeita comentário de bloco não encerrado");
+
+    var fonte_valida: texto = "nsl visual(tema): { tokens(base): { primaria: \"#3157D5\"; }; estilo(cartao): { fundo: @tokens.base.primaria; preenchimento: [12dp, 24dp]; }; };";
+    var parse_valido: ParseResult = parser_analisar(fonte_valida, "<memoria-valid>");
+    verificar(parse_valido.valido, "Parser aceita documento válido");
+    se (parse_valido.valido): {
+        var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
+        verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
+    };
+
+    var fonte_completa: texto = "nsl visual(completo): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [\"#3157D5\", \"#7C3AED\"]); }; adaptacao(layout, @coluna.conteudo): { faixa(compacta): { largura_maxima: 599dp; aplicar: { direcao: \"coluna\"; preenchimento: 12dp; }; }; }; animacao(entrada): { duracao: 200ms; quadro(0%): { opacidade: 0; deslocamento_y: -12dp; }; }; };";
+    var parse_completo: ParseResult = parser_analisar(fonte_completa, "<memoria-full>");
+    verificar(parse_completo.valido, "Parser aceita chamadas com argumentos nomeados, adaptar e blocos aplicar");
+    se (parse_completo.valido): {
+        var sem_completa: SemanticResult = semantic_analyze(parse_completo.programa, "<memoria-full>");
+        verificar(sem_completa.valido, "Semântica aceita animação, responsividade e propriedades tipadas");
+    };
+
+    var fonte_invalida: texto = "nsl visual(erro): { estilo(card): { largura: 12dp; } }";
+    var parse_invalido: ParseResult = parser_analisar(fonte_invalida, "<memoria-syntax>");
+    verificar(nao parse_invalido.valido, "Parser rejeita bloco sem terminador");
+
+    var fonte_propriedade: texto = "nsl visual(erro): { estilo(card): { propriedade_inexistente: 1dp; }; };";
+    var parse_propriedade: ParseResult = parser_analisar(fonte_propriedade, "<memoria-property>");
+    verificar(parse_propriedade.valido, "Parser aceita propriedade desconhecida sintaticamente");
+    se (parse_propriedade.valido): {
+        var sem_propriedade: SemanticResult = semantic_analyze(parse_propriedade.programa, "<memoria-property>");
+        verificar(nao sem_propriedade.valido, "Semântica rejeita propriedade desconhecida");
+    };
+
+    var fonte_tipo: texto = "nsl visual(erro): { estilo(card): { opacidade: \"alta\"; }; };";
+    var parse_tipo: ParseResult = parser_analisar(fonte_tipo, "<memoria-type>");
+    se (parse_tipo.valido): {
+        var sem_tipo: SemanticResult = semantic_analyze(parse_tipo.programa, "<memoria-type>");
+        verificar(nao sem_tipo.valido, "Semântica rejeita tipo incompatível");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
+
+    var fonte_duplicada: texto = "nsl visual(erro): { estilo(card): { fundo: \"#fff\"; fundo: \"#000\"; }; };";
+    var parse_duplicada: ParseResult = parser_analisar(fonte_duplicada, "<memoria-duplicate>");
+    se (parse_duplicada.valido): {
+        var sem_duplicada: SemanticResult = semantic_analyze(parse_duplicada.programa, "<memoria-duplicate>");
+        verificar(nao sem_duplicada.valido, "Semântica rejeita propriedade duplicada");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de propriedade duplicada"); };
+
+    var fonte_ref: texto = "nsl visual(erro): { estilo(card): { fundo: @tokens.base.inexistente; }; };";
+    var parse_ref: ParseResult = parser_analisar(fonte_ref, "<memoria-reference>");
+    se (parse_ref.valido): {
+        var sem_ref: SemanticResult = semantic_analyze(parse_ref.programa, "<memoria-reference>");
+        verificar(nao sem_ref.valido, "Semântica rejeita referência NSL interna não resolvida");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de referência"); };
+
+    var fonte_declaracao_duplicada: texto = "nsl visual(erro): { estilo(card): {}; estilo(card): {}; };";
+    var parse_decl: ParseResult = parser_analisar(fonte_declaracao_duplicada, "<memoria-declaration>");
+    se (parse_decl.valido): {
+        var sem_decl: SemanticResult = semantic_analyze(parse_decl.programa, "<memoria-declaration>");
+        verificar(nao sem_decl.valido, "Semântica rejeita identificador de declaração duplicado");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de declaração duplicada"); };
+
+    var fonte_manifesto: texto = "nsl programa-base(principal): { arquivo(unico): \"app.nml\"; visual(unico): \"tema.nsl\"; versao(unico): 2.0; };";
+    var parse_manifesto: ParseResult = parser_analisar(fonte_manifesto, "<manifesto>");
+    verificar(parse_manifesto.valido, "Parser aceita a raiz programa-base");
+    se (parse_manifesto.valido): {
+        var sem_manifesto: SemanticResult = semantic_analyze(parse_manifesto.programa, "<manifesto>");
+        verificar(sem_manifesto.valido, "Semântica valida manifesto e tipos simples");
+    };
+
+    var projeto: ModuleProject = module_project_load("tests/fixtures/app.nsl");
+    verificar(projeto.valido, "Carregador resolve importação relativa e exportação");
+    verificar(tamanho_lista(projeto.unidades) == 2, "Grafo contém entrada e módulo importado");
+    var ciclo: ModuleProject = module_project_load("tests/fixtures/cycle_a.nsl");
+    verificar(nao ciclo.valido, "Carregador detecta ciclos entre módulos");
+    var exportacao_ruim: ModuleProject = module_project_load("tests/fixtures/bad_export.nsl");
+    verificar(nao exportacao_ruim.valido, "Carregador rejeita exportação de referência inexistente");
+    var importacao_ruim: ModuleProject = module_project_load("tests/fixtures/missing_import.nsl");
+    verificar(nao importacao_ruim.valido, "Carregador rejeita arquivo importado ausente");
+
+    se (testes_falhas == 0): {
+        exibir_linha("NSL tests: " + texto_de_u64(testes_total) + " verificações aprovadas.");
+        retornar 0;
+    };
+    exibir_linha("NSL tests: " + texto_de_u64(testes_falhas) + " falhas em " + texto_de_u64(testes_total) + " verificações.");
+    retornar 1;
+};
