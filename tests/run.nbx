@@ -296,7 +296,7 @@ funcao principal() -> i32: {
         verificar(nao sem_gradiente_stop_ruim.valido, "Semântica rejeita parada de gradiente que não é cor");
     }; senao: { verificar(falso, "Parser aceita sintaxe de parada de gradiente inválida"); };
 
-    var fonte_cascata: texto = "nsl visual(cascata): { estilo(global): { opacidade: 0.2; }; estilo(botao): { opacidade: 0.4; }; estilo(base): { preenchimento: 8dp; }; regra(botao, @botao.confirmar): { opacidade: 0.8; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(botao, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { preenchimento: 12dp; }; }; }; };";
+    var fonte_cascata: texto = "nsl visual(cascata): { estilo(global): { opacidade: 0.2; }; estilo(botao): { opacidade: 0.4; }; estilo(base): { preenchimento: 8dp; }; regra(botao, @botao.confirmar): { opacidade: 0.8; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { preenchimento: 12dp; }; }; }; };";
     var parse_cascata: ParseResult = parser_analisar(fonte_cascata, "<cascade>");
     verificar(parse_cascata.valido, "Parser aceita camadas globais, de tipo, referência, responsividade e estado");
     se (parse_cascata.valido): {
