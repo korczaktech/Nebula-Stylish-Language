@@ -21,4 +21,4 @@ nebula run source/nsl_main.nbx check caminho/arquivo.nsl
 nebula run tests/run-phase4.nbx
 ```
 
-A suíte verifica cache incremental e invalidação de dependências, orçamento LRU, cache de layout/tipografia, ciclo de vida de recursos, contraste WCAG, alto contraste, escala de fontes, movimento reduzido, fallback de backend, exportação CSS, inspeção/trace e estresse com 250 entradas.
+A suíte verifica cache incremental e invalidação de dependências, orçamento LRU, cache de layout/tipografia, ciclo de vida de recursos, contraste WCAG, alto contraste, escala de fontes, movimento reduzido, fallback de backend, exportação CSS, inspeção/trace e estresse com 64 entradas.
