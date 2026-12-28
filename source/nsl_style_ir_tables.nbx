@@ -33,11 +33,13 @@ publico estrutura StyleIRDimensionEntry: {
     node_id: u64,
     property_index: u64,
     magnitude_text: texto,
+    magnitude: d64,
     unit: texto;
 };
 publico estrutura StyleIRTokenEntry: {
     node_id: u64,
     property_index: u64,
+    token_id: u64,
     token_name: texto,
     value: texto;
 };
