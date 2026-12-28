@@ -75,7 +75,7 @@ funcao nsl_style_ir_contar_nodes(valores: lista_StyleIRNode) -> u64: {
     retornar total;
 };
 
-funcao nsl_style_ir_contar_properties(valores: lista_StyleIRProperty) -> u64: {
+publico funcao nsl_style_ir_contar_properties(valores: lista_StyleIRProperty) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
     retornar total;
