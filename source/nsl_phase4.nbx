@@ -6,7 +6,7 @@ importar nsl_style_ir(StyleIRNode);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(nsl_style_ir_compilar);
 importar nsl_style_ir(nsl_style_ir_serializar);
-importar nsl_style_ir(nsl_style_ir_numero_texto);
+importar nsl_diagnostics(nsl_texto_de_u64);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
@@ -390,7 +390,7 @@ funcao nsl_a11y_cor_valida(cor: texto) -> booleano: {
     retornar verdadeiro;
 };
 funcao nsl_a11y_linear(channel: u64) -> d64: {
-    var linear: ResultadoDecimal = converter_d64(nsl_style_ir_numero_texto(nsl_a11y_lut(channel)));
+    var linear: ResultadoDecimal = converter_d64(nsl_texto_de_u64(nsl_a11y_lut(channel)));
     retornar linear.valor / 1000000.0;
 };
 funcao nsl_a11y_luminancia(cor: texto) -> d64: {
@@ -436,7 +436,7 @@ publico funcao nsl_acessibilidade_escalar_fonte(value: texto, scale_milli: u64) 
     se (numero == ""): { retornar ""; };
     var parsed: ResultadoDecimal = converter_d64(numero);
     se (nao parsed.ok ou nao parsed.finito): { retornar ""; };
-    var factor: ResultadoDecimal = converter_d64(nsl_style_ir_numero_texto(scale_milli));
+    var factor: ResultadoDecimal = converter_d64(nsl_texto_de_u64(scale_milli));
     var scaled: d64 = parsed.valor * (factor.valor / 1000.0);
     var unidade: texto = "";
     enquanto (indice < tamanho_lista_car(chars)): { unidade = unidade + car_para_texto(chars[indice]); indice = indice + 1; };
@@ -480,7 +480,7 @@ publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult
     var css: texto = "/* Gerado por NSL; exportação web opcional. */\n";
     var diagnosticos: lista_texto = [];
     para (node em document.nodes): {
-        css = css + "[data-nsl-id=\"" + nsl_style_ir_numero_texto(node.element_id) + "\"] {\n";
+        css = css + "[data-nsl-id=\"" + nsl_texto_de_u64(node.element_id) + "\"] {\n";
         var inicio: u64 = node.property_start;
         var fim: u64 = node.property_start + node.property_count;
         var indice: u64 = 0;
@@ -546,17 +546,17 @@ publico funcao nsl_css_contem(value: texto, needle: texto) -> booleano: {
     retornar falso;
 };
 publico funcao nsl_style_ir_inspecionar(document: StyleIRDocument) -> texto: {
-    var texto_saida: texto = "Style-IR v" + nsl_style_ir_numero_texto(document.version) + "\n";
-    texto_saida = texto_saida + "Nós: " + nsl_style_ir_numero_texto(nsl_ir_contar_nos(document.nodes)) + "\n";
-    texto_saida = texto_saida + "Propriedades: " + nsl_style_ir_numero_texto(nsl_ir_contar_props(document.properties)) + "\n";
+    var texto_saida: texto = "Style-IR v" + nsl_texto_de_u64(document.version) + "\n";
+    texto_saida = texto_saida + "Nós: " + nsl_texto_de_u64(nsl_ir_contar_nos(document.nodes)) + "\n";
+    texto_saida = texto_saida + "Propriedades: " + nsl_texto_de_u64(nsl_ir_contar_props(document.properties)) + "\n";
     para (node em document.nodes): {
-        texto_saida = texto_saida + "NODE " + nsl_style_ir_numero_texto(node.id) + " element=" + nsl_style_ir_numero_texto(node.element_id) + " tag=" + node.tag + " ref=" + node.reference + "\n";
+        texto_saida = texto_saida + "NODE " + nsl_texto_de_u64(node.id) + " element=" + nsl_texto_de_u64(node.element_id) + " tag=" + node.tag + " ref=" + node.reference + "\n";
         var indice: u64 = node.property_start;
         var fim: u64 = node.property_start + node.property_count;
         enquanto (indice < fim): {
             se (indice < nsl_ir_contar_props(document.properties)): {
                 var p: StyleIRProperty = document.properties[indice];
-                texto_saida = texto_saida + "  " + p.name + ": " + p.value + " [priority=" + nsl_style_ir_numero_texto(p.priority) + ", origin=" + p.origin + "]\n";
+                texto_saida = texto_saida + "  " + p.name + ": " + p.value + " [priority=" + nsl_texto_de_u64(p.priority) + ", origin=" + p.origin + "]\n";
             };
             indice = indice + 1;
         };
@@ -566,12 +566,12 @@ publico funcao nsl_style_ir_inspecionar(document: StyleIRDocument) -> texto: {
 publico funcao nsl_style_ir_debug(document: StyleIRDocument) -> texto: {
     var texto_saida: texto = "NSL STYLE TRACE\n";
     para (node em document.nodes): {
-        texto_saida = texto_saida + "element#" + nsl_style_ir_numero_texto(node.element_id) + " " + node.tag + " " + node.reference + "\n";
+        texto_saida = texto_saida + "element#" + nsl_texto_de_u64(node.element_id) + " " + node.tag + " " + node.reference + "\n";
         var indice: u64 = node.property_start;
         enquanto (indice < node.property_start + node.property_count): {
             se (indice < nsl_ir_contar_props(document.properties)): {
                 var p: StyleIRProperty = document.properties[indice];
-                texto_saida = texto_saida + p.name + " <- " + p.origin + " (priority " + nsl_style_ir_numero_texto(p.priority) + ") = " + p.value + "\n";
+                texto_saida = texto_saida + p.name + " <- " + p.origin + " (priority " + nsl_texto_de_u64(p.priority) + ") = " + p.value + "\n";
             };
             indice = indice + 1;
         };
