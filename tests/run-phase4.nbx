@@ -38,6 +38,7 @@ importar nsl_phase4(nsl_acessibilidade_escalar_fonte);
 importar nsl_phase4(nsl_acessibilidade_movimento_reduzido);
 importar nsl_phase4(nsl_backend_selecionar);
 importar nsl_phase4(nsl_css_exportar);
+importar nsl_phase4(nsl_css_contem);
 importar nsl_phase4(nsl_style_ir_inspecionar);
 importar nsl_phase4(nsl_style_ir_debug);
 importar nsl_diagnostics(nsl_texto_de_u64);
@@ -123,7 +124,7 @@ funcao principal() -> i32: {
 
     var ir: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
     var css: NslCssExportResult = nsl_css_exportar(ir.document);
-    verificar(css.ok e css.css != "" e css.css == css.css, "exportador web opcional produz CSS a partir da Style-IR");
+    verificar(css.ok e css.css != "", "exportador web opcional produz CSS a partir da Style-IR");
     verificar(nsl_css_contem(css.css, "background-color") e nsl_css_contem(css.css, "border-radius"), "exportador mapeia propriedades visuais");
     verificar(nsl_style_ir_inspecionar(ir.document) != "" e nsl_style_ir_debug(ir.document) != "", "inspetor e trace mostram nós, valores e origem");
 
