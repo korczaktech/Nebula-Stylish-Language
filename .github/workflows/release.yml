@@ -75,7 +75,7 @@ jobs:
           rm -rf dist/stage
           (
             cd dist
-            sha256sum "nsl-${{ steps.version.outputs.version }}-source.tar.gz" "../nsl-linux-x86_64" > SHA256SUMS
+            sha256sum "nsl-${{ steps.version.outputs.version }}-source.tar.gz" "nsl-linux-x86_64" > SHA256SUMS
           )
 
       - name: Publish GitHub release
