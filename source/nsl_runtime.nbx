@@ -1,3 +1,4 @@
+importar nsl_ast(StyleProgram);
 importar nsl_module_loader(ModuleProject);
 importar nsl_module_loader(ModuleUnit);
 importar nsl_module_loader(module_project_load);
