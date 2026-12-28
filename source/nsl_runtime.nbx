@@ -15,8 +15,6 @@ importar nsl_style_ir_tables(StyleIRCompleteTextResult);
 importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas_ast);
 importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
 
-global variavel nsl_runtime_style_generation: u64 = 0;
-
 publico estrutura NslRuntimeStyleResult: {
     ok: booleano,
     generation: u64,
@@ -47,12 +45,13 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     altura: u64,
     orientacao: texto,
     densidade: u64,
+    generation_atual: u64,
     estados: lista_texto
 ) -> NslRuntimeStyleResult: {
     se (caminho == "" ou nome_estilo == "" ou element_id == 0 ou tipo_elemento == "" ou
         largura == 0 ou altura == 0 ou densidade == 0 ou orientacao == ""): {
         retornar NslRuntimeStyleResult(
-            ok = falso, generation = nsl_runtime_style_generation, text = "",
+            ok = falso, generation = generation_atual, text = "",
             diagnostics = ["NSL-RT-001: parametros de estilo ou viewport invalidos."]
         );
     };
@@ -62,7 +61,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
         para (diagnostico_projeto em projeto.diagnosticos): {
             mensagens = mensagens + [diagnostico_formatar(diagnostico_projeto)];
         };
-        retornar NslRuntimeStyleResult(ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = mensagens);
+        retornar NslRuntimeStyleResult(ok = falso, generation = generation_atual, text = "", diagnostics = mensagens);
     };
     var erros: lista_Diagnostic = [];
     para (unidade em projeto.unidades): {
@@ -74,11 +73,11 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
         para (diagnostico_semantico em erros): {
             mensagens_semanticas = mensagens_semanticas + [diagnostico_formatar(diagnostico_semantico)];
         };
-        retornar NslRuntimeStyleResult(ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = mensagens_semanticas);
+        retornar NslRuntimeStyleResult(ok = falso, generation = generation_atual, text = "", diagnostics = mensagens_semanticas);
     };
     se (tema != "" e tema != "-" e nao nsl_tema_existe_projeto(projeto, tema)): {
         retornar NslRuntimeStyleResult(
-            ok = falso, generation = nsl_runtime_style_generation, text = "",
+            ok = falso, generation = generation_atual, text = "",
             diagnostics = ["NSL-RT-002: tema nao encontrado: " + tema]
         );
     };
@@ -101,7 +100,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     );
     se (nao compilado.ok): {
         retornar NslRuntimeStyleResult(
-            ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = compilado.diagnostics
+            ok = falso, generation = generation_atual, text = "", diagnostics = compilado.diagnostics
         );
     };
     var serializado: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
@@ -109,9 +108,8 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     );
     se (nao serializado.ok): {
         retornar NslRuntimeStyleResult(
-            ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = serializado.diagnostics
+            ok = falso, generation = generation_atual, text = "", diagnostics = serializado.diagnostics
         );
     };
-    nsl_runtime_style_generation = nsl_runtime_style_generation + 1;
-    retornar NslRuntimeStyleResult(ok = verdadeiro, generation = nsl_runtime_style_generation, text = serializado.text, diagnostics = []);
+    retornar NslRuntimeStyleResult(ok = verdadeiro, generation = generation_atual + 1, text = serializado.text, diagnostics = []);
 };
