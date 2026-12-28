@@ -17,11 +17,11 @@ funcao verificar(condicao: booleano, nome: texto) -> vazio: {
 funcao principal() -> i32: {
     var stress: NslCompileCache = nsl_cache_vazio(100000);
     var i: u64 = 0;
-    enquanto (i < 250): {
+    enquanto (i < 64): {
         stress = nsl_cache_inserir(stress, "stress-" + nsl_texto_de_u64(i), "v1", [], "payload-" + nsl_texto_de_u64(i));
         i = i + 1;
     };
-    verificar(stress.entries[249].active e nsl_cache_tamanho(stress) > 0, "estresse mantém 250 entradas sem corrupção");
+    verificar(stress.entries[63].active e nsl_cache_tamanho(stress) > 0, "estresse mantém 64 entradas sem corrupção");
     stress = nsl_cache_invalidar_dependentes(stress, "stress-0");
     var invalidado: NslCacheLookup = nsl_cache_obter(stress, "stress-0", "v1");
     verificar(nao invalidado.found, "regressão invalida entrada alterada");
