@@ -45,6 +45,7 @@ nsl tokens tema.nsl
 nsl parse tema.nsl
 nsl check tema.nsl
 nsl dependencies tema.nsl
+nsl project-info projeto.nsl
 nsl resolve tema.nsl cartao escuro
 nsl compile tema.nsl cartao 42 botao - - 800 600 paisagem 1000
 nsl inspect-ir build/tema.nslir
@@ -54,7 +55,7 @@ nsl update
 nsl uninstall
 ```
 
-`nsl dependencies` lista os caminhos canônicos de todos os módulos carregados pelo projeto; o builder NML usa essa lista para empacotar as dependências NSL sem perder imports relativos. `nsl compile` gera Style-IR v2. Seus argumentos de contexto são: arquivo, estilo, ID do elemento, tipo, referência, tema (ou `-`), largura, altura, orientação e densidade. Para compatibilidade, `emit-ir` e `emit-ir-v2` continuam disponíveis.
+`nsl dependencies` lista os caminhos canônicos de todos os módulos carregados pelo projeto; `nsl project-info` expõe o manifesto, arquivos NML declarados, múltiplos arquivos visuais e dependências para o integrador; o builder NML usa essa lista para empacotar as dependências NSL sem perder imports relativos. `nsl compile` gera Style-IR v2. Seus argumentos de contexto são: arquivo, estilo, ID do elemento, tipo, referência, tema (ou `-`), largura, altura, orientação e densidade. Para compatibilidade, `emit-ir` e `emit-ir-v2` continuam disponíveis.
 
 A CLI instalada é um executável nativo gerado a partir dos fontes `.nbx` pelo backend C11 e ligado com o runtime necessário. O executável não chama `nebula run` e não exige Nebula instalado. Para gerar o binário a partir do código-fonte durante o desenvolvimento, use `bash tools/build-native-cli.sh`; essa etapa de build exige Nebula e um compilador C.
 
