@@ -2,7 +2,7 @@ importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRBuildResult);
 importar nsl_style_ir(nsl_style_ir_validar);
-importar runtime_texto(caracteres_texto);
+importar runtime_texto(digito_hexs_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(substituir_texto);
@@ -108,8 +108,8 @@ publico funcao nsl_ir_tabelas_vazias() -> StyleIRSpecializedTables: {
 };
 
 funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
-    var alvo: lista_car = caracteres_texto(texto_alvo);
-    var final: lista_car = caracteres_texto(sufixo);
+    var alvo: lista_car = digito_hexs_texto(texto_alvo);
+    var final: lista_car = digito_hexs_texto(sufixo);
     var tamanho_alvo: u64 = tamanho_lista_car(alvo);
     var tamanho_final: u64 = tamanho_lista_car(final);
     se (tamanho_final == 0 ou tamanho_alvo < tamanho_final): { retornar falso; };
@@ -132,8 +132,8 @@ funcao nsl_ir_unidade(valor: texto) -> texto: {
     retornar "";
 };
 
-funcao nsl_ir_hex_nibble(caractere: texto) -> u64: {
-    combinar caractere: {
+funcao nsl_ir_hex_nibble(digito_hex: texto) -> u64: {
+    combinar digito_hex: {
         caso "0": { retornar 0; }; caso "1": { retornar 1; };
         caso "2": { retornar 2; }; caso "3": { retornar 3; };
         caso "4": { retornar 4; }; caso "5": { retornar 5; };
@@ -150,15 +150,15 @@ funcao nsl_ir_hex_nibble(caractere: texto) -> u64: {
 };
 
 funcao nsl_ir_cor_argb(valor: texto) -> u64: {
-    var caracteres: lista_car = caracteres_texto(valor);
-    var tamanho: u64 = tamanho_lista_car(caracteres);
+    var digito_hexs: lista_car = digito_hexs_texto(valor);
+    var tamanho: u64 = tamanho_lista_car(digito_hexs);
     se (tamanho != 7 e tamanho != 9): { retornar 0; };
-    se (car_para_texto(caracteres[0]) != "#"): { retornar 0; };
+    se (car_para_texto(digito_hexs[0]) != "#"): { retornar 0; };
     var resultado: u64 = 0;
     var indice: u64 = 1;
     enquanto (indice < tamanho): {
-        var alto: u64 = nsl_ir_hex_nibble(car_para_texto(caracteres[indice]));
-        var baixo: u64 = nsl_ir_hex_nibble(car_para_texto(caracteres[indice + 1]));
+        var alto: u64 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice]));
+        var baixo: u64 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice + 1]));
         se (alto > 15 ou baixo > 15): { retornar 0; };
         resultado = resultado * 256 + alto * 16 + baixo;
         indice = indice + 2;
