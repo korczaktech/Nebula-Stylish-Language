@@ -1,0 +1,228 @@
+#include "nsl_native_engines.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <vector>
+
+#include <hb.h>
+#include <hb-ot.h>
+
+#include "include/core/SkCanvas.h"
+#include "include/core/SkColor.h"
+#include "include/core/SkImageInfo.h"
+#include "include/core/SkPaint.h"
+#include "include/core/SkSurface.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+
+static SkColor to_sk_color(uint32_t argb) {
+    return SkColorSetARGB(
+        static_cast<U8CPU>((argb >> 24) & 0xff),
+        static_cast<U8CPU>((argb >> 16) & 0xff),
+        static_cast<U8CPU>((argb >> 8) & 0xff),
+        static_cast<U8CPU>(argb & 0xff)
+    );
+}
+
+extern "C" int32_t nsl_harfbuzz_shape(
+    const char *font_path,
+    const char *utf8_text,
+    float pixel_size,
+    NslGlyph *glyphs,
+    size_t glyph_capacity,
+    size_t *glyph_count
+) {
+    if (!font_path || !utf8_text || !glyph_count || !std::isfinite(pixel_size) || pixel_size <= 0.0f) {
+        return -1;
+    }
+    *glyph_count = 0;
+    hb_blob_t *blob = hb_blob_create_from_file_or_fail(font_path);
+    if (!blob || hb_blob_get_length(blob) == 0) {
+        if (blob) hb_blob_destroy(blob);
+        return -2;
+    }
+    hb_face_t *face = hb_face_create(blob, 0);
+    hb_font_t *font = hb_font_create(face);
+    if (!face || !font) {
+        if (font) hb_font_destroy(font);
+        if (face) hb_face_destroy(face);
+        hb_blob_destroy(blob);
+        return -3;
+    }
+    hb_ot_font_set_funcs(font);
+    const int scale = static_cast<int>(std::lround(pixel_size * 64.0f));
+    hb_font_set_scale(font, scale, scale);
+    hb_buffer_t *buffer = hb_buffer_create();
+    if (!buffer || !hb_buffer_allocation_successful(buffer)) {
+        if (buffer) hb_buffer_destroy(buffer);
+        hb_font_destroy(font);
+        hb_face_destroy(face);
+        hb_blob_destroy(blob);
+        return -4;
+    }
+    hb_buffer_add_utf8(buffer, utf8_text, -1, 0, -1);
+    hb_buffer_guess_segment_properties(buffer);
+    hb_shape(font, buffer, nullptr, 0);
+    unsigned int count = 0;
+    hb_glyph_info_t *infos = hb_buffer_get_glyph_infos(buffer, &count);
+    hb_glyph_position_t *positions = hb_buffer_get_glyph_positions(buffer, &count);
+    *glyph_count = count;
+    int32_t result = 0;
+    if (count > glyph_capacity || (count > 0 && !glyphs)) {
+        result = -5;
+    } else {
+        for (unsigned int i = 0; i < count; ++i) {
+            glyphs[i] = NslGlyph{
+                infos[i].codepoint,
+                infos[i].cluster,
+                positions[i].x_advance,
+                positions[i].y_advance,
+                positions[i].x_offset,
+                positions[i].y_offset
+            };
+        }
+    }
+    hb_buffer_destroy(buffer);
+    hb_font_destroy(font);
+    hb_face_destroy(face);
+    hb_blob_destroy(blob);
+    return result;
+}
+
+extern "C" int32_t nsl_skia_render_rect(
+    uint32_t width,
+    uint32_t height,
+    uint32_t argb,
+    float left,
+    float top,
+    float rect_width,
+    float rect_height,
+    uint32_t *pixels,
+    size_t pixel_capacity
+) {
+    if (width == 0 || height == 0 || !pixels ||
+        pixel_capacity < static_cast<size_t>(width) * height ||
+        !std::isfinite(left) || !std::isfinite(top) ||
+        !std::isfinite(rect_width) || !std::isfinite(rect_height)) {
+        return -1;
+    }
+    const SkImageInfo info = SkImageInfo::MakeN32Premul(
+        static_cast<int>(width), static_cast<int>(height)
+    );
+    sk_sp<SkSurface> surface = SkSurfaces::Raster(info);
+    if (!surface) return -2;
+    SkCanvas *canvas = surface->getCanvas();
+    canvas->clear(SK_ColorTRANSPARENT);
+    SkPaint paint;
+    paint.setAntiAlias(true);
+    paint.setColor(to_sk_color(argb));
+    canvas->drawRect(SkRect::MakeXYWH(left, top, rect_width, rect_height), paint);
+    if (!surface->readPixels(info, pixels, info.minRowBytes(), 0, 0)) return -3;
+    return 0;
+}
+
+extern "C" int32_t nsl_skia_gpu_render_rect(
+    uint32_t width,
+    uint32_t height,
+    uint32_t argb,
+    float left,
+    float top,
+    float rect_width,
+    float rect_height,
+    uint32_t *pixels,
+    size_t pixel_capacity
+) {
+    if (width == 0 || height == 0 || !pixels ||
+        pixel_capacity < static_cast<size_t>(width) * height) {
+        return -1;
+    }
+    EGLDisplay display = eglGetPlatformDisplay(
+        EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr
+    );
+    if (display == EGL_NO_DISPLAY) display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (display == EGL_NO_DISPLAY) return -2;
+    EGLint major = 0, minor = 0;
+    if (eglInitialize(display, &major, &minor) != EGL_TRUE) return -3;
+    if (eglBindAPI(EGL_OPENGL_API) != EGL_TRUE) {
+        eglTerminate(display);
+        return -4;
+    }
+    const EGLint config_attributes[] = {
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_NONE
+    };
+    EGLConfig config = nullptr;
+    EGLint config_count = 0;
+    if (eglChooseConfig(display, config_attributes, &config, 1, &config_count) != EGL_TRUE || config_count == 0) {
+        eglTerminate(display);
+        return -5;
+    }
+    const EGLint context_attributes[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 3,
+        EGL_CONTEXT_MINOR_VERSION, 3,
+        EGL_NONE
+    };
+    EGLContext context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attributes);
+    if (context == EGL_NO_CONTEXT) {
+        const EGLint fallback_attributes[] = { EGL_NONE };
+        context = eglCreateContext(display, config, EGL_NO_CONTEXT, fallback_attributes);
+    }
+    if (context == EGL_NO_CONTEXT) {
+        eglTerminate(display);
+        return -6;
+    }
+    const EGLint surface_attributes[] = {
+        EGL_WIDTH, static_cast<EGLint>(width),
+        EGL_HEIGHT, static_cast<EGLint>(height),
+        EGL_NONE
+    };
+    EGLSurface egl_surface = eglCreatePbufferSurface(display, config, surface_attributes);
+    if (egl_surface == EGL_NO_SURFACE ||
+        eglMakeCurrent(display, egl_surface, egl_surface, context) != EGL_TRUE) {
+        if (egl_surface != EGL_NO_SURFACE) eglDestroySurface(display, egl_surface);
+        eglDestroyContext(display, context);
+        eglTerminate(display);
+        return -7;
+    }
+
+    int32_t result = 0;
+    {
+        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(nullptr);
+        if (!gr_context) {
+            result = -8;
+        } else {
+            const SkImageInfo info = SkImageInfo::MakeN32Premul(
+                static_cast<int>(width), static_cast<int>(height)
+            );
+            sk_sp<SkSurface> surface = SkSurfaces::RenderTarget(
+                gr_context.get(), skgpu::Budgeted::kNo, info
+            );
+            if (!surface) {
+                result = -9;
+            } else {
+                SkCanvas *canvas = surface->getCanvas();
+                canvas->clear(SK_ColorTRANSPARENT);
+                SkPaint paint;
+                paint.setAntiAlias(true);
+                paint.setColor(to_sk_color(argb));
+                canvas->drawRect(SkRect::MakeXYWH(left, top, rect_width, rect_height), paint);
+                gr_context->flushAndSubmit(surface.get());
+                if (!surface->readPixels(info, pixels, info.minRowBytes(), 0, 0)) result = -10;
+            }
+            gr_context->releaseResourcesAndAbandonContext();
+        }
+    }
+
+    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroySurface(display, egl_surface);
+    eglDestroyContext(display, context);
+    eglTerminate(display);
+    eglReleaseThread();
+    return result;
+}
