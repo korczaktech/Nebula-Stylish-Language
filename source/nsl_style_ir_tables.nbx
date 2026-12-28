@@ -399,6 +399,25 @@ funcao nsl_ir_hex_nibble(digito_hex: texto) -> u32: {
     };
 };
 
+funcao nsl_ir_decimal_u32(valor: texto) -> u32: {
+    var digitos: lista_car = caracteres_texto(valor);
+    var tamanho_digitos: u64 = tamanho_lista_car(digitos);
+    var resultado_u32: u32 = 0;
+    var limite_u32: u32 = 4294967295;
+    var indice_digito: u64 = 0;
+    enquanto (indice_digito < tamanho_digitos): {
+        var digito_u32: u32 = nsl_ir_hex_nibble(car_para_texto(digitos[indice_digito]));
+        se (digito_u32 > 9): { retornar 0; };
+        se (resultado_u32 > limite_u32 / 10 ou
+            (resultado_u32 == limite_u32 / 10 e digito_u32 > limite_u32 % 10)): {
+            retornar 0;
+        };
+        resultado_u32 = resultado_u32 * 10 + digito_u32;
+        indice_digito = indice_digito + 1;
+    };
+    retornar resultado_u32;
+};
+
 funcao nsl_ir_cor_argb(valor: texto) -> u32: {
     var digito_hexs: lista_car = caracteres_texto(valor);
     var tamanho: u64 = tamanho_lista_car(digito_hexs);
@@ -748,7 +767,7 @@ funcao nsl_ir_linha_tabela_aplicar(linha: texto, tabelas: StyleIRSpecializedTabl
     var campos: u64 = nsl_style_ir_campos(linha);
     var atualizado: StyleIRSpecializedTables = tabelas;
     se (tipo == "C" e campos == 4): {
-        atualizado.colors = atualizado.colors + [StyleIRColorEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), argb = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)))];
+        atualizado.colors = atualizado.colors + [StyleIRColorEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), argb = nsl_ir_decimal_u32(nsl_style_ir_campo(linha, 3)))];
     }; senao: {
         se (tipo == "D" e campos == 5): {
             atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), magnitude_text = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), magnitude = nsl_ir_magnitude_decimal(nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3))), unit = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
