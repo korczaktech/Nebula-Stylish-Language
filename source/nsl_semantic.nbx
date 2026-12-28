@@ -215,6 +215,12 @@ funcao gradiente_valido(valor: Value) -> booleano: {
 };
 funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
     se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
+    se ((nome == "colunas" ou nome == "linhas") e nao grid_tracks_validas(valor)): { retornar falso; };
+    se (nome == "repeticoes" e nao numero_inteiro_0_255(valor)): { retornar falso; };
+    se (nome == "linhas_maximas" e (nao numero_inteiro_0_255(valor) ou valor.conteudo == "0")): { retornar falso; };
+    se (nome == "opacidade" e valor.tipo == ValueKind.Numero): {
+        retornar valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0" ou valor.conteudo == "0.1" ou valor.conteudo == "0.2" ou valor.conteudo == "0.3" ou valor.conteudo == "0.4" ou valor.conteudo == "0.5" ou valor.conteudo == "0.6" ou valor.conteudo == "0.7" ou valor.conteudo == "0.8" ou valor.conteudo == "0.9";
+    };
     se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         se (nome == "rotacao"): { retornar unidade == "" ou unidade == "deg"; };
@@ -339,6 +345,43 @@ funcao argumentos_validos(n: Node) -> booleano: {
     };
     retornar total == 0;
 };
+funcao faixa_intervalo_valido(n: Node) -> booleano: {
+    var largura_minima: u64 = 0;
+    var largura_maxima: u64 = 0;
+    var altura_minima: u64 = 0;
+    var altura_maxima: u64 = 0;
+    var possui_largura_minima: booleano = falso;
+    var possui_largura_maxima: booleano = falso;
+    var possui_altura_minima: booleano = falso;
+    var possui_altura_maxima: booleano = falso;
+    para (item em n.filhos): {
+        se (item.tipo == NodeKind.Propriedade): {
+            se (item.nome == "largura_minima" ou item.nome == "largura_minima_tela"): {
+                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                largura_minima = numero_prefixo_inteiro(item.valor.conteudo);
+                possui_largura_minima = verdadeiro;
+            };
+            se (item.nome == "largura_maxima" ou item.nome == "largura_maxima_tela"): {
+                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                largura_maxima = numero_prefixo_inteiro(item.valor.conteudo);
+                possui_largura_maxima = verdadeiro;
+            };
+            se (item.nome == "altura_minima" ou item.nome == "altura_minima_tela"): {
+                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                altura_minima = numero_prefixo_inteiro(item.valor.conteudo);
+                possui_altura_minima = verdadeiro;
+            };
+            se (item.nome == "altura_maxima" ou item.nome == "altura_maxima_tela"): {
+                se (item.valor.tipo != ValueKind.Numero ou contem_texto(item.valor.conteudo, ".") ou comeca_com(item.valor.conteudo, "-")): { retornar falso; };
+                altura_maxima = numero_prefixo_inteiro(item.valor.conteudo);
+                possui_altura_maxima = verdadeiro;
+            };
+        };
+    };
+    se (possui_largura_minima e possui_largura_maxima e largura_minima > largura_maxima): { retornar falso; };
+    se (possui_altura_minima e possui_altura_maxima e altura_minima > altura_maxima): { retornar falso; };
+    retornar verdadeiro;
+};
 funcao faixa_tem_condicao(n: Node) -> booleano: {
     para (item em n.filhos): {
         se (item.tipo == NodeKind.Propriedade e (item.nome == "largura_minima" ou item.nome == "largura_maxima" ou item.nome == "altura_minima" ou item.nome == "altura_maxima" ou item.nome == "largura_minima_tela" ou item.nome == "largura_maxima_tela" ou item.nome == "altura_minima_tela" ou item.nome == "altura_maxima_tela" ou item.nome == "densidade_minima" ou item.nome == "densidade_maxima" ou item.nome == "orientacao")): { retornar verdadeiro; };
@@ -358,6 +401,8 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             se (contexto != raiz e nao declaracao_filha_contexto_valido(contexto, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S017", "Declaração '" + n.nome + "' não é permitida dentro de '" + contexto + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Argumentos inválidos para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "faixa" e nao faixa_tem_condicao(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S019", "Faixa responsiva precisa de pelo menos uma condição ambiental.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "faixa" e nao faixa_intervalo_valido(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S020", "Faixa responsiva possui limites inválidos ou contraditórios.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "quadro" e semantic_contar_argumentos(n.argumentos) == 1 e nao quadro_percentual_valido(n.argumentos[0].valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S021", "Quadro de animação exige percentual entre 0% e 100%.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
             se (nsl_lista_contem(propriedades, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
