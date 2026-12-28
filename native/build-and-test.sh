@@ -31,3 +31,17 @@ g++ -std=c++20 -O2 \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
   -o "$ROOT/native/tests/nsl-native-pipeline-tests" "${NSL_STYLE_IR_V2_PATH:-$ROOT/tests/fixtures/app.nslir.v2}"
 "$ROOT/native/tests/nsl-native-pipeline-tests"
+
+nebula check tests/native-engines.nbx
+nebula emit-c tests/native-engines.nbx -o "$ROOT/native/tests/native-engines.c"
+cc -std=c11 -O2 -c "$ROOT/native/tests/native-engines.c" -o "$ROOT/native/tests/native-engines.o"
+g++ -std=c++20 -O2 \
+  -I native/include -I /usr/include/skia \
+  $(pkg-config --cflags harfbuzz) \
+  native/graphics_bridge.cpp "$ROOT/native/tests/native-engines.o" \
+  -L native/taffy/target/release -lnsl_native_taffy \
+  $(pkg-config --libs harfbuzz) \
+  -lskia -lEGL -lGL -ldl -lpthread -lm \
+  -Wl,-rpath,"$ROOT/native/taffy/target/release" \
+  -o "$ROOT/native/tests/nsl-native-ffi-tests"
+"$ROOT/native/tests/nsl-native-ffi-tests"
