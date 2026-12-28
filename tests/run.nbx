@@ -218,6 +218,7 @@ funcao principal() -> i32: {
     verificar(estilo_namespace.propriedades[0].valor.conteudo == "#FFFFFF", "Resolvedor de namespace retorna propriedades do estilo exportado");
 
 
+    exibir_linha("MARCADOR fase2");
     var fonte_fase2: texto = "nsl visual(fase2): { tokens(base): { primaria: \"#3157D5\"; espacamento: 12dp; }; tema(claro): { fundo_app: \"#FFFFFF\"; texto_principal: \"#18202A\"; }; tema(escuro): { tokens(base): { primaria: \"#7C3AED\"; }; fundo_app: \"#101820\"; texto_principal: \"#F5F7FA\"; }; estilo(base): { preenchimento: 16dp; raio: 12dp; cor_texto: @tokens.base.primaria; }; estilo(cartao): { herda: @estilo.base; fundo: @tema.fundo_app; sombra_x: 0dp; sombra_y: 4dp; sombra_desfoque: 12dp; sombra_cor: \"#00000020\"; borda_largura: 1dp; borda_cor: \"#DCE2EA\"; escala: 1; rotacao: 0deg; }; estilo(coluna): { modo_layout: \"flex\"; direcao: \"coluna\"; alinhar_itens: \"centro\"; distribuir: \"inicio\"; espacamento: 12dp; largura: preencher; }; estilo(grade): { modo_layout: \"grade\"; colunas: [1fr, 2fr]; linhas: [1fr]; espacamento_colunas: 16dp; espacamento_linhas: 8dp; }; };";
     var parse_fase2: ParseResult = parser_analisar(fonte_fase2, "<phase2>");
     verificar(parse_fase2.valido, "Parser aceita tokens, temas, herança, Flexbox, cores, bordas, sombras e transformações");
@@ -248,6 +249,7 @@ funcao principal() -> i32: {
         verificar(nsl_style_prioridade(StylePriority.Estado) > nsl_style_prioridade(StylePriority.Responsivo), "Estados visuais possuem precedência superior à responsividade");
     };
 
+    exibir_linha("MARCADOR recursos");
     var fonte_recursos_fase2: texto = "nsl visual(recursos): { regra(botao, @botao.confirmar): { estado(sobreposto): { opacidade: 0.9; }; estado(pressionado): { escala: 0.97; }; estado(desabilitado): { opacidade: 0.5; }; }; animacao(entrada): { duracao: 200ms; atraso: 0ms; repeticoes: 1; curva: \"suave_saida\"; quadro(0%): { opacidade: 0; deslocamento_y: 12dp; }; quadro(100%): { opacidade: 1; deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\"fundo\", \"opacidade\", \"escala\"]; duracao: 150ms; curva: \"padrao\"; }; adaptacao(layout, @coluna.conteudo): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { direcao: \"coluna\"; preenchimento: 12dp; }; }; }; };";
     var parse_recursos: ParseResult = parser_analisar(fonte_recursos_fase2, "<phase2-features>");
     verificar(parse_recursos.valido, "Parser aceita estados, keyframes, transições e regras responsivas");
@@ -284,6 +286,7 @@ funcao principal() -> i32: {
         verificar(nao sem_estado_invalido.valido, "Semântica rejeita estado visual não reconhecido");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de estado visual"); };
 
+    exibir_linha("MARCADOR rgb");
     var fonte_rgb_valido: texto = "nsl visual(rgb): { estilo(card): { fundo: rgb(49, 87, 213); cor: rgba(255, 255, 255, 0.5); }; };";
     var parse_rgb_valido: ParseResult = parser_analisar(fonte_rgb_valido, "<valid-rgb>");
     verificar(parse_rgb_valido.valido, "Parser aceita RGB e RGBA válidos");
@@ -304,6 +307,7 @@ funcao principal() -> i32: {
         verificar(nao sem_gradiente_stop_ruim.valido, "Semântica rejeita parada de gradiente que não é cor");
     }; senao: { verificar(falso, "Parser aceita sintaxe de parada de gradiente inválida"); };
 
+    exibir_linha("MARCADOR cascata");
     var fonte_cascata: texto = "nsl visual(cascata): { estilo(global): { opacidade: 0.2; }; estilo(botao): { opacidade: 0.4; }; estilo(base): { preenchimento: 8dp; }; regra(botao, @botao.confirmar): { opacidade: 0.8; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { preenchimento: 12dp; }; }; }; };";
     var parse_cascata: ParseResult = parser_analisar(fonte_cascata, "<cascade>");
     verificar(parse_cascata.valido, "Parser aceita camadas globais, de tipo, referência, responsividade e estado");
@@ -316,6 +320,7 @@ funcao principal() -> i32: {
         verificar(estilo_cascata.propriedades[1].nome == "preenchimento" e estilo_cascata.propriedades[1].valor.conteudo == "12dp", "Faixa responsiva substitui propriedade reutilizável");
     };
 
+    exibir_linha("MARCADOR grid");
     var fonte_grid_minmax: texto = "nsl visual(grid-minmax): { estilo(grade): { modo_layout: \"grade\"; colunas: [minmax(120dp, 1fr), 2fr]; linhas: [automatico]; }; };";
     var parse_grid_minmax: ParseResult = parser_analisar(fonte_grid_minmax, "<grid-minmax>");
     verificar(parse_grid_minmax.valido, "Parser aceita trilhas Grid com minmax");
@@ -342,6 +347,7 @@ funcao principal() -> i32: {
         verificar(nao sem_faixa_contraditoria.valido, "Semântica rejeita faixa responsiva contraditória");
     }; senao: { verificar(falso, "Parser aceita sintaxe da faixa contraditória"); };
 
+    exibir_linha("MARCADOR ambiente");
     var fonte_ambiente: texto = "nsl visual(ambiente): { estilo(base): { preenchimento: 4dp; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; orientacao: \"retrato\"; densidade_maxima: 1; aplicar: { preenchimento: 8dp; }; }; faixa(paisagem): { largura_maxima_tela: 599dp; orientacao: \"paisagem\"; aplicar: { preenchimento: 16dp; }; }; faixa(alta-densidade): { largura_maxima_tela: 599dp; orientacao: \"retrato\"; densidade_minima: 2; aplicar: { preenchimento: 32dp; }; }; faixa(ampla): { largura_minima_tela: 600dp; aplicar: { preenchimento: 24dp; }; }; }; };";
     var parse_ambiente: ParseResult = parser_analisar(fonte_ambiente, "<responsive-environment>");
     verificar(parse_ambiente.valido, "Parser aceita faixas responsivas mutuamente exclusivas");
@@ -384,6 +390,7 @@ funcao principal() -> i32: {
         verificar(nao sem_faixas_sobrepostas.valido, "Semântica rejeita faixas responsivas sobrepostas");
     }; senao: { verificar(falso, "Parser aceita sintaxe de faixas sobrepostas"); };
 
+    exibir_linha("MARCADOR estados");
     var fonte_estados_simultaneos: texto = "nsl visual(estados-simultaneos): { regra(botao-principal, @botao.principal): { opacidade: 1; estado(foco): { opacidade: 0.8; }; estado(pressionado): { opacidade: 0.6; }; estado(desabilitado): { opacidade: 0.3; }; }; };";
     var parse_estados_simultaneos: ParseResult = parser_analisar(fonte_estados_simultaneos, "<simultaneous-states>");
     verificar(parse_estados_simultaneos.valido, "Parser aceita estados visuais simultâneos");
@@ -435,6 +442,7 @@ funcao principal() -> i32: {
         verificar(nao sem_gradiente_ordem_ruim.valido, "Semântica rejeita posições de gradiente fora de ordem");
     }; senao: { verificar(falso, "Parser aceita sintaxe de posições de gradiente inválidas"); };
 
+    exibir_linha("MARCADOR animacao-resolver");
     var fonte_animacao_resolver: texto = "nsl visual(animacao-resolver): { tokens(base): { deslocamento: 12dp; }; animacao(entrada): { duracao: 200ms; quadro(0%): { deslocamento_y: @tokens.base.deslocamento; }; quadro(100%): { deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\"opacidade\", \"escala\"]; duracao: 150ms; }; };";
     var parse_animacao_resolver: ParseResult = parser_analisar(fonte_animacao_resolver, "<animation-resolver>");
     verificar(parse_animacao_resolver.valido, "Parser aceita animação e transição com referências tipadas");
@@ -449,6 +457,7 @@ funcao principal() -> i32: {
         verificar(transicao_resolvida.filhos[0].valor.tipo == ValueKind.Lista, "Resolvedor preserva a lista tipada de propriedades da transição");
     };
 
+    exibir_linha("MARCADOR ciclo-namespace");
     var fonte_ciclo_namespace: texto = "nsl visual(ciclo-namespace): { namespace(interface): { estilo(a): { herda: @namespace.interface.estilo.b; }; estilo(b): { herda: @namespace.interface.estilo.a; }; }; };";
     var parse_ciclo_namespace: ParseResult = parser_analisar(fonte_ciclo_namespace, "<namespace-style-cycle>");
     verificar(parse_ciclo_namespace.valido, "Parser aceita estilos com herança qualificada em namespace");
@@ -457,6 +466,7 @@ funcao principal() -> i32: {
         verificar(nao sem_ciclo_namespace.valido, "Semântica rejeita ciclos de herança dentro de namespace");
     };
 
+    exibir_linha("MARCADOR tokens-compostos");
     var fonte_tokens_compostos: texto = "nsl visual(tokens-compostos): { tokens(base): { primaria: \"#3157D5\"; secundaria: \"#7C3AED\"; espaco: 12dp; }; estilo(componente): { preenchimento: [@tokens.base.espaco, 16dp]; fundo_gradiente: linear(direcao: 90deg, cores: [@tokens.base.primaria, @tokens.base.secundaria]); }; };";
     var parse_tokens_compostos: ParseResult = parser_analisar(fonte_tokens_compostos, "<nested-token-values>");
     verificar(parse_tokens_compostos.valido, "Parser aceita referências de tokens em listas e gradientes");
