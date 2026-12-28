@@ -1,0 +1,64 @@
+name: NSL Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag existente (ex.: v1.0.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+            git checkout "$TAG"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          test -n "$VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Verify version metadata
+        run: |
+          test "$(cat VERSION)" = "${{ steps.version.outputs.version }}"
+
+      - name: Build source package and checksums
+        shell: bash
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="nsl-${{ steps.version.outputs.version }}/" HEAD > "dist/nsl-${{ steps.version.outputs.version }}-source.tar.gz"
+          (
+            cd dist
+            sha256sum "nsl-${{ steps.version.outputs.version }}-source.tar.gz" > SHA256SUMS
+          )
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "dist/nsl-${{ steps.version.outputs.version }}-source.tar.gz" \
+            "dist/SHA256SUMS" \
+            --title "NSL ${{ steps.version.outputs.version }}" \
+            --generate-notes
