@@ -39,6 +39,7 @@ Critério: NSL descreve e resolve sistemas visuais completos sem depender de bac
 
 - [x] Implementação da Style-IR tipada
 - [x] Estruturas numéricas contíguas para nós e propriedades
+- [ ] Tabelas especializadas independentes: cores, dimensões, tokens, regras, layouts, tipografia, animações, estados, adaptações, referências, módulos e recursos
 - [x] Builder da Style-IR
 - [x] Validador da Style-IR
 - [x] Serialização e desserialização versionadas
@@ -56,7 +57,7 @@ Critério: NSL descreve e resolve sistemas visuais completos sem depender de bac
 - [x] Execução de animações
 - [x] Testes de integração ponta a ponta entre Style-IR, layout e rasterizador NML
 
-**Estado técnico:** 14 de 18 entregas verificadas (77,8%). O backend CPU integrado usa o layout e rasterizador nativos da NML. Taffy, HarfBuzz, Skia e GPU permanecem pendentes; a linguagem Nebula ainda não oferece uma ABI/FFI para ligar esses motores como bibliotecas externas. Não marcar a Fase 3 como concluída enquanto esses quatro itens não tiverem implementações nativas testadas.
+**Estado técnico:** 14 de 19 entregas verificadas (73,7%). O backend CPU integrado usa o layout e rasterizador nativos da NML. Taffy, HarfBuzz, Skia e GPU permanecem pendentes; a linguagem Nebula ainda não oferece uma ABI/FFI para ligar esses motores como bibliotecas externas. Não marcar a Fase 3 como concluída enquanto esses quatro itens não tiverem implementações nativas testadas.
 
 ## Fase 4 — Consolidação e maturidade (25%)
 
