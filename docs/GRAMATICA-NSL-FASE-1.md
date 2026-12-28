@@ -27,10 +27,10 @@ VALOR              = TEXTO | NUMERO_UNIDADE | NUMERO | BOOLEANO | NULO
 LISTA              = "[", [ VALOR, { ",", VALOR } ], "]" ;
 CHAMADA            = IDENTIFICADOR, "(", [ ARGUMENTOS ], ")" ;
 REFERENCIA         = "@", IDENTIFICADOR, { ".", IDENTIFICADOR } ;
-NUMERO_UNIDADE     = NUMERO, ("dp" | "%" | "fr" | "ms" | "s") ;
+NUMERO_UNIDADE     = NUMERO, ("dp" | "%" | "fr" | "ms" | "s" | "deg") ;
 
-IDENTIFICADOR      = LETRA, { LETRA | DIGITO | "_" | "-" } ;
-NUMERO             = DIGITO, { DIGITO }, [ ".", DIGITO, { DIGITO } ] ;
+IDENTIFICADOR      = (LETRA | "_"), { LETRA | DIGITO | "_" | "-" } ;
+NUMERO             = [ "-" ], DIGITO, { DIGITO }, [ ".", DIGITO, { DIGITO } ] ;
 BOOLEANO           = "verdadeiro" | "falso" ;
 NULO               = "nulo" ;
 TEXTO              = '"', { CARACTERE | ESCAPE }, '"' ;

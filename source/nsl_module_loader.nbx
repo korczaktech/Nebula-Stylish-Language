@@ -7,15 +7,14 @@ importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
 importar nsl_modules(modulo_grafo_vazio);
-importar runtime_text(arquivo_existe);
-importar runtime_text(diretorio_de);
-importar runtime_text(juntar_caminho);
-importar runtime_text(caminho_canonico);
-importar runtime_text(caminho_dentro_de);
-importar runtime_text(contem_texto);
-importar runtime_text(comeca_com);
+importar runtime_texto(arquivo_existe);
+importar runtime_texto(diretorio_de);
+importar runtime_texto(juntar_caminho);
+importar runtime_texto(caminho_canonico);
+importar runtime_texto(caminho_dentro_de);
+importar runtime_texto(contem_texto);
+importar runtime_texto(comeca_com);
 importar sistema(ler_arquivo);
-importar sistema(tamanho_lista);
 
 publico estrutura ModuleUnit: {
     caminho: texto,
@@ -33,6 +32,11 @@ global variavel loader_unidades: lista_ModuleUnit = [];
 global variavel loader_em_carga: lista_texto = [];
 global variavel loader_raiz: texto = "";
 global variavel loader_diagnosticos: lista_Diagnostic = [];
+funcao loader_contar_diagnosticos(valores: lista_Diagnostic) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
 funcao anexar_unidade(a: lista_ModuleUnit, b: lista_ModuleUnit) -> lista_ModuleUnit: { retornar a + b; };
 funcao anexar_d(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };
@@ -61,7 +65,7 @@ funcao loader_exportacao_existe(programa: StyleProgram, referencia: texto) -> bo
                 };
             };
             para (a em n.argumentos): {
-                var prefixo: texto = "@" + n.nome + "." + a.valor.texto;
+                var prefixo: texto = "@" + n.nome + "." + a.valor.conteudo;
                 se (referencia == prefixo): { retornar verdadeiro; };
                 para (p em n.filhos): {
                     se (p.tipo == NodeKind.Propriedade e referencia == prefixo + "." + p.nome): { retornar verdadeiro; };
@@ -115,12 +119,12 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
             };
         };
         se (n.tipo == NodeKind.Exportacao): {
-            se (nao loader_exportacao_existe(parse.programa, n.valor.texto)): {
-                loader_adicionar_erro("NSL-M009", "A referência exportada não existe neste módulo: " + n.valor.texto, canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
+            se (nao loader_exportacao_existe(parse.programa, n.valor.conteudo)): {
+                loader_adicionar_erro("NSL-M009", "A referência exportada não existe neste módulo: " + n.valor.conteudo, canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
                 loader_remover_em_carga(canonico);
                 retornar falso;
             };
-            exportacoes = anexar_texto(exportacoes, [n.valor.texto]);
+            exportacoes = anexar_texto(exportacoes, [n.valor.conteudo]);
         };
     };
     loader_unidades = anexar_unidade(loader_unidades, [ModuleUnit(caminho = canonico, programa = parse.programa, exportacoes = exportacoes)]);
@@ -138,7 +142,7 @@ publico funcao module_project_load(entrada: texto) -> ModuleProject: {
         retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", unidades = [], diagnosticos = loader_diagnosticos);
     };
     var ok: booleano = loader_carregar(canonico, 0);
-    retornar ModuleProject(valido = ok e tamanho_lista(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, diagnosticos = loader_diagnosticos);
+    retornar ModuleProject(valido = ok e loader_contar_diagnosticos(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, diagnosticos = loader_diagnosticos);
 };
 publico funcao module_exported_ref_exists(referencia: texto) -> booleano: {
     para (unidade em loader_unidades): {

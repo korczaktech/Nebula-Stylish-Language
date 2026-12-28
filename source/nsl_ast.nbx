@@ -6,7 +6,7 @@ publico sinonimo ValueKind: { Texto, Numero, Booleano, Nulo, Identificador, Refe
 
 publico estrutura Value: {
     tipo: ValueKind,
-    texto: texto,
+    conteudo: texto,
     itens: lista_Value,
     intervalo: SourceSpan;
 };

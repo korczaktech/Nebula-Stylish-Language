@@ -14,7 +14,6 @@ importar nsl_scanner(LexDiagnostic);
 importar nsl_scanner(scanner_tokenizar);
 importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
-importar sistema(tamanho_lista);
 
 publico estrutura ParseResult: {
     valido: booleano,
@@ -23,7 +22,7 @@ publico estrutura ParseResult: {
 };
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
-global variavel parser_arquivo: texto = "";
+global variavel parser_arquivo: conteudo = "";
 global variavel parser_diagnosticos: lista_Diagnostic = [];
 global variavel parser_falhou: booleano = falso;
 funcao anexar_token(a: lista_Token, b: lista_Token) -> lista_Token: { retornar a + b; };
@@ -49,15 +48,15 @@ funcao parser_esperar(valor: texto) -> booleano: {
 };
 funcao parser_span(inicio: SourcePosition) -> SourceSpan: { retornar SourceSpan(inicio = inicio, fim = parser_atual().intervalo.fim); };
 funcao parser_value_vazio() -> Value: {
-    retornar Value(tipo = ValueKind.Nulo, texto = "", itens = [], intervalo = parser_atual().intervalo);
+    retornar Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = parser_atual().intervalo);
 };
 funcao parser_parse_value() -> Value: {
     var t: Token = parser_atual();
-    se (t.tipo == TokenKind.Texto): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Texto, texto = t.lexema, itens = [], intervalo = t.intervalo); };
-    se (t.tipo == TokenKind.Numero): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Numero, texto = t.lexema, itens = [], intervalo = t.intervalo); };
-    se (t.tipo == TokenKind.Referencia): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Referencia, texto = t.lexema, itens = [], intervalo = t.intervalo); };
-    se (t.lexema == "verdadeiro" ou t.lexema == "falso"): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Booleano, texto = t.lexema, itens = [], intervalo = t.intervalo); };
-    se (t.lexema == "nulo"): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Nulo, texto = t.lexema, itens = [], intervalo = t.intervalo); };
+    se (t.tipo == TokenKind.Texto): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Texto, conteudo = t.lexema, itens = [], intervalo = t.intervalo); };
+    se (t.tipo == TokenKind.Numero): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Numero, conteudo = t.lexema, itens = [], intervalo = t.intervalo); };
+    se (t.tipo == TokenKind.Referencia): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Referencia, conteudo = t.lexema, itens = [], intervalo = t.intervalo); };
+    se (t.lexema == "verdadeiro" ou t.lexema == "falso"): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Booleano, conteudo = t.lexema, itens = [], intervalo = t.intervalo); };
+    se (t.lexema == "nulo"): { parser_indice = parser_indice + 1; retornar Value(tipo = ValueKind.Nulo, conteudo = t.lexema, itens = [], intervalo = t.intervalo); };
     se (t.lexema == "["): {
         parser_indice = parser_indice + 1;
         var itens: lista_Value = [];
@@ -66,7 +65,7 @@ funcao parser_parse_value() -> Value: {
             enquanto (parser_aceitar(",")): { itens = anexar_value(itens, [parser_parse_value()]); };
         };
         parser_esperar("]");
-        retornar Value(tipo = ValueKind.Lista, texto = "", itens = itens, intervalo = t.intervalo);
+        retornar Value(tipo = ValueKind.Lista, conteudo = "", itens = itens, intervalo = t.intervalo);
     };
     se (t.tipo == TokenKind.Identificador): {
         parser_indice = parser_indice + 1;
@@ -77,15 +76,15 @@ funcao parser_parse_value() -> Value: {
                     var argumento: Value = parser_parse_value();
                     se (parser_aceitar(":")): {
                         var valor_nomeado: Value = parser_parse_value();
-                        args = anexar_value(args, [Value(tipo = ValueKind.Chamada, texto = argumento.texto, itens = [valor_nomeado], intervalo = argumento.intervalo)]);
+                        args = anexar_value(args, [Value(tipo = ValueKind.Chamada, conteudo = argumento.conteudo, itens = [valor_nomeado], intervalo = argumento.intervalo)]);
                     } senao: { args = anexar_value(args, [argumento]); };
                     se (nao parser_aceitar(",")): { parar; };
                 };
             };
             parser_esperar(")");
-            retornar Value(tipo = ValueKind.Chamada, texto = t.lexema, itens = args, intervalo = t.intervalo);
+            retornar Value(tipo = ValueKind.Chamada, conteudo = t.lexema, itens = args, intervalo = t.intervalo);
         };
-        retornar Value(tipo = ValueKind.Identificador, texto = t.lexema, itens = [], intervalo = t.intervalo);
+        retornar Value(tipo = ValueKind.Identificador, conteudo = t.lexema, itens = [], intervalo = t.intervalo);
     };
     parser_esperar("valor");
     retornar parser_value_vazio();
@@ -118,22 +117,22 @@ funcao parser_parse_item() -> Node: {
         parser_esperar("(");
         var caminho: Value = parser_parse_value();
         parser_esperar(")"); parser_esperar(";");
-        retornar Node(tipo = NodeKind.Importacao, nome = "importar", argumentos = [], propriedades = [], filhos = [], valor = caminho, caminho = caminho.texto, intervalo = t.intervalo);
+        retornar Node(tipo = NodeKind.Importacao, nome = "importar", argumentos = [], propriedades = [], filhos = [], valor = caminho, caminho = caminho.conteudo, intervalo = t.intervalo);
     };
     se (t.lexema == "exportar"): {
         parser_indice = parser_indice + 1;
         parser_esperar("(");
         var ref: Value = parser_parse_value();
         parser_esperar(")"); parser_esperar(";");
-        retornar Node(tipo = NodeKind.Exportacao, nome = "exportar", argumentos = [], propriedades = [], filhos = [], valor = ref, caminho = ref.texto, intervalo = t.intervalo);
+        retornar Node(tipo = NodeKind.Exportacao, nome = "exportar", argumentos = [], propriedades = [], filhos = [], valor = ref, caminho = ref.conteudo, intervalo = t.intervalo);
     };
-    se (t.tipo != TokenKind.Identificador): {
+    se (t.tipo != TokenKind.Identificador e t.lexema != "visual"): {
         parser_esperar("identificador");
         se (nao parser_fim()): { parser_indice = parser_indice + 1; };
         retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = vazio, caminho = "", intervalo = t.intervalo);
     };
     parser_indice = parser_indice + 1;
-    var nome: texto = t.lexema;
+    var nome: conteudo = t.lexema;
     se (parser_aceitar("(")): {
         var args: lista_Argument = parser_parse_argumentos();
         parser_esperar(")");
@@ -175,13 +174,13 @@ publico funcao parser_analisar(codigo: texto, arquivo: texto) -> ParseResult: {
     };
     var inicio: SourcePosition = parser_atual().intervalo.inicio;
     parser_esperar("nsl");
-    var raiz: texto = parser_atual().lexema;
+    var raiz: conteudo = parser_atual().lexema;
     se (raiz != "programa-base" e raiz != "visual"): {
         parser_esperar("programa-base ou visual");
     };
     parser_indice = parser_indice + 1;
     parser_esperar("(");
-    var nome: texto = parser_atual().lexema;
+    var nome: conteudo = parser_atual().lexema;
     parser_indice = parser_indice + 1;
     parser_esperar(")");
     parser_esperar(":");

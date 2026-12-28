@@ -5,13 +5,18 @@ importar nsl_parser(parser_analisar);
 importar nsl_semantic(SemanticResult);
 importar nsl_semantic(semantic_analyze);
 importar nsl_module_loader(ModuleProject);
+importar nsl_module_loader(ModuleUnit);
 importar nsl_module_loader(module_project_load);
 importar sistema(exibir_linha);
-importar sistema(tamanho_lista);
 importar sistema(texto_de_u64);
 
 global variavel testes_falhas: u64 = 0;
 global variavel testes_total: u64 = 0;
+funcao contar_unidades(valores: lista_ModuleUnit) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
     testes_total = testes_total + 1;
     se (nao condicao): {
@@ -60,6 +65,27 @@ funcao principal() -> i32: {
         verificar(nao sem_tipo.valido, "Semântica rejeita tipo incompatível");
     } senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
 
+    var fonte_unidade: texto = "nsl visual(erro): { estilo(card): { largura: 12px; }; };";
+    var parse_unidade: ParseResult = parser_analisar(fonte_unidade, "<memoria-unit>");
+    se (parse_unidade.valido): {
+        var sem_unidade: SemanticResult = semantic_analyze(parse_unidade.programa, "<memoria-unit>");
+        verificar(nao sem_unidade.valido, "Semântica rejeita unidade dimensional não suportada");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de unidade"); };
+
+    var fonte_cor: texto = "nsl visual(erro): { estilo(card): { fundo: \"azul\"; }; };";
+    var parse_cor: ParseResult = parser_analisar(fonte_cor, "<memoria-color>");
+    se (parse_cor.valido): {
+        var sem_cor: SemanticResult = semantic_analyze(parse_cor.programa, "<memoria-color>");
+        verificar(nao sem_cor.valido, "Semântica rejeita cor em formato inválido");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de cor"); };
+
+    var fonte_tempo: texto = "nsl visual(erro): { animacao(entrada): { duracao: 200dp; }; };";
+    var parse_tempo: ParseResult = parser_analisar(fonte_tempo, "<memoria-time>");
+    se (parse_tempo.valido): {
+        var sem_tempo: SemanticResult = semantic_analyze(parse_tempo.programa, "<memoria-time>");
+        verificar(nao sem_tempo.valido, "Semântica exige ms ou s em propriedades de tempo");
+    } senao: { verificar(falso, "Parser aceita sintaxe do teste de tempo"); };
+
     var fonte_duplicada: texto = "nsl visual(erro): { estilo(card): { fundo: \"#fff\"; fundo: \"#000\"; }; };";
     var parse_duplicada: ParseResult = parser_analisar(fonte_duplicada, "<memoria-duplicate>");
     se (parse_duplicada.valido): {
@@ -91,7 +117,7 @@ funcao principal() -> i32: {
 
     var projeto: ModuleProject = module_project_load("tests/fixtures/app.nsl");
     verificar(projeto.valido, "Carregador resolve importação relativa e exportação");
-    verificar(tamanho_lista(projeto.unidades) == 2, "Grafo contém entrada e módulo importado");
+    verificar(contar_unidades(projeto.unidades) == 2, "Grafo contém entrada e módulo importado");
     var ciclo: ModuleProject = module_project_load("tests/fixtures/cycle_a.nsl");
     verificar(nao ciclo.valido, "Carregador detecta ciclos entre módulos");
     var exportacao_ruim: ModuleProject = module_project_load("tests/fixtures/bad_export.nsl");

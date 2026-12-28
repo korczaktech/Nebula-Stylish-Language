@@ -30,6 +30,16 @@ funcao token_nome(tipo: TokenKind) -> texto: {
         caso TokenKind.FimArquivo: { retornar "FimArquivo"; };
     };
 };
+funcao contar_diagnosticos(valores: lista_Diagnostic) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+funcao contar_unidades(valores: lista_ModuleUnit) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao anexar_diagnosticos(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };
 funcao mostrar_diagnosticos_lexicos(diagnosticos: lista_LexDiagnostic) -> vazio: {
     para (d em diagnosticos): {
@@ -64,8 +74,8 @@ funcao comando_check(caminho: texto) -> i32: {
         var sem: SemanticResult = semantic_analyze(unidade.programa, unidade.caminho);
         erros = anexar_diagnosticos(erros, sem.diagnosticos);
     };
-    se (tamanho_lista(erros) > 0): { mostrar_diagnosticos(erros); retornar 1; };
-    exibir_linha("NSL: projeto validado sem erros em " + texto_de_u64(tamanho_lista(projeto.unidades)) + " arquivo(s).");
+    se (contar_diagnosticos(erros) > 0): { mostrar_diagnosticos(erros); retornar 1; };
+    exibir_linha("NSL: projeto validado sem erros em " + texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
     retornar 0;
 };
 funcao texto_ajuda() -> texto: {

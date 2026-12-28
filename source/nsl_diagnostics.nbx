@@ -1,4 +1,4 @@
-importar runtime_text(texto_de_u64);
+importar runtime_texto(texto_de_u64);
 publico sinonimo DiagnosticSeverity: { Erro, Aviso, Nota, };
 publico estrutura Diagnostic: {
     codigo: texto,

@@ -3,14 +3,13 @@ importar nsl_tokens(Token);
 importar nsl_ast(SourcePosition);
 importar nsl_tokens(token_novo);
 importar nsl_tokens(posicao_nova);
-importar runtime_text(caractere_em_byte);
-importar runtime_text(tamanho_bytes_texto);
-importar runtime_text(tamanho_bytes_car);
-importar runtime_text(eh_espaco);
-importar runtime_text(eh_alfabetico);
-importar runtime_text(eh_digito_ascii);
-importar runtime_text(car_para_texto);
-importar sistema(tamanho_lista);
+importar runtime_texto(caractere_em_byte);
+importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(eh_espaco);
+importar runtime_texto(eh_alfabetico);
+importar runtime_texto(eh_digito_ascii);
+importar runtime_texto(car_para_texto);
 
 publico estrutura LexDiagnostic: {
     codigo: texto,
@@ -37,6 +36,11 @@ estrutura ScannerState: {
 global variavel scanner_estado: ScannerState = ScannerState(codigo = "", arquivo = "", tamanho = 0, indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
 funcao anexar_token(a: lista_Token, b: lista_Token) -> lista_Token: { retornar a + b; };
 funcao anexar_diagnostico(a: lista_LexDiagnostic, b: lista_LexDiagnostic) -> lista_LexDiagnostic: { retornar a + b; };
+funcao scanner_contar_diagnosticos(valores: lista_LexDiagnostic) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao scanner_existe() -> booleano: { retornar scanner_estado.indice < scanner_estado.tamanho; };
 funcao scanner_atual() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice); };
 funcao scanner_proximo() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice + 1); };
@@ -180,5 +184,5 @@ publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
     };
     var fim: SourcePosition = scanner_posicao();
     scanner_estado.tokens = anexar_token(scanner_estado.tokens, [token_novo(TokenKind.FimArquivo, "", fim, fim)]);
-    retornar LexResult(valido = tamanho_lista(scanner_estado.diagnosticos) == 0, tokens = scanner_estado.tokens, diagnosticos = scanner_estado.diagnosticos);
+    retornar LexResult(valido = scanner_contar_diagnosticos(scanner_estado.diagnosticos) == 0, tokens = scanner_estado.tokens, diagnosticos = scanner_estado.diagnosticos);
 };

@@ -5,6 +5,7 @@ importar nsl_catalog(declaracao_conhecida);
 importar nsl_ast(NodeKind);
 importar nsl_ast(ValueKind);
 importar nsl_ast(Value);
+importar nsl_ast(Argument);
 importar nsl_ast(Node);
 importar nsl_ast(StyleProgram);
 importar nsl_diagnostics(Diagnostic);
@@ -12,28 +13,102 @@ importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
 importar nsl_modules(modulo_grafo_vazio);
 importar nsl_module_loader(module_exported_ref_exists);
-importar runtime_text(contem_texto);
-importar runtime_text(comeca_com);
-importar sistema(tamanho_lista);
+importar runtime_texto(contem_texto);
+importar runtime_texto(comeca_com);
+importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(caractere_em_byte);
+importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(eh_digito_ascii);
+importar runtime_texto(car_para_texto);
 
 publico estrutura SemanticResult: { valido: booleano, diagnosticos: lista_Diagnostic, modulos: ModuleGraph; };
 funcao anexar_d(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };
 funcao anexar_t(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+funcao semantic_contar_diagnosticos(valores: lista_Diagnostic) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+funcao semantic_contar_argumentos(valores: lista_Argument) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
     para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
     retornar falso;
 };
 funcao declaracao_chave(n: Node) -> texto: {
     var chave: texto = n.nome;
-    para (a em n.argumentos): { chave = chave + "|" + a.valor.texto; };
+    para (a em n.argumentos): { chave = chave + "|" + a.valor.conteudo; };
     retornar chave;
+};
+funcao sufixo_numero(valor: texto) -> texto: {
+    var indice: u64 = 0;
+    var total: u64 = tamanho_bytes_texto(valor);
+    se (total > 0 e caractere_em_byte(valor, 0) == '-'): { indice = 1; };
+    enquanto (indice < total): {
+        var c: car = caractere_em_byte(valor, indice);
+        se (eh_digito_ascii(c) ou c == '.'): { indice = indice + tamanho_bytes_car(c); };
+        senao: { parar; };
+    };
+    var sufixo: texto = "";
+    enquanto (indice < total): {
+        var c: car = caractere_em_byte(valor, indice);
+        sufixo = sufixo + car_para_texto(c);
+        indice = indice + tamanho_bytes_car(c);
+    };
+    retornar sufixo;
+};
+funcao valor_dimensao_valido(valor: Value) -> booleano: {
+    se (valor.tipo == ValueKind.Numero): {
+        var unidade: texto = sufixo_numero(valor.conteudo);
+        retornar unidade == "dp" ou unidade == "%" ou unidade == "fr";
+    };
+    se (valor.tipo == ValueKind.Identificador): {
+        retornar valor.conteudo == "automatico" ou valor.conteudo == "minimo" ou valor.conteudo == "maximo" ou valor.conteudo == "preencher";
+    };
+    se (valor.tipo == ValueKind.Lista): {
+        para (item em valor.itens): { se (nao valor_dimensao_valido(item)): { retornar falso; }; };
+        retornar verdadeiro;
+    };
+    retornar falso;
+};
+funcao cor_hex_valida(valor: texto) -> booleano: {
+    var total: u64 = tamanho_bytes_texto(valor);
+    se (total != 4 e total != 5 e total != 7 e total != 9): { retornar falso; };
+    se (caractere_em_byte(valor, 0) != '#'): { retornar falso; };
+    var indice: u64 = 1;
+    enquanto (indice < total): {
+        var c: car = caractere_em_byte(valor, indice);
+        se (nao eh_digito_ascii(c) e nao (c >= 'a' e c <= 'f') e nao (c >= 'A' e c <= 'F')): { retornar falso; };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
+    se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
+    se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
+        var unidade: texto = sufixo_numero(valor.conteudo);
+        se (nome == "rotacao"): { retornar unidade == "" ou unidade == "deg"; };
+        retornar unidade == "";
+    };
+    se (tipo == PropertyType.Dimensao): { retornar valor_dimensao_valido(valor); };
+    se (tipo == PropertyType.Tempo e valor.tipo == ValueKind.Numero): {
+        var unidade_tempo: texto = sufixo_numero(valor.conteudo);
+        retornar unidade_tempo == "ms" ou unidade_tempo == "s";
+    };
+    se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
+    se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Chamada): { retornar valor.conteudo == "rgb" ou valor.conteudo == "rgba"; };
+    se (tipo == PropertyType.Gradiente): { retornar valor.conteudo == "linear" ou valor.conteudo == "radial"; };
+    retornar verdadeiro;
 };
 funcao tipo_valor_aceito(tipo: PropertyType, valor: Value) -> booleano: {
     combinar tipo: {
         caso PropertyType.Texto: { retornar valor.tipo == ValueKind.Texto; };
         caso PropertyType.Numero: { retornar valor.tipo == ValueKind.Numero; };
         caso PropertyType.Booleano: { retornar valor.tipo == ValueKind.Booleano; };
-        caso PropertyType.Cor: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Cor: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Referencia ou valor.tipo == ValueKind.Chamada; };
         caso PropertyType.Dimensao: { retornar valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Identificador ou valor.tipo == ValueKind.Lista; };
         caso PropertyType.Tempo: { retornar valor.tipo == ValueKind.Numero; };
         caso PropertyType.Lista: { retornar valor.tipo == ValueKind.Lista; };
@@ -51,7 +126,7 @@ funcao referencia_local_existe(itens: lista_Node, referencia: texto) -> booleano
             };
             se (n.nome == "tokens"): {
                 para (a em n.argumentos): {
-                    var prefixo: texto = "@tokens." + a.valor.texto;
+                    var prefixo: texto = "@tokens." + a.valor.conteudo;
                     se (referencia == prefixo): { retornar verdadeiro; };
                     para (p em n.filhos): {
                         se (p.tipo == NodeKind.Propriedade e referencia == prefixo + "." + p.nome): { retornar verdadeiro; };
@@ -59,7 +134,7 @@ funcao referencia_local_existe(itens: lista_Node, referencia: texto) -> booleano
                 };
             };
             se (n.nome == "estilo"): {
-                para (a em n.argumentos): { se (referencia == "@estilo." + a.valor.texto): { retornar verdadeiro; }; };
+                para (a em n.argumentos): { se (referencia == "@estilo." + a.valor.conteudo): { retornar verdadeiro; }; };
             };
             se (referencia_local_existe(n.filhos, referencia)): { retornar verdadeiro; };
         };
@@ -69,11 +144,11 @@ funcao referencia_local_existe(itens: lista_Node, referencia: texto) -> booleano
 funcao verificar_referencia(v: Value, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
     var saida: lista_Diagnostic = erros;
     se (v.tipo == ValueKind.Referencia): {
-        se (v.texto == "@" ou comeca_com(v.texto, "@.")): {
+        se (v.conteudo == "@" ou comeca_com(v.conteudo, "@.")): {
             saida = anexar_d(saida, [diagnostico_erro("NSL-S006", "Referência vazia ou malformada.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
         } senao: {
-            se ((comeca_com(v.texto, "@tokens.") ou comeca_com(v.texto, "@tema.") ou comeca_com(v.texto, "@estilo.")) e nao referencia_local_existe(raiz_itens, v.texto) e nao module_exported_ref_exists(v.texto)): {
-                saida = anexar_d(saida, [diagnostico_erro("NSL-S013", "Referência NSL não resolvida: '" + v.texto + "'.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
+            se ((comeca_com(v.conteudo, "@tokens.") ou comeca_com(v.conteudo, "@tema.") ou comeca_com(v.conteudo, "@estilo.")) e nao referencia_local_existe(raiz_itens, v.conteudo) e nao module_exported_ref_exists(v.conteudo)): {
+                saida = anexar_d(saida, [diagnostico_erro("NSL-S013", "Referência NSL não resolvida: '" + v.conteudo + "'.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
             };
         };
     };
@@ -88,9 +163,9 @@ funcao declaracao_contexto_valido(raiz: texto, nome: texto) -> booleano: {
     retornar nome == "tokens" ou nome == "tema" ou nome == "estilo" ou nome == "regra" ou nome == "animacao" ou nome == "transicao" ou nome == "adaptacao" ou nome == "namespace";
 };
 funcao argumentos_validos(n: Node) -> booleano: {
-    se (n.nome == "aplicar"): { retornar tamanho_lista(n.argumentos) == 0; };
-    se (n.nome == "regra" ou n.nome == "adaptacao"): { retornar tamanho_lista(n.argumentos) == 2; };
-    se (n.nome == "arquivo" ou n.nome == "visual" ou n.nome == "versao" ou n.nome == "tokens" ou n.nome == "tema" ou n.nome == "estilo" ou n.nome == "animacao" ou n.nome == "transicao" ou n.nome == "namespace" ou n.nome == "estado" ou n.nome == "quadro" ou n.nome == "faixa"): { retornar tamanho_lista(n.argumentos) == 1; };
+    se (n.nome == "aplicar"): { retornar semantic_contar_argumentos(n.argumentos) == 0; };
+    se (n.nome == "regra" ou n.nome == "adaptacao"): { retornar semantic_contar_argumentos(n.argumentos) == 2; };
+    se (n.nome == "arquivo" ou n.nome == "visual" ou n.nome == "versao" ou n.nome == "tokens" ou n.nome == "tema" ou n.nome == "estilo" ou n.nome == "animacao" ou n.nome == "transicao" ou n.nome == "namespace" ou n.nome == "estado" ou n.nome == "quadro" ou n.nome == "faixa"): { retornar semantic_contar_argumentos(n.argumentos) == 1; };
     retornar verdadeiro;
 };
 funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
@@ -114,7 +189,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             } senao: {
                 se (def.tipo == PropertyType.Qualquer): { saida = anexar_d(saida, [diagnostico_erro("NSL-S002", "Propriedade desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 senao: {
-                    se (nao tipo_valor_aceito(def.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                    se (nao propriedade_valor_valido(n.nome, def.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 };
                 se (def.contexto == "animacao" e contexto != "animacao"): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em animação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 se (def.contexto == "transicao" e contexto != "transicao"): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em transição.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
@@ -131,7 +206,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             var def_simples: PropertyDefinition = propriedade_buscar(n.nome);
             se (def_simples.tipo == PropertyType.Qualquer): { saida = anexar_d(saida, [diagnostico_erro("NSL-S002", "Declaração simples desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             senao: {
-                se (nao tipo_valor_aceito(def_simples.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (nao propriedade_valor_valido(n.nome, def_simples.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             };
             saida = verificar_referencia(n.valor, raiz_itens, arquivo, saida);
         };
@@ -148,5 +223,5 @@ publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> Seman
     };
     se (programa.nome == ""): { erros = anexar_d(erros, [diagnostico_erro("NSL-S009", "O documento precisa de um identificador.", arquivo, 1, 1)]); };
     erros = verificar_itens(programa.itens, programa.raiz, programa.raiz, programa.itens, arquivo, erros);
-    retornar SemanticResult(valido = tamanho_lista(erros) == 0, diagnosticos = erros, modulos = grafo);
+    retornar SemanticResult(valido = semantic_contar_diagnosticos(erros) == 0, diagnosticos = erros, modulos = grafo);
 };
