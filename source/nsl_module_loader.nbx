@@ -90,6 +90,23 @@ funcao loader_exportacao_existe(programa: StyleProgram, referencia: texto) -> bo
     };
     retornar falso;
 };
+funcao loader_resolver_manifest_path(relativo: texto, base: texto, arquivo: texto, linha: u64, coluna: u64) -> texto: {
+    se (relativo == "" ou comeca_com(relativo, "/") ou contem_texto(relativo, ":")): {
+        loader_adicionar_erro("NSL-M011", "Caminho do manifesto deve ser relativo.", arquivo, linha, coluna);
+        retornar "";
+    };
+    var candidato: texto = juntar_caminho(base, relativo);
+    var canonico: texto = caminho_canonico(candidato);
+    se (canonico == "" ou nao caminho_dentro_de(loader_raiz, canonico)): {
+        loader_adicionar_erro("NSL-M012", "Caminho do manifesto está fora da raiz do projeto ou é inválido.", arquivo, linha, coluna);
+        retornar "";
+    };
+    se (nao arquivo_existe(canonico)): {
+        loader_adicionar_erro("NSL-M013", "Arquivo declarado no manifesto não foi encontrado: " + relativo, arquivo, linha, coluna);
+        retornar "";
+    };
+    retornar canonico;
+};
 funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
     se (profundidade > 128): {
         loader_adicionar_erro("NSL-M004", "Limite de profundidade de módulos (128) excedido.", caminho, 1, 1);
