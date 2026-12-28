@@ -182,6 +182,16 @@ funcao principal() -> i32: {
         verificar(tabelas_ast.states[0].state_name == "pressionado", "AST popula tabela de estados declarativos");
         verificar(tabelas_ast.adaptations[0].adaptation_name == "telas:compacta", "AST popula tabela de adaptações e breakpoints");
         verificar(tabelas_ast.animations[0].property_name == "entrada.duracao", "AST popula tabela de animações e keyframes");
+        var ast_wire: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
+            runtime_inicial.styles, tabelas_ast
+        );
+        verificar(ast_wire.ok, "Serializador v2 persiste metadados extraídos da AST");
+        var ast_roundtrip: StyleIRCompleteBuildResult = nsl_style_ir_desserializar_com_tabelas(ast_wire.text);
+        verificar(ast_roundtrip.ok, "Desserializador v2 reconstrói metadados da AST");
+        verificar(ast_roundtrip.tables.tokens[0].token_name == "base.primaria", "Round-trip preserva tokens da AST");
+        verificar(ast_roundtrip.tables.states[0].state_name == "pressionado", "Round-trip preserva estados da AST");
+        verificar(ast_roundtrip.tables.adaptations[0].adaptation_name == "telas:compacta", "Round-trip preserva adaptações da AST");
+        verificar(ast_roundtrip.tables.animations[0].property_name == "entrada.duracao", "Round-trip preserva animações da AST");
         var viewport_atualizado: NslRuntimeCompileResult = nsl_runtime_viewport_atualizar(
             contexto, 500, 800, 1000, "retrato"
         );
