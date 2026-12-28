@@ -1,7 +1,7 @@
 importar runtime_texto(comeca_com);
 importar runtime_texto(contem_texto);
 importar runtime_texto(caracteres_texto);
-importar runtime_texto(tamanho_texto);
+importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
 importar nsl_catalog(PropertyType);
@@ -45,7 +45,7 @@ funcao declaracao_chave(n: Node) -> texto: {
 };
 funcao sufixo_numero(valor: texto) -> texto: {
     var caracteres: lista_car = caracteres_texto(valor);
-    var total: u64 = tamanho_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
     var indice: u64 = 0;
     se (total > 0 e caracteres[0] == '-'): { indice = 1; };
     enquanto (indice < total): {
@@ -121,7 +121,7 @@ funcao contar_valores_gradiente(valores: lista_Value) -> u64: {
 };
 funcao numero_prefixo_inteiro(conteudo: texto) -> u64: {
     var caracteres_numero: lista_car = caracteres_texto(conteudo);
-    var total: u64 = tamanho_texto(conteudo);
+    var total: u64 = tamanho_lista_car(caracteres_numero);
     var indice: u64 = 0;
     var numero: u64 = 0;
     enquanto (indice < total): {
@@ -144,7 +144,7 @@ funcao numero_prefixo_inteiro(conteudo: texto) -> u64: {
 };
 funcao numero_inteiro_0_255(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
-    var tamanho: u64 = tamanho_texto(valor.conteudo);
+    var tamanho: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
     se (tamanho == 0 ou tamanho > 3): { retornar falso; };
     retornar numero_prefixo_inteiro(valor.conteudo) <= 255;
 };
