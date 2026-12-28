@@ -131,10 +131,10 @@ extern "C" int32_t nsl_skia_gpu_render_rect(
     uint32_t width,
     uint32_t height,
     uint32_t argb,
-    float left,
-    float top,
-    float rect_width,
-    float rect_height,
+    double left,
+    double top,
+    double rect_width,
+    double rect_height,
     uint32_t *pixels,
     size_t pixel_capacity
 ) {
