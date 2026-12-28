@@ -224,6 +224,11 @@ funcao argumentos_validos(n: Node) -> booleano: {
         retornar n.argumentos[0].valor.tipo == ValueKind.Identificador e n.argumentos[1].valor.tipo == ValueKind.Referencia;
     };
     se (n.nome == "quadro"): { retornar total == 1 e n.argumentos[0].valor.tipo == ValueKind.Numero; };
+    se (n.nome == "estado"): {
+        se (total != 1 ou n.argumentos[0].valor.tipo != ValueKind.Identificador): { retornar falso; };
+        var estado: texto = n.argumentos[0].valor.conteudo;
+        retornar estado == "normal" ou estado == "pressionado" ou estado == "foco" ou estado == "sobreposto" ou estado == "desabilitado" ou estado == "selecionado" ou estado == "ativo";
+    };
     se (n.nome == "arquivo" ou n.nome == "visual" ou n.nome == "versao" ou n.nome == "tokens" ou n.nome == "tema" ou n.nome == "estilo" ou n.nome == "animacao" ou n.nome == "transicao" ou n.nome == "namespace" ou n.nome == "estado" ou n.nome == "faixa"): {
         retornar total == 1 e n.argumentos[0].valor.tipo == ValueKind.Identificador;
     };
