@@ -114,6 +114,17 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
 publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
     para (bloco em itens): {
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema" e contar_argumentos_estilo(bloco.argumentos) > 0 e bloco.argumentos[0].valor.conteudo == tema_ativo): {
+            para (grupo_tema em bloco.filhos): {
+                se (grupo_tema.tipo == NodeKind.DeclaracaoBloco e grupo_tema.nome == "tokens" e contar_argumentos_estilo(grupo_tema.argumentos) > 0): {
+                    para (token_tema em grupo_tema.filhos): {
+                        se (token_tema.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + grupo_tema.argumentos[0].valor.conteudo + "." + token_tema.nome): {
+                            retornar nsl_valor_resolver_tema(token_tema.valor, itens, tema_ativo, profundidade + 1);
+                        };
+                    };
+                };
+            };
+        };
         se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens" e contar_argumentos_estilo(bloco.argumentos) > 0): {
             para (token em bloco.filhos): {
                 se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco.argumentos[0].valor.conteudo + "." + token.nome): {
