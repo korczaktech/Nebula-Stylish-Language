@@ -155,6 +155,11 @@ funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
     retornar verdadeiro;
 };
 
+funcao nsl_ir_magnitude_valida(valor: texto) -> booleano: {
+    var conversao: ResultadoDecimal = converter_d64(valor);
+    retornar conversao.ok e conversao.finito;
+};
+
 funcao nsl_ir_magnitude_decimal(valor: texto) -> d64: {
     var conversao: ResultadoDecimal = converter_d64(valor);
     se (nao conversao.ok ou nao conversao.finito): { retornar 0.0; };
@@ -382,6 +387,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
         };
     };
     tabelas.valid = verdadeiro;
+    tabelas.valid = nsl_ir_tabelas_validar(tabelas, indice_global);
     retornar tabelas;
 };
 
@@ -443,7 +449,7 @@ publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantid
         se (nao nsl_ir_tabela_ref_valida(entrada_cor.node_id, entrada_cor.property_index, quantidade_properties)): { retornar falso; };
     };
     para (entrada_dimensao em tabelas.dimensions): {
-        se (nao nsl_ir_tabela_ref_valida(entrada_dimensao.node_id, entrada_dimensao.property_index, quantidade_properties) ou entrada_dimensao.unit == "" ou entrada_dimensao.magnitude_text == ""): { retornar falso; };
+        se (nao nsl_ir_tabela_ref_valida(entrada_dimensao.node_id, entrada_dimensao.property_index, quantidade_properties) ou entrada_dimensao.unit == "" ou entrada_dimensao.magnitude_text == "" ou nao nsl_ir_magnitude_valida(entrada_dimensao.magnitude_text)): { retornar falso; };
     };
     var quantidade_tokens: u64 = nsl_ir_tabelas_token_count(tabelas);
     var soma_ids_tokens: u64 = 0;
