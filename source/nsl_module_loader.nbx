@@ -6,6 +6,7 @@ importar runtime_texto(caminho_dentro_de);
 importar runtime_texto(contem_texto);
 importar runtime_texto(comeca_com);
 importar nsl_ast(NodeKind);
+importar nsl_ast(ValueKind);
 importar nsl_ast(Node);
 importar nsl_ast(StyleProgram);
 importar nsl_parser(ParseResult);
@@ -25,12 +26,16 @@ publico estrutura ModuleProject: {
     entrada: texto,
     raiz: texto,
     unidades: lista_ModuleUnit,
+    arquivos_aplicacao: lista_texto,
+    arquivos_visuais: lista_texto,
     diagnosticos: lista_Diagnostic;
 };
 global variavel loader_unidades: lista_ModuleUnit = [];
 global variavel loader_em_carga: lista_texto = [];
 global variavel loader_raiz: texto = "";
 global variavel loader_diagnosticos: lista_Diagnostic = [];
+global variavel loader_arquivos_aplicacao: lista_texto = [];
+global variavel loader_arquivos_visuais: lista_texto = [];
 funcao loader_contar_diagnosticos(valores: lista_Diagnostic) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
@@ -55,20 +60,31 @@ funcao loader_remover_em_carga(caminho: texto) -> vazio: {
 funcao loader_adicionar_erro(codigo: texto, mensagem: texto, arquivo: texto, linha: u64, coluna: u64) -> vazio: {
     loader_diagnosticos = anexar_d(loader_diagnosticos, [diagnostico_erro(codigo, mensagem, arquivo, linha, coluna)]);
 };
+funcao loader_exportacao_no_bloco(bloco: Node, prefixo: texto, referencia: texto) -> booleano: {
+    se (referencia == prefixo): { retornar verdadeiro; };
+    para (p em bloco.filhos): {
+        se (p.tipo == NodeKind.Propriedade): {
+            se (referencia == prefixo + "." + p.nome): { retornar verdadeiro; };
+            se (bloco.nome == "tema" e referencia == "@tema." + p.nome): { retornar verdadeiro; };
+        };
+        se (p.tipo == NodeKind.DeclaracaoBloco): {
+            para (a em p.argumentos): {
+                var prefixo_filho: texto = prefixo + "." + p.nome + "." + a.valor.conteudo;
+                se (loader_exportacao_no_bloco(p, prefixo_filho, referencia)): { retornar verdadeiro; };
+            };
+        };
+    };
+    retornar falso;
+};
 funcao loader_exportacao_existe(programa: StyleProgram, referencia: texto) -> booleano: {
     para (n em programa.itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco): {
-            se (n.nome == "tema"): {
-                para (p em n.filhos): {
-                    se (p.tipo == NodeKind.Propriedade e referencia == "@tema." + p.nome): { retornar verdadeiro; };
-                };
-            };
             para (a em n.argumentos): {
                 var prefixo: texto = "@" + n.nome + "." + a.valor.conteudo;
-                se (referencia == prefixo): { retornar verdadeiro; };
-                para (p em n.filhos): {
-                    se (p.tipo == NodeKind.Propriedade e referencia == prefixo + "." + p.nome): { retornar verdadeiro; };
-                };
+                se (loader_exportacao_no_bloco(n, prefixo, referencia)): { retornar verdadeiro; };
+            };
+            se (n.nome == "tema"): {
+                se (loader_exportacao_no_bloco(n, "@tema", referencia)): { retornar verdadeiro; };
             };
         };
     };
@@ -102,6 +118,19 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
     };
     var exportacoes: lista_texto = [];
     para (n em parse.programa.itens): {
+        se (parse.programa.raiz == "programa-base" e n.tipo == NodeKind.DeclaracaoSimples e n.valor.tipo == ValueKind.Texto): {
+            se (n.nome == "arquivo"): {
+                var caminho_aplicacao: texto = loader_resolver_manifest_path(n.valor.conteudo, diretorio_de(canonico), canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
+                se (caminho_aplicacao == ""): { loader_remover_em_carga(canonico); retornar falso; };
+                se (nao loader_lista_contem(loader_arquivos_aplicacao, caminho_aplicacao)): { loader_arquivos_aplicacao = anexar_texto(loader_arquivos_aplicacao, [caminho_aplicacao]); };
+            };
+            se (n.nome == "visual"): {
+                var caminho_visual: texto = loader_resolver_manifest_path(n.valor.conteudo, diretorio_de(canonico), canonico, n.intervalo.inicio.linha, n.intervalo.inicio.coluna);
+                se (caminho_visual == ""): { loader_remover_em_carga(canonico); retornar falso; };
+                se (nao loader_lista_contem(loader_arquivos_visuais, caminho_visual)): { loader_arquivos_visuais = anexar_texto(loader_arquivos_visuais, [caminho_visual]); };
+                se (nao loader_carregar(caminho_visual, profundidade + 1)): { loader_remover_em_carga(canonico); retornar falso; };
+            };
+        };
         se (n.tipo == NodeKind.Importacao): {
             var importado: texto = n.caminho;
             var base: texto = diretorio_de(canonico);
@@ -134,18 +163,24 @@ publico funcao module_project_load(entrada: texto) -> ModuleProject: {
     loader_unidades = [];
     loader_em_carga = [];
     loader_diagnosticos = [];
+    loader_arquivos_aplicacao = [];
+    loader_arquivos_visuais = [];
     var canonico: texto = caminho_canonico(entrada);
     loader_raiz = caminho_canonico(diretorio_de(canonico));
     se (canonico == "" ou loader_raiz == ""): {
         loader_adicionar_erro("NSL-M010", "Não foi possível resolver o arquivo de entrada.", entrada, 1, 1);
-        retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", unidades = [], diagnosticos = loader_diagnosticos);
+        retornar ModuleProject(valido = falso, entrada = entrada, raiz = "", unidades = [], arquivos_aplicacao = [], arquivos_visuais = [], diagnosticos = loader_diagnosticos);
     };
     var ok: booleano = loader_carregar(canonico, 0);
-    retornar ModuleProject(valido = ok e loader_contar_diagnosticos(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, diagnosticos = loader_diagnosticos);
+    retornar ModuleProject(valido = ok e loader_contar_diagnosticos(loader_diagnosticos) == 0, entrada = canonico, raiz = loader_raiz, unidades = loader_unidades, arquivos_aplicacao = loader_arquivos_aplicacao, arquivos_visuais = loader_arquivos_visuais, diagnosticos = loader_diagnosticos);
+};
+publico funcao module_exported_ref_count(referencia: texto) -> u64: {
+    var total: u64 = 0;
+    para (unidade em loader_unidades): {
+        se (loader_lista_contem(unidade.exportacoes, referencia)): { total = total + 1; };
+    };
+    retornar total;
 };
 publico funcao module_exported_ref_exists(referencia: texto) -> booleano: {
-    para (unidade em loader_unidades): {
-        se (loader_lista_contem(unidade.exportacoes, referencia)): { retornar verdadeiro; };
-    };
-    retornar falso;
+    retornar module_exported_ref_count(referencia) > 0;
 };

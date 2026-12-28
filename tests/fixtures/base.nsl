@@ -3,5 +3,5 @@ nsl visual(tokens): {
         primaria: "#3157D5";
         superficie: "#FFFFFF";
     };
-    exportar(@tokens.base.primaria);
+    exportar(tokens.base.primaria);
 };

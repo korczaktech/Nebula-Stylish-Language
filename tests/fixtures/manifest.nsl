@@ -1,0 +1,6 @@
+nsl programa-base(principal): {
+    arq(unico): "app.nml";
+    visual(claro): "base.nsl";
+    visual(escuro): "alt.nsl";
+    vers(unico): 2.0;
+};

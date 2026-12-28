@@ -38,7 +38,7 @@ Os módulos executáveis ficam diretamente em `source/` e usam prefixo `nsl_`. E
 - `nsl_catalog.nbx`: catálogo de declarações e propriedades tipadas.
 - `nsl_semantic.nbx`: contextos, duplicações, assinaturas, tipos e referências.
 - `nsl_diagnostics.nbx`: códigos, severidade e formatação.
-- `nsl_modules.nbx` e `nsl_module_loader.nbx`: símbolos, importações, exportações, caminhos relativos, ciclos e limites.
+- `nsl_modules.nbx` e `nsl_module_loader.nbx`: símbolos, namespaces, importações, exportações, caminhos relativos, ciclos e limites. O carregador registra o arquivo NML e todos os arquivos visuais declarados pelo manifesto, sem incorporar arquivos não declarados.
 - `nsl_main.nbx`: CLI `tokens`, `parse` e `check`.
 
 ## Style-AST
@@ -53,7 +53,9 @@ O catálogo define tipos esperados por propriedade e o contexto em que podem apa
 - quantidade de argumentos de declarações;
 - propriedades desconhecidas e tipos incompatíveis;
 - propriedades e declarações duplicadas;
-- referências internas a tokens, temas e estilos;
+- referências internas a tokens, temas, estilos, regras e namespaces;
+- aliases `arq`/`vers` normalizados para `arquivo`/`versao`;
+- carregamento de múltiplos arquivos visuais declarados e validação de existência/escopo dos caminhos;
 - existência das referências explicitamente exportadas;
 - caminhos de importação relativos, arquivos ausentes, ciclos e escapes da raiz do projeto.
 

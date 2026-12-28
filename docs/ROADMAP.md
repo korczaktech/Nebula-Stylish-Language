@@ -4,15 +4,19 @@ Cada fase representa 25% do trabalho total planejado. Não antecipar recursos de
 
 ## Fase 1 — Fundamentos da linguagem (25%)
 
-- [x] Lexer e tokens com posição de origem
-- [x] Parser e Style-AST
+- [x] Lexer completo e tokens com posição de origem
+- [x] Parser completo
+- [x] Style-AST
 - [x] Gramática formal
-- [x] Tipos e catálogo de propriedades
-- [x] Análise semântica e validação contextual
+- [x] Sistema de tipos
+- [x] Catálogo de propriedades e valores
+- [x] Análise semântica
 - [x] Diagnósticos estruturados
-- [x] Resolução de referências NSL e referências exportadas
-- [x] Importação/exportação e grafo de módulos
-- [x] Namespaces como declaração sintática validada
+- [x] Resolução de identificadores e referências
+- [x] Estrutura modular do compilador
+- [x] Importação e exportação
+- [x] Namespaces
+- [x] Validação de declarações
 - [x] Testes de conformidade sintática e semântica
 
 Critério: o compilador interpreta e valida documentos NSL e seus módulos, produzindo uma representação estrutural consistente.

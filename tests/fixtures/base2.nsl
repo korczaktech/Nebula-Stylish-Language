@@ -1,0 +1,6 @@
+nsl visual(tokens-secundarios): {
+    tokens(base): {
+        primaria: "#7C3AED";
+    };
+    exportar(tokens.base.primaria);
+};

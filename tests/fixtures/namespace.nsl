@@ -1,0 +1,8 @@
+nsl visual(namespace): {
+    namespace(interface): {
+        estilo(card): {
+            fundo: "#FFFFFF";
+        };
+    };
+    exportar(namespace.interface.estilo.card);
+};

@@ -109,6 +109,11 @@ funcao parser_parse_itens() -> lista_Node: {
     };
     retornar itens;
 };
+funcao parser_normalizar_declaracao(nome: texto) -> texto: {
+    se (nome == "arq"): { retornar "arquivo"; };
+    se (nome == "vers"): { retornar "versao"; };
+    retornar nome;
+};
 funcao parser_parse_item() -> Node: {
     var t: Token = parser_atual();
     var valor_vazio: Value = parser_value_vazio();
@@ -122,7 +127,19 @@ funcao parser_parse_item() -> Node: {
     se (t.lexema == "exportar"): {
         parser_indice = parser_indice + 1;
         parser_esperar("(");
-        var ref: Value = parser_parse_value();
+        var ref: Value;
+        se (parser_atual().tipo == TokenKind.Referencia): {
+            ref = parser_parse_value();
+        };
+        senao: {
+            var caminho_exportado: texto = parser_atual().lexema;
+            parser_esperar("identificador");
+            enquanto (parser_aceitar(".")): {
+                caminho_exportado = caminho_exportado + "." + parser_atual().lexema;
+                parser_esperar("identificador");
+            };
+            ref = Value(tipo = ValueKind.Referencia, conteudo = "@" + caminho_exportado, itens = [], intervalo = t.intervalo);
+        };
         parser_esperar(")"); parser_esperar(";");
         retornar Node(tipo = NodeKind.Exportacao, nome = "exportar", argumentos = [], propriedades = [], filhos = [], valor = ref, caminho = ref.conteudo, intervalo = t.intervalo);
     };
@@ -132,7 +149,7 @@ funcao parser_parse_item() -> Node: {
         retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = valor_vazio, caminho = "", intervalo = t.intervalo);
     };
     parser_indice = parser_indice + 1;
-    var nome: texto = t.lexema;
+    var nome: texto = parser_normalizar_declaracao(t.lexema);
     se (parser_aceitar("(")): {
         var args: lista_Argument = parser_parse_argumentos();
         parser_esperar(")");

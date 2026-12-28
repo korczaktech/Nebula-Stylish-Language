@@ -1,0 +1,7 @@
+nsl visual(ambiguidade): {
+    importar("base.nsl");
+    importar("base2.nsl");
+    estilo(cartao): {
+        fundo: @tokens.base.primaria;
+    };
+};

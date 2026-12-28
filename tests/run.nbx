@@ -1,4 +1,5 @@
 importar sistema(exibir_linha);
+importar sistema(ler_arquivo);
 importar nsl_scanner(LexResult);
 importar nsl_scanner(scanner_tokenizar);
 importar nsl_parser(ParseResult);
@@ -13,6 +14,11 @@ importar nsl_diagnostics(nsl_texto_de_u64);
 global variavel testes_falhas: u64 = 0;
 global variavel testes_total: u64 = 0;
 funcao contar_unidades(valores: lista_ModuleUnit) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+funcao contar_textos(valores: lista_texto) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
     retornar total;
@@ -65,6 +71,21 @@ funcao principal() -> i32: {
         verificar(nao sem_tipo.valido, "Semântica rejeita tipo incompatível");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de tipagem"); };
 
+    var fonte_namespace: texto = "nsl visual(namespace): { namespace(interface): { estilo(card): { fundo: \"#FFFFFF\"; }; }; estilo(uso): { herda: @namespace.interface.estilo.card; }; };";
+    var parse_namespace: ParseResult = parser_analisar(fonte_namespace, "<namespace>");
+    verificar(parse_namespace.valido, "Parser aceita namespace com declarações aninhadas");
+    se (parse_namespace.valido): {
+        var sem_namespace: SemanticResult = semantic_analyze(parse_namespace.programa, "<namespace>");
+        verificar(sem_namespace.valido, "Semântica resolve referência qualificada de namespace");
+    };
+
+    var fonte_ciclo_tokens: texto = "nsl visual(ciclo): { tokens(base): { a: @tokens.base.b; b: @tokens.base.a; }; };";
+    var parse_ciclo_tokens: ParseResult = parser_analisar(fonte_ciclo_tokens, "<token-cycle>");
+    se (parse_ciclo_tokens.valido): {
+        var sem_ciclo_tokens: SemanticResult = semantic_analyze(parse_ciclo_tokens.programa, "<token-cycle>");
+        verificar(nao sem_ciclo_tokens.valido, "Semântica rejeita dependência circular entre tokens");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de ciclo de tokens"); };
+
     var fonte_unidade: texto = "nsl visual(erro): { estilo(card): { largura: 12px; }; };";
     var parse_unidade: ParseResult = parser_analisar(fonte_unidade, "<memoria-unit>");
     se (parse_unidade.valido): {
@@ -107,9 +128,13 @@ funcao principal() -> i32: {
         verificar(nao sem_decl.valido, "Semântica rejeita identificador de declaração duplicado");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de declaração duplicada"); };
 
-    var fonte_manifesto: texto = "nsl programa-base(principal): { arquivo(unico): \"app.nml\"; visual(unico): \"tema.nsl\"; versao(unico): 2.0; };";
+    var fonte_manifesto: texto = "nsl programa-base(principal): { arq(unico): \"app.nml\"; visual(claro): \"base.nsl\"; visual(escuro): \"alt.nsl\"; vers(unico): 2.0; };";
     var parse_manifesto: ParseResult = parser_analisar(fonte_manifesto, "<manifesto>");
-    verificar(parse_manifesto.valido, "Parser aceita a raiz programa-base");
+    verificar(parse_manifesto.valido, "Parser aceita a raiz programa-base e os aliases");
+    se (parse_manifesto.valido): {
+        verificar(parse_manifesto.programa.itens[0].nome == "arquivo", "Alias arq é normalizado para arquivo");
+        verificar(parse_manifesto.programa.itens[3].nome == "versao", "Alias vers é normalizado para versao");
+    };
     se (parse_manifesto.valido): {
         var sem_manifesto: SemanticResult = semantic_analyze(parse_manifesto.programa, "<manifesto>");
         verificar(sem_manifesto.valido, "Semântica valida manifesto e tipos simples");
@@ -124,6 +149,22 @@ funcao principal() -> i32: {
     verificar(nao exportacao_ruim.valido, "Carregador rejeita exportação de referência inexistente");
     var importacao_ruim: ModuleProject = module_project_load("tests/fixtures/missing_import.nsl");
     verificar(nao importacao_ruim.valido, "Carregador rejeita arquivo importado ausente");
+    var manifesto_projeto: ModuleProject = module_project_load("tests/fixtures/manifest.nsl");
+    verificar(manifesto_projeto.valido, "Manifesto resolve aliases, arquivo NML e múltiplos arquivos visuais");
+    verificar(contar_textos(manifesto_projeto.arquivos_aplicacao) == 1, "Manifesto registra um arquivo de aplicação");
+    verificar(contar_textos(manifesto_projeto.arquivos_visuais) == 2, "Manifesto registra múltiplos arquivos visuais");
+    verificar(contar_unidades(manifesto_projeto.unidades) == 3, "Manifesto carrega cada arquivo visual declarado uma única vez");
+
+    var parse_ambiguo: ParseResult = parser_analisar(ler_arquivo("tests/fixtures/ambiguous.nsl"), "<ambiguous>");
+    var projeto_ambiguo: ModuleProject = module_project_load("tests/fixtures/ambiguous.nsl");
+    verificar(projeto_ambiguo.valido, "Carregador resolve os módulos que exportam referências homônimas");
+    se (parse_ambiguo.valido): {
+        var sem_ambiguo: SemanticResult = semantic_analyze(parse_ambiguo.programa, "<ambiguous>");
+        verificar(nao sem_ambiguo.valido, "Semântica rejeita referências exportadas ambíguas");
+    };
+
+    var projeto_namespace: ModuleProject = module_project_load("tests/fixtures/namespace.nsl");
+    verificar(projeto_namespace.valido, "Carregador valida exportação qualificada de namespace");
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");

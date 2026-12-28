@@ -20,7 +20,8 @@ ARGUMENTOS         = ARGUMENTO, { ",", ARGUMENTO } ;
 ARGUMENTO          = VALOR | IDENTIFICADOR, ":", VALOR ;
 
 IMPORTACAO         = "importar", "(", TEXTO, ")", ";" ;
-EXPORTACAO         = "exportar", "(", REFERENCIA, ")", ";" ;
+EXPORTACAO         = "exportar", "(", ALVO_EXPORTACAO, ")", ";" ;
+ALVO_EXPORTACAO     = [ "@" ], IDENTIFICADOR, { ".", IDENTIFICADOR } ;
 
 VALOR              = TEXTO | NUMERO_UNIDADE | NUMERO | BOOLEANO | NULO
                    | LISTA | REFERENCIA | CHAMADA | IDENTIFICADOR ;
@@ -55,7 +56,9 @@ ESCAPE             = "\\", ("n" | "r" | "t" | '"' | "\\") ;
 - `tokens`, `tema` e `namespace` aceitam nomes de valores definidos pelo projeto.
 - `estilo`, `regra`, `estado`, `quadro`, `faixa` e `aplicar` validam propriedades pelo catálogo.
 - `importar("arquivo.nsl");` carrega um módulo relativo ao arquivo atual.
-- `exportar(@estilo.nome); ` exporta uma referência declarada no módulo.
+- `exportar(estilo.nome);` exporta uma referência declarada no módulo; a forma `exportar(@estilo.nome);` também é aceita.
+- No manifesto `programa-base`, `arquivo(...)` identifica o arquivo NML e cada declaração `visual(...)` identifica um arquivo NSL. Mais de um arquivo visual é permitido; somente arquivos declarados ou importados são carregados.
+- Os aliases `arq(...)` e `vers(...)` são normalizados pelo parser para `arquivo(...)` e `versao(...)`.
 
 ## Tipos
 

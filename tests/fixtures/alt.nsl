@@ -1,0 +1,6 @@
+nsl visual(tema-escuro): {
+    tema(escuro): {
+        fundo: "#101010";
+        cor_texto: "#FFFFFF";
+    };
+};

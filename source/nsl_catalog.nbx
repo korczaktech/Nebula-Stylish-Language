@@ -74,6 +74,18 @@ publico funcao propriedade_buscar(nome: texto) -> PropertyDefinition: {
         caso "propriedades": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Lista, contexto = "transicao"); };
         caso "largura_minima_tela": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Dimensao, contexto = "adaptacao"); };
         caso "largura_maxima_tela": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Dimensao, contexto = "adaptacao"); };
+        caso "fundo_app": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "tema"); };
+        caso "fundo_cartao": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "tema"); };
+        caso "texto_principal": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "tema"); };
+        caso "cor_fundo": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "cor_borda": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "cor_sombra": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "cor_destaque": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "cor_texto_secundario": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "cor_foco": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Cor, contexto = "estilo"); };
+        caso "espessura_borda": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Dimensao, contexto = "estilo"); };
+        caso "altura_minima_tela": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Dimensao, contexto = "adaptacao"); };
+        caso "altura_maxima_tela": { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Dimensao, contexto = "adaptacao"); };
         padrao: { retornar PropertyDefinition(nome = nome, tipo = PropertyType.Qualquer, contexto = ""); };
     };
 };
