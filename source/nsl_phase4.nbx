@@ -13,6 +13,7 @@ importar runtime_texto(car_para_texto);
 importar runtime_texto(converter_d64);
 importar runtime_texto(ResultadoDecimal);
 importar runtime_texto(texto_de_d64);
+importar runtime_texto(comeca_com);
 importar sistema(graphics_present);
 importar sistema(graphics_info);
 
@@ -417,12 +418,13 @@ publico funcao nsl_acessibilidade_escalar_fonte(value: texto, scale_milli: u64) 
     var chars: lista_car = caracteres_texto(value);
     var indice: u64 = 0;
     var numero: texto = "";
-    enquanto (indice < tamanho_lista_car(chars)): {
+    var lendo_numero: booleano = verdadeiro;
+    enquanto (indice < tamanho_lista_car(chars) e lendo_numero): {
         var atual: texto = car_para_texto(chars[indice]);
         se (atual == "0" ou atual == "1" ou atual == "2" ou atual == "3" ou atual == "4" ou atual == "5" ou atual == "6" ou atual == "7" ou atual == "8" ou atual == "9" ou atual == "." ou atual == "-"): {
             numero = numero + atual;
             indice = indice + 1;
-        }; senao: { quebrar; };
+        }; senao: { lendo_numero = falso; };
     };
     se (numero == ""): { retornar ""; };
     var parsed: ResultadoDecimal = converter_d64(numero);
@@ -506,7 +508,7 @@ publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult
                 se (nome_css == ""): {
                     diagnosticos = diagnosticos + ["NSL-CSS-001: propriedade não exportada: " + property.name];
                 }; senao: {
-                    se (comeca_com(property.value, "") e (nsl_css_contem(property.value, ";") ou nsl_css_contem(property.value, "{") ou nsl_css_contem(property.value, "}"))): {
+                    se (nsl_css_contem(property.value, ";") ou nsl_css_contem(property.value, "{") ou nsl_css_contem(property.value, "}")): {
                         diagnosticos = diagnosticos + ["NSL-CSS-002: valor recusado por segurança na propriedade " + property.name];
                     }; senao: {
                         css = css + "  " + nome_css + ": " + property.value + ";\n";
