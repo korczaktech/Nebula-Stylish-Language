@@ -17,6 +17,9 @@ importar nsl_module_loader(module_project_load);
 importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_formatar);
 importar nsl_diagnostics(nsl_texto_de_u64);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(StyleProperty);
+importar nsl_style_engine(nsl_style_resolver_tema);
 
 funcao token_nome(tipo: TokenKind) -> texto: {
     combinar tipo: {
@@ -82,6 +85,37 @@ funcao comando_check(caminho: texto) -> i32: {
     exibir_linha("NSL: projeto validado sem erros em " + nsl_texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
     retornar 0;
 };
+funcao valor_exibir(valor: Value) -> texto: {
+    combinar valor.tipo: {
+        caso ValueKind.Texto: { retornar "\"" + valor.conteudo + "\""; };
+        caso ValueKind.Numero: { retornar valor.conteudo; };
+        caso ValueKind.Booleano: { retornar valor.conteudo; };
+        caso ValueKind.Identificador: { retornar valor.conteudo; };
+        caso ValueKind.Referencia: { retornar valor.conteudo; };
+        caso ValueKind.Lista: { retornar "[lista]"; };
+        caso ValueKind.Chamada: { retornar valor.conteudo + "(...)"; };
+        caso ValueKind.Nulo: { retornar "nulo"; };
+    };
+};
+funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    var programa: ParseResult = parser_analisar(ler_arquivo(caminho), caminho);
+    se (nao programa.valido): { mostrar_diagnosticos(programa.diagnosticos); retornar 1; };
+    var sem: SemanticResult = semantic_analyze(programa.programa, caminho);
+    se (nao sem.valido): { mostrar_diagnosticos(sem.diagnosticos); retornar 1; };
+    var resolvido: StyleSet = nsl_style_resolver_tema(programa.programa, nome_estilo, tema);
+    se (contar_estilo_propriedades(resolvido.propriedades) == 0): { exibir_linha("NSL: estilo não encontrado ou sem propriedades: " + nome_estilo); retornar 1; };
+    exibir_linha("Estilo " + nome_estilo + " (tema " + tema + "):");
+    para (propriedade em resolvido.propriedades): {
+        exibir_linha("  " + propriedade.nome + ": " + valor_exibir(propriedade.valor) + "  [" + propriedade.origem + "]");
+    };
+    retornar 0;
+};
+funcao contar_estilo_propriedades(valores: lista_StyleProperty) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao texto_ajuda() -> texto: {
     retornar "Nebula Stylish Language v0.1.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl help";
 };
@@ -95,6 +129,7 @@ funcao executar() -> i32: {
         caso "tokens": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_tokens(args[1]); };
         caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
         caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
+        caso "resolve": { se (contar_textos(args) != 4): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_resolve(args[1], args[2], args[3]); };
         padrao: { exibir_linha("Comando desconhecido: " + args[0] + "\n\n" + texto_ajuda()); retornar 2; };
     };
 };
