@@ -34,6 +34,12 @@ publico funcao nsl_style_prioridade(tipo: StylePriority) -> u64: {
         caso StylePriority.Estado: { retornar 6; };
     };
 };
+publico funcao nsl_tema_existe(itens: lista_Node, nome: texto) -> booleano: {
+    para (bloco em itens): {
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema" e contar_argumentos_estilo(bloco.argumentos) > 0 e bloco.argumentos[0].valor.conteudo == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
 publico funcao nsl_style_vazio() -> StyleSet: { retornar StyleSet(propriedades = []); };
 
 publico funcao nsl_style_declaracao(no: Node, origem: texto, prioridade: u64) -> StyleSet: {
@@ -159,13 +165,6 @@ publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade:
                             retornar nsl_valor_resolver(token.valor, itens, profundidade + 1);
                         };
                     };
-                };
-            };
-        };
-        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema"): {
-            para (token em bloco.filhos): {
-                se (token.tipo == NodeKind.Propriedade e (valor.conteudo == "@tema." + token.nome)): {
-                    retornar nsl_valor_resolver(token.valor, itens, profundidade + 1);
                 };
             };
         };
