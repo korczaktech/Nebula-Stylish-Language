@@ -389,6 +389,19 @@ funcao principal() -> i32: {
     verificar(contar_propriedades_estilo(mesclagem_normalizada.propriedades) == 1, "Mesclagem normaliza propriedades repetidas em uma camada");
     verificar(mesclagem_normalizada.propriedades[0].valor.conteudo == "0.8" e mesclagem_normalizada.propriedades[0].prioridade == 6, "Mesclagem preserva somente o valor de maior precedência");
 
+    var fonte_limites_visuais: texto = "nsl visual(limites-visuais): { estilo(card): { opacidade: 1.1; largura: -10dp; }; };";
+    var parse_limites_visuais: ParseResult = parser_analisar(fonte_limites_visuais, "<visual-limits>");
+    se (parse_limites_visuais.valido): {
+        var sem_limites_visuais: SemanticResult = semantic_analyze(parse_limites_visuais.programa, "<visual-limits>");
+        verificar(nao sem_limites_visuais.valido, "Semântica rejeita opacidade e dimensões fora dos limites");
+    }; senao: { verificar(falso, "Parser aceita sintaxe dos limites visuais inválidos"); };
+    var fonte_repeticoes_negativas: texto = "nsl visual(repeticoes-negativas): { animacao(entrada): { duracao: 100ms; repeticoes: -1; }; };";
+    var parse_repeticoes_negativas: ParseResult = parser_analisar(fonte_repeticoes_negativas, "<negative-repetitions>");
+    se (parse_repeticoes_negativas.valido): {
+        var sem_repeticoes_negativas: SemanticResult = semantic_analyze(parse_repeticoes_negativas.programa, "<negative-repetitions>");
+        verificar(nao sem_repeticoes_negativas.valido, "Semântica rejeita quantidade negativa de repetições");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de repetição inválida"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
