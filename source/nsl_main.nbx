@@ -214,7 +214,7 @@ funcao nsl_texto_sem_quebra_final(valor: texto) -> texto: {
     var caracteres = caracteres_texto(valor);
     var total: u64 = tamanho_lista_car(caracteres);
     se (total == 0): { retornar valor; };
-    se (car_para_texto(caracteres[total - 1]) != "\\n"): { retornar valor; };
+    se (car_para_texto(caracteres[total - 1]) != "\n"): { retornar valor; };
     var resultado: texto = "";
     var indice: u64 = 0;
     enquanto (indice + 1 < total): {
