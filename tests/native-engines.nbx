@@ -1,10 +1,11 @@
 importar sistema(NslTaffyNode);
 importar sistema(NslTaffyLayout);
 importar sistema(NslGlyph);
-importar sistema(nsl_taffy_compute);
-importar sistema(nsl_harfbuzz_shape);
-importar sistema(nsl_skia_render_rect);
-importar sistema(nsl_skia_gpu_render_rect);
+importar nsl_native_engines(NslNativeStatus);
+importar nsl_native_engines(nsl_native_layout_calcular);
+importar nsl_native_engines(nsl_native_modelar_texto);
+importar nsl_native_engines(nsl_native_render_cpu);
+importar nsl_native_engines(nsl_native_render_gpu);
 importar sistema(exibir_linha);
 
 funcao principal() -> i32: {
@@ -18,8 +19,8 @@ funcao principal() -> i32: {
         NslTaffyLayout(id = 0, x = 0.0, y = 0.0, width = 0.0, height = 0.0),
         NslTaffyLayout(id = 0, x = 0.0, y = 0.0, width = 0.0, height = 0.0)
     ];
-    var layout_status: i64 = nsl_taffy_compute(nodes, 200.0, 100.0, layouts);
-    se (layout_status != 0 ou layouts[0].width != 200.0 ou layouts[2].x < layouts[1].x + layouts[1].width): {
+    var layout_status: NslNativeStatus = nsl_native_layout_calcular(nodes, 200.0, 100.0, layouts);
+    se (nao layout_status.ok ou layouts[0].width != 200.0 ou layouts[2].x < layouts[1].x + layouts[1].width): {
         exibir_linha("FALHA: FFI Taffy");
         retornar 1;
     };
@@ -30,7 +31,7 @@ funcao principal() -> i32: {
         NslGlyph(glyph_id = 0, cluster = 0, x_advance = 0, y_advance = 0, x_offset = 0, y_offset = 0),
         NslGlyph(glyph_id = 0, cluster = 0, x_advance = 0, y_advance = 0, x_offset = 0, y_offset = 0)
     ];
-    var glyph_count: i64 = nsl_harfbuzz_shape(
+    var glyph_count: i64 = nsl_native_modelar_texto(
         glyphs, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "NSL", 16.0
     );
     se (glyph_count != 3 ou glyphs[0].glyph_id == 0): {
@@ -39,19 +40,19 @@ funcao principal() -> i32: {
     };
 
     var pixels_cpu: lista_u64 = [0];
-    var cpu_status: i64 = nsl_skia_render_rect(
+    var cpu_status: NslNativeStatus = nsl_native_render_cpu(
         pixels_cpu, 1, 1, 0xffff0000, 0.0, 0.0, 1.0, 1.0
     );
-    se (cpu_status != 0 ou pixels_cpu[0] != 0xffff0000): {
+    se (nao cpu_status.ok ou pixels_cpu[0] != 0xffff0000): {
         exibir_linha("FALHA: FFI Skia CPU");
         retornar 3;
     };
 
     var pixels_gpu: lista_u64 = [0];
-    var gpu_status: i64 = nsl_skia_gpu_render_rect(
+    var gpu_status: NslNativeStatus = nsl_native_render_gpu(
         pixels_gpu, 1, 1, 0xff00ff00, 0.0, 0.0, 1.0, 1.0
     );
-    se (gpu_status != 0 ou pixels_gpu[0] != 0xff00ff00): {
+    se (nao gpu_status.ok ou pixels_gpu[0] != 0xff00ff00): {
         exibir_linha("FALHA: FFI Skia GPU");
         retornar 4;
     };
