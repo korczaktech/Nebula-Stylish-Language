@@ -9,6 +9,8 @@ importar nsl_scanner(LexDiagnostic);
 importar nsl_scanner(scanner_tokenizar);
 importar nsl_parser(ParseResult);
 importar nsl_parser(parser_analisar);
+importar nsl_ast(Value);
+importar nsl_ast(ValueKind);
 importar nsl_semantic(SemanticResult);
 importar nsl_semantic(semantic_analyze);
 importar nsl_module_loader(ModuleProject);
@@ -97,6 +99,11 @@ funcao valor_exibir(valor: Value) -> texto: {
         caso ValueKind.Nulo: { retornar "nulo"; };
     };
 };
+funcao contar_estilo_propriedades(valores: lista_StyleProperty) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: {
     se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
     var programa: ParseResult = parser_analisar(ler_arquivo(caminho), caminho);
@@ -110,11 +117,6 @@ funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: 
         exibir_linha("  " + propriedade.nome + ": " + valor_exibir(propriedade.valor) + "  [" + propriedade.origem + "]");
     };
     retornar 0;
-};
-funcao contar_estilo_propriedades(valores: lista_StyleProperty) -> u64: {
-    var total: u64 = 0;
-    para (valor em valores): { total = total + 1; };
-    retornar total;
 };
 funcao texto_ajuda() -> texto: {
     retornar "Nebula Stylish Language v0.1.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl help";
