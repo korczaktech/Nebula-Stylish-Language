@@ -124,5 +124,15 @@ jobs:
           cc -std=c11 -O2 "$RUNNER_TEMP/nml-integration-tests.c" -o "$RUNNER_TEMP/nml-integration-tests" -lm
           (cd external/NML && "$RUNNER_TEMP/nml-integration-tests")
 
+      - name: Verify Style-IR inspector, debug trace and CSS export
+        shell: bash
+        run: |
+          nebula run source/nsl_main.nbx inspect-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-inspect.txt"
+          grep -q "Style-IR v1" "$RUNNER_TEMP/nsl-inspect.txt"
+          nebula run source/nsl_main.nbx debug-ir tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-debug.txt"
+          grep -q "NSL STYLE TRACE" "$RUNNER_TEMP/nsl-debug.txt"
+          nebula run source/nsl_main.nbx export-css tests/fixtures/app.nslir > "$RUNNER_TEMP/nsl-export.css"
+          grep -q "background-color" "$RUNNER_TEMP/nsl-export.css"
+
       - name: Build and test Taffy, HarfBuzz and Skia against generated NSL IR
         run: NSL_STYLE_IR_V2_PATH="$RUNNER_TEMP/app.nslir.v2" bash native/build-and-test.sh
