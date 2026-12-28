@@ -1,3 +1,4 @@
+importar sistema(exibir_linha);
 importar nsl_scanner(LexResult);
 importar nsl_scanner(scanner_tokenizar);
 importar nsl_parser(ParseResult);
@@ -20,7 +21,7 @@ funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
     testes_total = testes_total + 1;
     se (nao condicao): {
         testes_falhas = testes_falhas + 1;
-        exibir("FALHA: " + descricao);
+        exibir_linha("FALHA: " + descricao);
     };
 };
 funcao principal() -> i32: {
@@ -125,9 +126,9 @@ funcao principal() -> i32: {
     verificar(nao importacao_ruim.valido, "Carregador rejeita arquivo importado ausente");
 
     se (testes_falhas == 0): {
-        exibir("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
+        exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
     };
-    exibir("NSL tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
+    exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
     retornar 1;
 };

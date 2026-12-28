@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Nebula
         run: curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash

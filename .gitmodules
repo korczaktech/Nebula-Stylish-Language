@@ -1,0 +1,3 @@
+[submodule "vendor/Nebula"]
+    path = vendor/Nebula
+    url = https://github.com/korczaktech/Nebula.git

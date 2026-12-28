@@ -1,3 +1,10 @@
+importar runtime_texto(arquivo_existe);
+importar runtime_texto(diretorio_de);
+importar runtime_texto(juntar_caminho);
+importar runtime_texto(caminho_canonico);
+importar runtime_texto(caminho_dentro_de);
+importar runtime_texto(contem_texto);
+importar runtime_texto(comeca_com);
 importar nsl_ast(NodeKind);
 importar nsl_ast(Node);
 importar nsl_ast(StyleProgram);

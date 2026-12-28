@@ -1,3 +1,5 @@
+importar runtime_texto(car_para_texto);
+
 funcao nsl_digito(valor: u64) -> car: {
     combinar valor: {
         caso 0: { retornar '0'; }; caso 1: { retornar '1'; }; caso 2: { retornar '2'; };

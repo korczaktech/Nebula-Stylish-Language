@@ -1,3 +1,7 @@
+importar sistema(obter_argumentos_cli);
+importar sistema(arquivo_existe_no_sistema);
+importar sistema(ler_arquivo);
+importar sistema(exibir_linha);
 importar nsl_tokens(TokenKind);
 importar nsl_tokens(Token);
 importar nsl_scanner(LexResult);
@@ -43,30 +47,30 @@ funcao contar_unidades(valores: lista_ModuleUnit) -> u64: {
 funcao anexar_diagnosticos(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };
 funcao mostrar_diagnosticos_lexicos(diagnosticos: lista_LexDiagnostic) -> vazio: {
     para (d em diagnosticos): {
-        exibir(d.arquivo + ":" + nsl_texto_de_u64(d.linha) + ":" + nsl_texto_de_u64(d.coluna) + ": " + d.codigo + ": " + d.mensagem);
+        exibir_linha(d.arquivo + ":" + nsl_texto_de_u64(d.linha) + ":" + nsl_texto_de_u64(d.coluna) + ": " + d.codigo + ": " + d.mensagem);
     };
 };
 funcao mostrar_diagnosticos(diagnosticos: lista_Diagnostic) -> vazio: {
-    para (d em diagnosticos): { exibir(diagnostico_formatar(d)); };
+    para (d em diagnosticos): { exibir_linha(diagnostico_formatar(d)); };
 };
 funcao comando_tokens(caminho: texto) -> i32: {
-    se (nao arquivo_existe(caminho)): { exibir("NSL: arquivo não encontrado: " + caminho); retornar 1; };
-    var resultado: LexResult = scanner_tokenizar([leitura](caminho), caminho);
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    var resultado: LexResult = scanner_tokenizar(ler_arquivo(caminho), caminho);
     para (t em resultado.tokens): {
-        exibir(nsl_texto_de_u64(t.intervalo.inicio.linha) + ":" + nsl_texto_de_u64(t.intervalo.inicio.coluna) + " " + token_nome(t.tipo) + " " + t.lexema);
+        exibir_linha(nsl_texto_de_u64(t.intervalo.inicio.linha) + ":" + nsl_texto_de_u64(t.intervalo.inicio.coluna) + " " + token_nome(t.tipo) + " " + t.lexema);
     };
     se (nao resultado.valido): { mostrar_diagnosticos_lexicos(resultado.diagnosticos); retornar 1; };
     retornar 0;
 };
 funcao comando_parse(caminho: texto) -> i32: {
-    se (nao arquivo_existe(caminho)): { exibir("NSL: arquivo não encontrado: " + caminho); retornar 1; };
-    var resultado: ParseResult = parser_analisar([leitura](caminho), caminho);
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    var resultado: ParseResult = parser_analisar(ler_arquivo(caminho), caminho);
     se (nao resultado.valido): { mostrar_diagnosticos(resultado.diagnosticos); retornar 1; };
-    exibir("Análise sintática concluída: " + resultado.programa.raiz + "(" + resultado.programa.nome + ").");
+    exibir_linha("Análise sintática concluída: " + resultado.programa.raiz + "(" + resultado.programa.nome + ").");
     retornar 0;
 };
 funcao comando_check(caminho: texto) -> i32: {
-    se (nao arquivo_existe(caminho)): { exibir("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
     var projeto: ModuleProject = module_project_load(caminho);
     se (nao projeto.valido): { mostrar_diagnosticos(projeto.diagnosticos); retornar 1; };
     var erros: lista_Diagnostic = [];
@@ -75,23 +79,23 @@ funcao comando_check(caminho: texto) -> i32: {
         erros = anexar_diagnosticos(erros, sem.diagnosticos);
     };
     se (contar_diagnosticos(erros) > 0): { mostrar_diagnosticos(erros); retornar 1; };
-    exibir("NSL: projeto validado sem erros em " + nsl_texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
+    exibir_linha("NSL: projeto validado sem erros em " + nsl_texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
     retornar 0;
 };
 funcao texto_ajuda() -> texto: {
     retornar "Nebula Stylish Language v0.1.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl help";
 };
 funcao executar() -> i32: {
-    var args: lista_texto = argumentos_cli();
-    se (contar_textos(args) == 0): { exibir(texto_ajuda()); retornar 0; };
+    var args: lista_texto = obter_argumentos_cli();
+    se (contar_textos(args) == 0): { exibir_linha(texto_ajuda()); retornar 0; };
     combinar args[0]: {
-        caso "help": { exibir(texto_ajuda()); retornar 0; };
-        caso "--help": { exibir(texto_ajuda()); retornar 0; };
-        caso "-h": { exibir(texto_ajuda()); retornar 0; };
-        caso "tokens": { se (contar_textos(args) != 2): { exibir(texto_ajuda()); retornar 2; }; retornar comando_tokens(args[1]); };
-        caso "parse": { se (contar_textos(args) != 2): { exibir(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
-        caso "check": { se (contar_textos(args) != 2): { exibir(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
-        padrao: { exibir("Comando desconhecido: " + args[0] + "\n\n" + texto_ajuda()); retornar 2; };
+        caso "help": { exibir_linha(texto_ajuda()); retornar 0; };
+        caso "--help": { exibir_linha(texto_ajuda()); retornar 0; };
+        caso "-h": { exibir_linha(texto_ajuda()); retornar 0; };
+        caso "tokens": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_tokens(args[1]); };
+        caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
+        caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
+        padrao: { exibir_linha("Comando desconhecido: " + args[0] + "\n\n" + texto_ajuda()); retornar 2; };
     };
 };
 publico funcao principal() -> i32: { retornar executar(); };

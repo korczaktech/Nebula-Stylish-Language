@@ -9,6 +9,22 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
+## Dependência do Nebula
+
+O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fixado em uma versão específica. Os arquivos `runtime_texto.nbx` e `sistema.nbx` em `source/` são links simbólicos para esse submódulo; o código da biblioteca não é copiado para este repositório.
+
+Clone com os submódulos:
+
+```sh
+git clone --recurse-submodules https://github.com/korczaktech/Nebula-Stylish-Language.git
+```
+
+Se o repositório já foi clonado:
+
+```sh
+git submodule update --init --recursive
+```
+
 ## Compilador
 
 Os módulos do compilador estão em `source/nsl_*.nbx`. O ponto de entrada é `source/nsl_main.nbx`.
