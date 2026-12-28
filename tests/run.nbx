@@ -19,6 +19,7 @@ importar nsl_style_engine(nsl_style_resolver);
 importar nsl_style_engine(nsl_style_resolver_tema);
 importar nsl_style_engine(nsl_style_resolver_cascata);
 importar nsl_style_engine(nsl_style_resolver_ambiente);
+importar nsl_style_engine(nsl_style_resolver_cascata_estados);
 importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
 importar nsl_style_engine(nsl_style_resolver_referencia);
 importar nsl_style_engine(nsl_style_mesclar);
@@ -370,6 +371,18 @@ funcao principal() -> i32: {
         var sem_faixas_sobrepostas: SemanticResult = semantic_analyze(parse_faixas_sobrepostas.programa, "<overlapping-ranges>");
         verificar(nao sem_faixas_sobrepostas.valido, "Semântica rejeita faixas responsivas sobrepostas");
     }; senao: { verificar(falso, "Parser aceita sintaxe de faixas sobrepostas"); };
+
+    var fonte_estados_simultaneos: texto = "nsl visual(estados-simultaneos): { regra(botao-principal, @botao.principal): { opacidade: 1; estado(foco): { opacidade: 0.8; }; estado(pressionado): { opacidade: 0.6; }; estado(desabilitado): { opacidade: 0.3; }; }; };";
+    var parse_estados_simultaneos: ParseResult = parser_analisar(fonte_estados_simultaneos, "<simultaneous-states>");
+    verificar(parse_estados_simultaneos.valido, "Parser aceita estados visuais simultâneos");
+    se (parse_estados_simultaneos.valido): {
+        var sem_estados_simultaneos: SemanticResult = semantic_analyze(parse_estados_simultaneos.programa, "<simultaneous-states>");
+        verificar(sem_estados_simultaneos.valido, "Semântica valida estados visuais simultâneos");
+        var estado_pressao_foco: StyleSet = nsl_style_resolver_cascata_estados(parse_estados_simultaneos.programa, "", "botao", "@botao.principal", "", ["foco", "pressionado"], "");
+        var estado_desabilitado: StyleSet = nsl_style_resolver_cascata_estados(parse_estados_simultaneos.programa, "", "botao", "@botao.principal", "", ["foco", "pressionado", "desabilitado"], "");
+        verificar(estado_pressao_foco.propriedades[0].valor.conteudo == "0.6", "Pressionado prevalece sobre foco na ordem oficial");
+        verificar(estado_desabilitado.propriedades[0].valor.conteudo == "0.3", "Desabilitado prevalece sobre os demais estados");
+    };
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
