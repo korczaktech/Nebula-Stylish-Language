@@ -454,58 +454,58 @@ publico funcao nsl_style_ir_serializar_com_tabelas(
     se (nao base.ok): {
         retornar StyleIRCompleteTextResult(ok = falso, text = "", diagnostics = ["NSL-IR-TABLE-011: Style-IR base inválida."]);
     };
-    var saida: texto = base.text;
+    var texto_saida: texto = base.text;
     var quantidade_registros: u64 = 0;
     para (x em tabelas.colors): {
-        saida = saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.argb) + "\n";
+        texto_saida = texto_saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.argb) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.dimensions): {
-        saida = saida + "D|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.magnitude_text) + "|" + nsl_style_ir_escapar(x.unit) + "\n";
+        texto_saida = texto_saida + "D|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.magnitude_text) + "|" + nsl_style_ir_escapar(x.unit) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.tokens): {
-        saida = saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.rules): {
-        saida = saida + "R|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.priority) + "|" + nsl_style_ir_escapar(x.origin) + "\n";
+        texto_saida = texto_saida + "R|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.priority) + "|" + nsl_style_ir_escapar(x.origin) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.layouts): {
-        saida = saida + "L|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "L|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.typography): {
-        saida = saida + "Y|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "Y|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.animations): {
-        saida = saida + "A|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "A|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.states): {
-        saida = saida + "S|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.state_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "S|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.state_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.adaptations): {
-        saida = saida + "B|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.adaptation_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        texto_saida = texto_saida + "B|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.adaptation_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.references): {
-        saida = saida + "F|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.target) + "\n";
+        texto_saida = texto_saida + "F|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.target) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.modules): {
-        saida = saida + "M|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.module_name) + "|" + nsl_style_ir_escapar(x.source) + "\n";
+        texto_saida = texto_saida + "M|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.module_name) + "|" + nsl_style_ir_escapar(x.source) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.resources): {
-        saida = saida + "Q|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.resource_name) + "|" + nsl_style_ir_escapar(x.resource_value) + "\n";
+        texto_saida = texto_saida + "Q|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.resource_name) + "|" + nsl_style_ir_escapar(x.resource_value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    saida = saida + "X|END|" + nsl_style_ir_numero_para_texto(quantidade_registros) + "\n";
-    retornar StyleIRCompleteTextResult(ok = verdadeiro, text = saida, diagnostics = []);
+    texto_saida = texto_saida + "X|END|" + nsl_style_ir_numero_para_texto(quantidade_registros) + "\n";
+    retornar StyleIRCompleteTextResult(ok = verdadeiro, text = texto_saida, diagnostics = []);
 };
 
 funcao nsl_ir_linha_tabela_aplicar(linha: texto, tabelas: StyleIRSpecializedTables) -> StyleIRSpecializedTables: {
