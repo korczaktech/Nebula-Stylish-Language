@@ -4,7 +4,7 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
-importar runtime_texto(exibir_linha);
+importar sistema(exibir_linha);
 importar nsl_catalog(PropertyType);
 importar nsl_catalog(PropertyDefinition);
 importar nsl_catalog(propriedade_buscar);
