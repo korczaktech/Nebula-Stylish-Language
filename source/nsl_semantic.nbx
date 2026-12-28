@@ -634,7 +634,7 @@ funcao semantic_estilo_ref_ciclo_rec(raiz_itens: lista_Node, itens_atuais: lista
         se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "namespace" e semantic_contar_argumentos(no.argumentos) == 1): {
             var prefixo_namespace: texto = prefixo + "namespace." + no.argumentos[0].valor.conteudo + ".";
             se (comeca_com(referencia, prefixo_namespace)): {
-                retornar semantic_estilo_ref_ciclo_rec(raiz_itens, no.filhos, prefixo_namespace, referencia, nova_pilha, profundidade + 1);
+                retornar semantic_estilo_ref_ciclo_rec(raiz_itens, no.filhos, prefixo_namespace, referencia, pilha, profundidade + 1);
             };
         };
     };
