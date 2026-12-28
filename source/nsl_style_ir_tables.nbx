@@ -1,6 +1,7 @@
 importar nsl_ast(NodeKind);
 importar nsl_ast(Node);
 importar nsl_ast(StyleProgram);
+importar nsl_ast(StyleProgram);
 importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRBuildResult);
@@ -355,6 +356,33 @@ publico funcao nsl_style_ir_compilar_com_tabelas(bindings: lista_StyleIRBinding)
 funcao nsl_ir_tabela_ref_valida(node_id: u64, property_index: u64, quantidade_properties: u64) -> booleano: {
     se (node_id == 0): { retornar property_index == 0; };
     retornar property_index < quantidade_properties;
+};
+
+publico funcao nsl_style_ir_compilar_com_tabelas_ast(
+    bindings: lista_StyleIRBinding,
+    programas: lista_StyleProgram
+) -> StyleIRCompleteBuildResult: {
+    var base: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
+    se (nao base.ok): {
+        retornar StyleIRCompleteBuildResult(
+            ok = falso, document = base.document, tables = nsl_ir_tabelas_vazias(),
+            diagnostics = ["NSL-IR-TABLE-017: falha ao compilar Style-IR base."]
+        );
+    };
+    var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(base.document);
+    para (programa_ast em programas): {
+        tabelas = nsl_ir_tabelas_ast_anexar(tabelas, programa_ast);
+    };
+    tabelas.valid = nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(base.document.properties));
+    se (nao tabelas.valid): {
+        retornar StyleIRCompleteBuildResult(
+            ok = falso, document = base.document, tables = tabelas,
+            diagnostics = ["NSL-IR-TABLE-018: tabelas extraídas da AST são inválidas."]
+        );
+    };
+    retornar StyleIRCompleteBuildResult(
+        ok = verdadeiro, document = base.document, tables = tabelas, diagnostics = []
+    );
 };
 
 publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantidade_properties: u64) -> booleano: {
