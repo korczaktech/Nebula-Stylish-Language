@@ -23,6 +23,7 @@ importar nsl_style_engine(nsl_style_resolver_cascata);
 importar nsl_style_engine(nsl_style_resolver_ambiente);
 importar nsl_style_engine(nsl_style_resolver_cascata_estados);
 importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
+importar nsl_style_engine(nsl_style_resolver_projeto_ambiente);
 importar nsl_style_engine(nsl_style_resolver_referencia);
 importar nsl_style_engine(nsl_animacao_resolver);
 importar nsl_style_engine(nsl_transicao_resolver);
@@ -185,6 +186,9 @@ funcao principal() -> i32: {
     var estilo_modular: StyleSet = nsl_style_resolver_projeto_cascata(projeto, "cartao", "", "", "", "", "");
     verificar(contar_propriedades_estilo(estilo_modular.propriedades) >= 3, "Resolvedor compõe estilos e tokens exportados entre módulos");
     verificar(estilo_modular.propriedades[0].valor.conteudo == "#3157D5", "Resolvedor modular resolve token declarado no módulo importado");
+    var estilo_modular_ambiente: StyleSet = nsl_style_resolver_projeto_ambiente(projeto, "cartao", "", "", 400, 800, "retrato", 1, [], "");
+    verificar(contar_propriedades_estilo(estilo_modular_ambiente.propriedades) >= 3, "Resolvedor ambiental opera sobre o projeto modular completo");
+
     var ciclo: ModuleProject = module_project_load("tests/fixtures/cycle_a.nsl");
     verificar(nao ciclo.valido, "Carregador detecta ciclos entre módulos");
     var exportacao_ruim: ModuleProject = module_project_load("tests/fixtures/bad_export.nsl");
