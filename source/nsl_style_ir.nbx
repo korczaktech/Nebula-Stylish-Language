@@ -279,6 +279,9 @@ publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRB
     var documento: StyleIRDocument = StyleIRDocument(
         version = 1, nodes = nos, properties = propriedades, valid = verdadeiro, diagnostics = []
     );
+    se (nsl_style_ir_contar_nodes(documento.nodes) != nodes_esperados ou nsl_style_ir_contar_properties(documento.properties) != properties_esperadas): {
+        retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-016", "Contagem de registros não corresponde ao cabeçalho da Style-IR.", 1)]);
+    };
     retornar nsl_style_ir_validar(documento);
 };
 
@@ -342,6 +345,8 @@ funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) ->
 
 publico funcao nsl_style_ir_desserializar(texto_ir: texto) -> StyleIRBuildResult: {
     var documento: StyleIRDocument = nsl_style_ir_documento_vazio();
+    var nodes_esperados: u64 = 0;
+    var properties_esperadas: u64 = 0;
     var caracteres: lista_car = caracteres_texto(texto_ir);
     var total: u64 = tamanho_lista_car(caracteres);
     var linha: texto = "";
@@ -353,7 +358,11 @@ publico funcao nsl_style_ir_desserializar(texto_ir: texto) -> StyleIRBuildResult
                 var processado: StyleIRBuildResult = nsl_style_ir_processar_linha(linha, documento);
                 se (nao processado.ok): { retornar processado; };
                 documento = processado.document;
-                se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): { cabecalho = verdadeiro; };
+                se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): {
+                    cabecalho = verdadeiro;
+                    nodes_esperados = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2));
+                    properties_esperadas = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3));
+                };
                 linha = "";
             };
         }; senao: {
@@ -365,7 +374,11 @@ publico funcao nsl_style_ir_desserializar(texto_ir: texto) -> StyleIRBuildResult
         var processado_final: StyleIRBuildResult = nsl_style_ir_processar_linha(linha, documento);
         se (nao processado_final.ok): { retornar processado_final; };
         documento = processado_final.document;
-        se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): { cabecalho = verdadeiro; };
+        se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): {
+            cabecalho = verdadeiro;
+            nodes_esperados = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2));
+            properties_esperadas = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3));
+        };
     };
     se (nao cabecalho): {
         retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-015", "Cabeçalho ausente na Style-IR.", 1)]);
