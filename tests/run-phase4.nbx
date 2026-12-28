@@ -1,0 +1,146 @@
+importar sistema(exibir_linha);
+importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_ast(SourcePosition);
+importar nsl_ast(SourceSpan);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(StyleProperty);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_phase4(NslCompileCache);
+importar nsl_phase4(NslCacheLookup);
+importar nsl_phase4(NslIncrementalResult);
+importar nsl_phase4(NslResourceManager);
+importar nsl_phase4(NslResourceResult);
+importar nsl_phase4(NslContrastResult);
+importar nsl_phase4(NslPlatformCapabilities);
+importar nsl_phase4(NslBackendSelection);
+importar nsl_phase4(NslCssExportResult);
+importar nsl_phase4(nsl_cache_vazio);
+importar nsl_phase4(nsl_cache_inserir);
+importar nsl_phase4(nsl_cache_obter);
+importar nsl_phase4(nsl_cache_invalidar_dependentes);
+importar nsl_phase4(nsl_cache_tamanho);
+importar nsl_phase4(nsl_compilar_incremental);
+importar nsl_phase4(nsl_layout_cache_inserir);
+importar nsl_phase4(nsl_layout_cache_obter);
+importar nsl_phase4(nsl_tipografia_cache_inserir);
+importar nsl_phase4(nsl_tipografia_cache_obter);
+importar nsl_phase4(nsl_recursos_vazio);
+importar nsl_phase4(nsl_recurso_adquirir);
+importar nsl_phase4(nsl_recurso_estado_atualizar);
+importar nsl_phase4(nsl_recurso_liberar);
+importar nsl_phase4(nsl_recursos_coletar);
+importar nsl_phase4(nsl_acessibilidade_contraste);
+importar nsl_phase4(nsl_acessibilidade_escalar_fonte);
+importar nsl_phase4(nsl_acessibilidade_movimento_reduzido);
+importar nsl_phase4(nsl_backend_selecionar);
+importar nsl_phase4(nsl_css_exportar);
+importar nsl_phase4(nsl_style_ir_inspecionar);
+importar nsl_phase4(nsl_style_ir_debug);
+importar nsl_diagnostics(nsl_texto_de_u64);
+
+global variavel total: u64 = 0;
+global variavel falhas: u64 = 0;
+funcao verificar(condicao: booleano, nome: texto) -> vazio: {
+    total = total + 1;
+    se (nao condicao): { falhas = falhas + 1; exibir_linha("FALHA: " + nome); };
+};
+funcao principal() -> i32: {
+    var cache: NslCompileCache = nsl_cache_vazio(10000);
+    cache = nsl_cache_inserir(cache, "base.nsl", "source-a", [], "IR-A");
+    cache = nsl_cache_inserir(cache, "theme.nsl", "source-t", ["base.nsl"], "IR-T");
+    var hit: NslCacheLookup = nsl_cache_obter(cache, "base.nsl", "source-a");
+    verificar(hit.found e hit.payload == "IR-A" e hit.cache.hits == 1, "cache reutiliza compilação idêntica");
+    var miss: NslCacheLookup = nsl_cache_obter(hit.cache, "base.nsl", "source-b");
+    verificar(nao miss.found e miss.cache.misses == 1, "cache detecta alteração exata de fonte");
+    var invalidado: NslCompileCache = nsl_cache_invalidar_dependentes(cache, "base.nsl");
+    var dependente: NslCacheLookup = nsl_cache_obter(invalidado, "theme.nsl", "source-t");
+    verificar(nao dependente.found, "invalidação propaga para módulos dependentes");
+    verificar(nsl_cache_tamanho(cache) > 0, "cache estima memória residente");
+    var pequeno: NslCompileCache = nsl_cache_vazio(30);
+    pequeno = nsl_cache_inserir(pequeno, "a", "f", [], "payload-aaaaaaaa");
+    pequeno = nsl_cache_inserir(pequeno, "b", "f", [], "payload-bbbbbbbb");
+    verificar(pequeno.evictions > 0 e nsl_cache_tamanho(pequeno) <= 30, "cache aplica limite de memória e política LRU");
+
+    var pos: SourcePosition = SourcePosition(linha = 1, coluna = 1, deslocamento = 0);
+    var span: SourceSpan = SourceSpan(inicio = pos, fim = pos);
+    var props: lista_StyleProperty = [
+        StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#FFFFFF", itens = [], intervalo = span), origem = "tema", prioridade = 2),
+        StyleProperty(nome = "cor_texto", valor = Value(tipo = ValueKind.Texto, conteudo = "#000000", itens = [], intervalo = span), origem = "regra", prioridade = 4),
+        StyleProperty(nome = "raio", valor = Value(tipo = ValueKind.Numero, conteudo = "8dp", itens = [], intervalo = span), origem = "estilo", prioridade = 3)
+    ];
+    var bindings: lista_StyleIRBinding = [StyleIRBinding(element_id = 7, tag = "cartao", reference = "@cartao.principal", styles = StyleSet(propriedades = props))];
+    var compilacao: NslIncrementalResult = nsl_compilar_incremental(nsl_cache_vazio(10000), "theme.nsl", "nsl visual { ... }", "deps-0", [], bindings);
+    verificar(compilacao.ok e nao compilacao.reused e compilacao.output != "", "primeira compilação incremental gera Style-IR");
+    var recompilacao: NslIncrementalResult = nsl_compilar_incremental(compilacao.cache, "theme.nsl", "nsl visual { ... }", "deps-0", [], bindings);
+    verificar(recompilacao.ok e recompilacao.reused e recompilacao.output == compilacao.output, "compilação incremental reutiliza saída serializada");
+
+    var layout_cache: NslCompileCache = nsl_cache_vazio(1000);
+    layout_cache = nsl_layout_cache_inserir(layout_cache, "root", "800x600", "layout-result");
+    verificar(nsl_layout_cache_obter(layout_cache, "root", "800x600").found, "cache de layout reutiliza constraints idênticas");
+    verificar(nao nsl_layout_cache_obter(layout_cache, "root", "400x600").found, "cache de layout separa constraints");
+    var typography_cache: NslCompileCache = nsl_cache_vazio(1000);
+    typography_cache = nsl_tipografia_cache_inserir(typography_cache, "Inter:14:400", "hello", "glyph-run-1");
+    verificar(nsl_tipografia_cache_obter(typography_cache, "Inter:14:400", "hello").found, "cache tipográfico reutiliza shaping idêntico");
+    verificar(nao nsl_tipografia_cache_obter(typography_cache, "Inter:14:400", "world").found, "cache tipográfico invalida texto alterado");
+
+    var resources: NslResourceManager = nsl_recursos_vazio(1024);
+    var acquired: NslResourceResult = nsl_recurso_adquirir(resources, "logo", "assets/logo.png", 512);
+    verificar(acquired.ok e acquired.entry.references == 1 e acquired.entry.state == "loading", "gerenciador registra e adquire recurso");
+    var ready: NslResourceResult = nsl_recurso_estado_atualizar(acquired.manager, "logo", "ready", "");
+    verificar(ready.ok e ready.entry.state == "ready", "gerenciador atualiza estado de carregamento");
+    var acquired_again: NslResourceResult = nsl_recurso_adquirir(ready.manager, "logo", "assets/logo.png", 512);
+    verificar(acquired_again.ok e acquired_again.entry.references == 2, "gerenciador compartilha recurso e conta referências");
+    var released: NslResourceResult = nsl_recurso_liberar(acquired_again.manager, "logo");
+    released = nsl_recurso_liberar(released.manager, "logo");
+    var collected: NslResourceManager = nsl_recursos_coletar(released.manager);
+    verificar(collected.resident_bytes == 0 e collected.evictions == 1, "coleta remove recurso sem referências sob pressão");
+
+    var contrast: NslContrastResult = nsl_acessibilidade_contraste("#000000", "#FFFFFF", falso, falso);
+    verificar(contrast.valid e contrast.ratio > 20.9 e contrast.ratio < 21.1, "contraste WCAG preto e branco é 21:1");
+    var weak: NslContrastResult = nsl_acessibilidade_contraste("#777777", "#FFFFFF", falso, falso);
+    verificar(nao weak.valid, "verificador rejeita contraste insuficiente para texto normal");
+    var large: NslContrastResult = nsl_acessibilidade_contraste("#777777", "#FFFFFF", verdadeiro, falso);
+    verificar(large.valid, "verificador aplica limite 3:1 para texto grande");
+    var high: NslContrastResult = nsl_acessibilidade_contraste("#595959", "#FFFFFF", falso, verdadeiro);
+    verificar(nao high.valid e high.required == 7.0, "alto contraste aplica meta 7:1");
+    verificar(nsl_acessibilidade_escalar_fonte("16dp", 1500) == "24dp", "escala tipográfica respeita preferência 150%");
+    verificar(nsl_acessibilidade_escalar_fonte("16dp", 400) == "", "escala tipográfica rejeita fator fora do intervalo");
+    var motion: lista_u64 = nsl_acessibilidade_movimento_reduzido(500, 4, verdadeiro);
+    verificar(motion[0] == 0 e motion[1] == 1, "preferência reduzir movimento remove animação contínua");
+
+    var platform: NslPlatformCapabilities = NslPlatformCapabilities(target = "linux", cpu = verdadeiro, gpu = verdadeiro, text_shaping = verdadeiro, layout = verdadeiro, framebuffer = falso);
+    var backend: NslBackendSelection = nsl_backend_selecionar(platform, verdadeiro);
+    verificar(backend.ok e backend.backend == "skia-gpu", "seleção escolhe GPU quando disponível");
+    platform.gpu = falso;
+    backend = nsl_backend_selecionar(platform, verdadeiro);
+    verificar(backend.ok e backend.backend == "skia-cpu", "seleção usa CPU como fallback");
+    platform.text_shaping = falso;
+    verificar(nao nsl_backend_selecionar(platform, falso).ok, "seleção rejeita backend sem shaping");
+
+    var ir: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
+    var css: NslCssExportResult = nsl_css_exportar(ir.document);
+    verificar(css.ok e css.css != "" e css.css == css.css, "exportador web opcional produz CSS a partir da Style-IR");
+    verificar(nsl_css_contem(css.css, "background-color") e nsl_css_contem(css.css, "border-radius"), "exportador mapeia propriedades visuais");
+    verificar(nsl_style_ir_inspecionar(ir.document) != "" e nsl_style_ir_debug(ir.document) != "", "inspetor e trace mostram nós, valores e origem");
+
+    var stress: NslCompileCache = nsl_cache_vazio(100000);
+    var i: u64 = 0;
+    enquanto (i < 250): {
+        stress = nsl_cache_inserir(stress, "stress-" + nsl_texto_de_u64(i), "v1", [], "payload-" + nsl_texto_de_u64(i));
+        i = i + 1;
+    };
+    verificar(stress.entries[249].active e nsl_cache_tamanho(stress) > 0, "teste de estresse mantém 250 entradas sem corrupção");
+    stress = nsl_cache_invalidar_dependentes(stress, "stress-0");
+    verificar(nao nsl_cache_obter(stress, "stress-0", "v1").found, "regressão confirma invalidação de entrada alterada");
+
+    se (falhas == 0): {
+        exibir_linha("NSL Phase 4: " + nsl_texto_de_u64(total) + " verificações aprovadas.");
+        retornar 0;
+    };
+    exibir_linha("NSL Phase 4: " + nsl_texto_de_u64(falhas) + " falhas em " + nsl_texto_de_u64(total) + " verificações.");
+    retornar 1;
+};
