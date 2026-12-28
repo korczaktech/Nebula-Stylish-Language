@@ -21,7 +21,7 @@ O CLI NSL oferece:
 - `nsl emit-ir-v2 arquivo.nsl estilo id tag referencia tema largura altura orientacao densidade`: resolve o estilo no ambiente e emite Style-IR v2;
 - `nsl inspect-ir arquivo.nslir`: inspeciona a representação serializada.
 
-O build composto invoca o CLI para cada binding NML/NSL e combina as saídas v2, ajustando índices locais sem alterar os IDs dos elementos.
+Para desenvolvimento integrado sem uma release nativa, use `bash tools/nsl-cli.sh` como launcher (ele delega a execução ao Nebula instalado). O build composto invoca o CLI para cada binding NML/NSL e combina as saídas v2, ajustando índices locais sem alterar os IDs dos elementos.
 
 ## Compatibilidade
 
