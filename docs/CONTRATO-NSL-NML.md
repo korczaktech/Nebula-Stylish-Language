@@ -110,3 +110,7 @@ O runtime NML continua responsável por Signals, eventos e ciclo de vida da apli
 ## Compatibilidade
 
 A NML deve continuar aceitando documentos v1. A v2 acrescenta registros especializados e mantém os registros-base compatíveis. Uma versão major desconhecida deve ser rejeitada. Campos e propriedades novos exigem revisão do contrato e testes de compatibilidade nos dois repositórios. A NML não deve inferir uma versão ausente.
+
+## Geração dinâmica de Style-IR v2
+
+A API de runtime `nsl_runtime_emitir_style_ir_v2` aceita a lista ordenada de estados ativos e recompila a cascata do elemento com viewport, tema, referência e identidade NML atuais. O retorno contém a Style-IR v2 completa ou diagnósticos; uma IR inválida nunca deve ser aplicada. O host é responsável por incrementar a geração do frame, comparar a nova IR com a anterior e solicitar redraw completo quando houver mudança de estilo. A NML mantém a propriedade do layout, do contexto gráfico e da apresentação.
