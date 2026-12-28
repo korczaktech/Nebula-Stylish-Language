@@ -6,6 +6,8 @@ importar nsl_ast(Argument);
 importar nsl_ast(StyleProgram);
 importar nsl_ast(SourcePosition);
 importar nsl_ast(SourceSpan);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(car_para_texto);
 importar nsl_module_loader(ModuleProject);
 
 publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
@@ -272,11 +274,11 @@ funcao nsl_style_numero_prefixo(valor: texto) -> u64: {
 };
 funcao nsl_style_faixa_corresponde(faixa: Node, largura: u64, altura: u64, orientacao: texto, densidade: u64) -> booleano: {
     var largura_minima: u64 = 0;
-    var largura_maxima: u64 = 18446744073709551615;
+    var largura_maxima: u64 = 9999999999;
     var altura_minima: u64 = 0;
-    var altura_maxima: u64 = 18446744073709551615;
+    var altura_maxima: u64 = 9999999999;
     var densidade_minima: u64 = 0;
-    var densidade_maxima: u64 = 18446744073709551615;
+    var densidade_maxima: u64 = 9999999999;
     para (condicao em faixa.filhos): {
         se (condicao.tipo == NodeKind.Propriedade): {
             se (condicao.nome == "largura_minima" ou condicao.nome == "largura_minima_tela"): { largura_minima = nsl_style_numero_prefixo(condicao.valor.conteudo); };
