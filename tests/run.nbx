@@ -16,6 +16,7 @@ importar nsl_style_engine(StyleProperty);
 importar nsl_style_engine(StylePriority);
 importar nsl_style_engine(nsl_style_prioridade);
 importar nsl_style_engine(nsl_style_resolver);
+importar nsl_style_engine(nsl_style_resolver_tema);
 importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
 importar nsl_style_engine(nsl_valor_resolver);
@@ -210,6 +211,10 @@ funcao principal() -> i32: {
         var fundo_escuro: Value = nsl_valor_resolver_tema(parse_fase2.programa.itens[4].filhos[1].valor, parse_fase2.programa.itens, "escuro", 0);
         verificar(fundo_claro.conteudo == "#FFFFFF", "Resolvedor seleciona valores do tema claro");
         verificar(fundo_escuro.conteudo == "#101820", "Resolvedor seleciona valores do tema escuro");
+        var estilo_claro: StyleSet = nsl_style_resolver_tema(parse_fase2.programa, "cartao", "claro");
+        var estilo_escuro: StyleSet = nsl_style_resolver_tema(parse_fase2.programa, "cartao", "escuro");
+        verificar(estilo_claro.propriedades[3].valor.conteudo == "#FFFFFF", "Estilo final resolve referência de tema claro");
+        verificar(estilo_escuro.propriedades[3].valor.conteudo == "#101820", "Estilo final resolve referência de tema escuro");
         var camada_base: StyleSet = nsl_style_declaracao(parse_fase2.programa.itens[3], "global", 1);
         var camada_estado: StyleSet = nsl_style_declaracao(parse_fase2.programa.itens[3], "estado", 6);
         var camada_final: StyleSet = nsl_style_mesclar(camada_base, camada_estado);
