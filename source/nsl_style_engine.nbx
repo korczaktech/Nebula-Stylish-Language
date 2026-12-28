@@ -7,6 +7,7 @@ importar nsl_ast(StyleProgram);
 importar nsl_ast(SourcePosition);
 importar nsl_ast(SourceSpan);
 importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(comeca_com);
 importar nsl_module_loader(ModuleProject);
