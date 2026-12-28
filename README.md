@@ -15,7 +15,7 @@ O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fi
 
 ## Instalação pelo terminal
 
-Requisitos atuais: Linux x86_64 ou aarch64, Git e compilador Nebula instalado e disponível no `PATH`. O instalador instala a CLI NSL e seus fontes; a execução continua usando o runtime do Nebula.
+Requisitos atuais: Linux x86_64, Git e compilador Nebula instalado e disponível no `PATH`. O instalador instala a CLI NSL e seus fontes; a execução continua usando o runtime do Nebula.
 
 Instalação da versão mais recente:
 
