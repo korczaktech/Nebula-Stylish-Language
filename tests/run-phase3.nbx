@@ -23,6 +23,7 @@ importar nsl_style_ir_tables(StyleIRCompleteBuildResult);
 importar nsl_style_ir_tables(StyleIRCompleteTextResult);
 importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas);
 importar nsl_style_ir_tables(nsl_ir_tabelas_compilar);
+importar nsl_style_ir_tables(nsl_ir_tabelas_compilar_com_ast);
 importar nsl_style_ir_tables(nsl_ir_tabelas_validar);
 importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
 importar nsl_style_ir_tables(nsl_style_ir_desserializar_com_tabelas);
@@ -153,7 +154,7 @@ funcao principal() -> i32: {
     verificar(adaptado.properties[0].name == "cor_fundo", "Adaptador normaliza fundo para cor_fundo");
     verificar(adaptado.properties[0].element_id == 42, "Adaptador preserva ID de destino");
 
-    var fonte_runtime: texto = "nsl visual(runtime): { estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; animacao(entrada): { duracao: 1000ms; atraso: 100ms; repeticoes: 0; quadro(0%): { opacidade: 0; }; quadro(100%): { opacidade: 1; }; }; tema(claro): {}; };";
+    var fonte_runtime: texto = "nsl visual(runtime): { tokens(base): { primaria: \"#3157D5\"; espaco: 8dp; }; estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; animacao(entrada): { duracao: 1000ms; atraso: 100ms; repeticoes: 0; quadro(0%): { opacidade: 0; }; quadro(100%): { opacidade: 1; }; }; tema(claro): {}; };";
     var parse_runtime: ParseResult = parser_analisar(fonte_runtime, "<runtime-phase3>");
     verificar(parse_runtime.valido, "Parser aceita fixture de runtime");
     se (parse_runtime.valido): {
@@ -171,6 +172,14 @@ funcao principal() -> i32: {
         var runtime_inicial: NslRuntimeCompileResult = nsl_runtime_compilar(contexto);
         verificar(runtime_inicial.ok, "Runtime compila estilos por elemento");
         verificar(runtime_inicial.styles.nodes[0].element_id == 99, "Runtime associa Style-IR ao ID NML");
+        var tabelas_ast: StyleIRSpecializedTables = nsl_ir_tabelas_compilar_com_ast(
+            runtime_inicial.styles, parse_runtime.programa
+        );
+        verificar(tabelas_ast.valid, "Builder extrai metadados da Style-AST");
+        verificar(tabelas_ast.tokens[0].token_name == "base.primaria", "AST popula tabela de tokens com namespace");
+        verificar(tabelas_ast.states[0].state_name == "pressionado", "AST popula tabela de estados declarativos");
+        verificar(tabelas_ast.adaptations[0].adaptation_name == "telas:compacta", "AST popula tabela de adaptações e breakpoints");
+        verificar(tabelas_ast.animations[0].property_name == "entrada.duracao", "AST popula tabela de animações e keyframes");
         var viewport_atualizado: NslRuntimeCompileResult = nsl_runtime_viewport_atualizar(
             contexto, 500, 800, 1000, "retrato"
         );
