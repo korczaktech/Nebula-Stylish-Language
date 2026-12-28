@@ -5,13 +5,13 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 - Implementação: Nebula (`.nbx`)
 - Fontes da linguagem: `.nsl`
 - Especificação de linguagem: v2.0
-- Fase atual: **Fase 3 — Integração e execução**
+- Fase atual: **Fase 3 — concluída (100%)**
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
 ## Dependência do Nebula
 
-O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fixado em uma versão específica. Os arquivos `runtime_texto.nbx` e `sistema.nbx` em `source/` são links simbólicos para esse submódulo; o código da biblioteca não é copiado para este repositório.
+O repositório usa a biblioteca padrão oficial do Nebula como submódulo Git fixado no commit que contém a ABI C/FFI dos motores NSL. Os arquivos `runtime_texto.nbx` e `sistema.nbx` em `source/` são links simbólicos para esse submódulo; o código da biblioteca não é copiado para este repositório.
 
 Clone com os submódulos:
 
@@ -35,6 +35,7 @@ nebula run source/nsl_main.nbx parse tema.nsl
 nebula run source/nsl_main.nbx check tema.nsl
 nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
 nebula run source/nsl_main.nbx emit-ir tema.nsl cartao 42 botao - - 800 600 paisagem 1000
+nebula run source/nsl_main.nbx emit-ir-v2 tema.nsl cartao 42 botao - - 800 600 paisagem 1000
 ```
 
 ## Testes
@@ -43,6 +44,7 @@ nebula run source/nsl_main.nbx emit-ir tema.nsl cartao 42 botao - - 800 600 pais
 nebula run tests/run.nbx
 nebula run tests/run-phase2.nbx
 nebula run tests/run-phase3.nbx
+bash native/build-and-test.sh
 ```
 
 As suítes separadas mantêm o limite de passos do interpretador sob controle. Elas incluem análise léxica/sintática, tipagem e contextos, módulos e namespaces, referências e ciclos, resolução de tokens/temas, herança, precedência, Flexbox/Grid, responsividade, tipografia, transformações, bordas, sombras, estados, animações e transições.
@@ -51,10 +53,11 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 
 - [Arquitetura da Fase 2](docs/ARQUITETURA-FASE-2.md)
 - [Arquitetura da Fase 3](docs/ARQUITETURA-FASE-3.md)
-- [Contrato NSL–NML Style-IR v1](docs/CONTRATO-NSL-NML.md)
+- [Contrato NSL–NML Style-IR v2](docs/CONTRATO-NSL-NML.md)
+- [Motores nativos e ABI](native/README.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
 - [Catálogo de propriedades](docs/PROPRIEDADES-FASE-1.md)
 - [Roadmap NSL](docs/ROADMAP.md)
 
-A Fase 3 adiciona Style-IR v1, doze tabelas especializadas tipadas (`source/nsl_style_ir_tables.nbx`), builder integrado, exportação pela CLI, atualização de estados/viewport/animações em runtime e consumo da Style-IR pelo layout e rasterizador CPU da NML. Os backends Taffy, HarfBuzz, Skia e GPU ainda não estão ligados como dependências nativas; ver a arquitetura da Fase 3.
+A Fase 3 está concluída: Style-IR v2 com doze tabelas especializadas tipadas, builder AST, validação e round-trip versionado; compatibilidade NML v1/v2; runtime de estados, viewport, responsividade, animações e transições; ABI C/FFI no Nebula; integração testada com Taffy, HarfBuzz e Skia CPU/GPU. O pipeline nativo executa Style-IR v2 → Taffy → HarfBuzz → Skia. Consulte `docs/ARQUITETURA-FASE-3.md` e `native/README.md` para limites do adaptador e dependências.
