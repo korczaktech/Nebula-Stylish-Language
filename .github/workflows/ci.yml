@@ -37,7 +37,10 @@ jobs:
           cp -a external/NebulaCompiler/source/. source/Nebula/source/
 
       - name: Checkout NML integration target
-        run: git clone --depth 1 https://github.com/korczaktech/Nebula-Markup-Language.git external/NML
+        run: |
+          git clone --depth 1 https://github.com/korczaktech/Nebula-Markup-Language.git external/NML
+          mkdir -p external/NML/source/Nebula/source
+          cp -a external/NebulaCompiler/source/. external/NML/source/Nebula/source/
 
       - name: Validate compiler sources
         run: nebula check source/nsl_main.nbx
