@@ -281,6 +281,11 @@ funcao contem(valores: lista_texto, procurado: texto) -> booleano: {
     retornar falso;
 };
 
+funcao nsl_style_ir_prioridade_normalizar(valor: u64) -> u64: {
+    se (valor > 6): { retornar 6; };
+    retornar valor;
+};
+
 publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRBuildResult: {
     var nos: lista_StyleIRNode = [];
     var propriedades: lista_StyleIRProperty = [];
@@ -298,7 +303,7 @@ publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRB
                 node_id = proximo_id, name = propriedade.nome,
                 value_kind = nsl_style_ir_kind(propriedade.valor.tipo),
                 value = nsl_style_ir_valor_serializar(propriedade.valor, 0),
-                priority = propriedade.prioridade, origin = propriedade.origem,
+                priority = nsl_style_ir_prioridade_normalizar(propriedade.prioridade), origin = propriedade.origem,
                 source_line = propriedade.valor.intervalo.inicio.linha
             )];
             quantidade = quantidade + 1;
