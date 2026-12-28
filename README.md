@@ -33,6 +33,7 @@ Os módulos do compilador estão em `source/nsl_*.nbx`. O ponto de entrada é `s
 nebula run source/nsl_main.nbx tokens tema.nsl
 nebula run source/nsl_main.nbx parse tema.nsl
 nebula run source/nsl_main.nbx check tema.nsl
+nebula run source/nsl_main.nbx resolve tema.nsl cartao escuro
 ```
 
 ## Testes
@@ -41,7 +42,7 @@ nebula run source/nsl_main.nbx check tema.nsl
 nebula run tests/run.nbx
 ```
 
-A suíte inclui análise léxica/sintática, tipagem e contextos, propriedades duplicadas/desconhecidas, aliases do manifesto, múltiplos arquivos visuais, importação/exportação, namespaces, referências ambíguas e ciclos de tokens.
+A suíte inclui análise léxica/sintática, tipagem e contextos, módulos e namespaces, referências e ciclos, resolução de tokens/temas, herança, precedência, Flexbox/Grid, responsividade, tipografia, transformações, bordas, sombras, estados, animações e transições.
 
 ## Documentação
 
