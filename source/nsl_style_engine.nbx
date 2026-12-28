@@ -23,6 +23,7 @@ publico estrutura StyleSet: { propriedades: lista_StyleProperty; };
 funcao anexar_propriedade(a: lista_StyleProperty, b: lista_StyleProperty) -> lista_StyleProperty: { retornar a + b; };
 funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
 funcao anexar_nodes(a: lista_Node, b: lista_Node) -> lista_Node: { retornar a + b; };
+funcao anexar_values(a: lista_Value, b: lista_Value) -> lista_Value: { retornar a + b; };
 
 funcao contar_argumentos_estilo(valores: lista_Argument) -> u64: { var total: u64 = 0; para (v em valores): { total = total + 1; }; retornar total; };
 funcao propriedade_tem_nome(itens: lista_StyleProperty, nome: texto) -> booleano: {
@@ -161,7 +162,12 @@ publico funcao nsl_style_resolver_referencia(programa: StyleProgram, referencia:
 
 // Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
 publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
-    se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    se (profundidade >= 32): { retornar valor; };
+    se (valor.tipo != ValueKind.Referencia): {
+        var itens_resolvidos: lista_Value = [];
+        para (item_valor em valor.itens): { itens_resolvidos = anexar_values(itens_resolvidos, [nsl_valor_resolver_tema(item_valor, itens, tema_ativo, profundidade + 1)]); };
+        retornar Value(tipo = valor.tipo, conteudo = valor.conteudo, itens = itens_resolvidos, intervalo = valor.intervalo);
+    };
     // Sobrescritas do tema ativo têm prioridade sobre tokens globais.
     para (tema_prioritario em itens): {
         se (tema_prioritario.tipo == NodeKind.DeclaracaoBloco e tema_prioritario.nome == "tema" e contar_argumentos_estilo(tema_prioritario.argumentos) > 0 e tema_prioritario.argumentos[0].valor.conteudo == tema_ativo): {
@@ -207,7 +213,12 @@ publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ati
 };
 
 publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade: u64) -> Value: {
-    se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    se (profundidade >= 32): { retornar valor; };
+    se (valor.tipo != ValueKind.Referencia): {
+        var itens_resolvidos: lista_Value = [];
+        para (item_valor em valor.itens): { itens_resolvidos = anexar_values(itens_resolvidos, [nsl_valor_resolver(item_valor, itens, profundidade + 1)]); };
+        retornar Value(tipo = valor.tipo, conteudo = valor.conteudo, itens = itens_resolvidos, intervalo = valor.intervalo);
+    };
     para (bloco em itens): {
         se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens" e contar_argumentos_estilo(bloco.argumentos) > 0): {
             para (grupo em bloco.filhos): {
