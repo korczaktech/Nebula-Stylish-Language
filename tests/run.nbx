@@ -56,6 +56,19 @@ funcao principal() -> i32: {
     var parse_invalido: ParseResult = parser_analisar(fonte_invalida, "<memoria-syntax>");
     verificar(nao parse_invalido.valido, "Parser rejeita bloco sem terminador");
 
+    var parse_vazio: ParseResult = parser_analisar("", "<empty>");
+    verificar(nao parse_vazio.valido, "Parser rejeita documento vazio sem falhar durante a análise");
+    var parse_truncado: ParseResult = parser_analisar("nsl", "<truncated>");
+    verificar(nao parse_truncado.valido, "Parser rejeita raiz truncada com diagnóstico");
+    var parse_raiz_ruim: ParseResult = parser_analisar("nsl raiz(x): {};", "<bad-root>");
+    verificar(nao parse_raiz_ruim.valido, "Parser rejeita identificador de raiz desconhecido");
+    var parse_nome_ausente: ParseResult = parser_analisar("nsl visual(): {};", "<missing-name>");
+    verificar(nao parse_nome_ausente.valido, "Parser exige identificador na raiz do documento");
+    var parse_dois_documentos: ParseResult = parser_analisar("nsl visual(x): {}; nsl visual(y): {};", "<trailing>");
+    verificar(nao parse_dois_documentos.valido, "Parser rejeita conteúdo após o documento raiz");
+    var parse_valor_ausente: ParseResult = parser_analisar("nsl visual(x): { estilo(card): { fundo: ; }; };", "<missing-value>");
+    verificar(nao parse_valor_ausente.valido, "Parser rejeita propriedade sem valor sem entrar em loop");
+
     var fonte_propriedade: texto = "nsl visual(erro): { estilo(card): { propriedade_inexistente: 1dp; }; };";
     var parse_propriedade: ParseResult = parser_analisar(fonte_propriedade, "<memoria-property>");
     verificar(parse_propriedade.valido, "Parser aceita propriedade desconhecida sintaticamente");
