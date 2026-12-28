@@ -1,4 +1,5 @@
 importar runtime_texto(comeca_com);
+importar runtime_texto(contem_texto);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(eh_digito_ascii);
@@ -82,7 +83,7 @@ funcao cor_hex_valida(valor: texto) -> booleano: {
     enquanto (indice < total): {
         var c: car = caracteres[indice];
         var caractere_hex: texto = car_para_texto(c);
-        se (nao eh_digito_ascii(c) e nao comeca_com("abcdef", caractere_hex) e nao comeca_com("ABCDEF", caractere_hex)): { retornar falso; };
+        se (nao eh_digito_ascii(c) e nao contem_texto("abcdef", caractere_hex) e nao contem_texto("ABCDEF", caractere_hex)): { retornar falso; };
         indice = indice + 1;
     };
     retornar verdadeiro;

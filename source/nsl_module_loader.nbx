@@ -189,6 +189,7 @@ publico funcao module_project_load(entrada: texto) -> ModuleProject: {
     loader_unidades = [];
     loader_em_carga = [];
     loader_diagnosticos = [];
+    loader_grafo = nsl_modulo_grafo_vazio();
     loader_arquivos_aplicacao = [];
     loader_arquivos_visuais = [];
     var canonico: texto = caminho_canonico(entrada);
