@@ -914,3 +914,11 @@ publico funcao nsl_ir_tabelas_tem_tipografia(tabelas: StyleIRSpecializedTables, 
     };
     retornar falso;
 };
+
+
+publico funcao nsl_ir_tabelas_tem_layout(tabelas: StyleIRSpecializedTables, nome: texto) -> booleano: {
+    para (entrada_layout em tabelas.layouts): {
+        se (entrada_layout.property_name == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
