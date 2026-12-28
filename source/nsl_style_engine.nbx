@@ -2,6 +2,7 @@ importar nsl_ast(NodeKind);
 importar nsl_ast(ValueKind);
 importar nsl_ast(Value);
 importar nsl_ast(Node);
+importar nsl_ast(Argument);
 importar nsl_ast(StyleProgram);
 
 publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
