@@ -64,27 +64,28 @@ publico funcao nsl_style_declaracao(no: Node, origem: texto, prioridade: u64) ->
 publico funcao nsl_style_mesclar(base: StyleSet, camada: StyleSet) -> StyleSet: {
     var resultado: lista_StyleProperty = [];
     para (anterior em base.propriedades): {
-        var substituida: booleano = falso;
-        para (nova em camada.propriedades): {
-            se (nova.nome == anterior.nome e prioridade_maior_ou_igual(nova.prioridade, anterior.prioridade)): { substituida = verdadeiro; };
+        se (nao propriedade_tem_nome(resultado, anterior.nome)): {
+            var melhor: StyleProperty = anterior;
+            para (candidata_base em base.propriedades): {
+                se (candidata_base.nome == anterior.nome e prioridade_maior_ou_igual(candidata_base.prioridade, melhor.prioridade)): { melhor = candidata_base; };
+            };
+            para (nova em camada.propriedades): {
+                se (nova.nome == anterior.nome e prioridade_maior_ou_igual(nova.prioridade, melhor.prioridade)): { melhor = nova; };
+            };
+            resultado = anexar_propriedade(resultado, [melhor]);
         };
-        se (nao substituida): { resultado = anexar_propriedade(resultado, [anterior]); };
     };
     para (nova em camada.propriedades): {
-        var existente: booleano = falso;
-        para (anterior em base.propriedades): { se (anterior.nome == nova.nome): { existente = verdadeiro; }; };
-        se (nao existente): { resultado = anexar_propriedade(resultado, [nova]); };
-        senao: {
-            var pode_inserir: booleano = verdadeiro;
-            para (anterior em base.propriedades): {
-                se (anterior.nome == nova.nome e nao prioridade_maior_ou_igual(nova.prioridade, anterior.prioridade)): { pode_inserir = falso; };
+        se (nao propriedade_tem_nome(resultado, nova.nome)): {
+            var melhor_camada: StyleProperty = nova;
+            para (candidata_camada em camada.propriedades): {
+                se (candidata_camada.nome == nova.nome e prioridade_maior_ou_igual(candidata_camada.prioridade, melhor_camada.prioridade)): { melhor_camada = candidata_camada; };
             };
-            se (pode_inserir): { resultado = anexar_propriedade(resultado, [nova]); };
+            resultado = anexar_propriedade(resultado, [melhor_camada]);
         };
     };
     retornar StyleSet(propriedades = resultado);
 };
-
 funcao nsl_style_localizar_declaracao(programa: StyleProgram, nome: texto) -> Node: {
     para (n em programa.itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == "estilo" e contar_argumentos_estilo(n.argumentos) > 0 e n.argumentos[0].valor.conteudo == nome): { retornar n; };
