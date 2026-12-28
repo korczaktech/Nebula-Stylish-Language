@@ -33,6 +33,11 @@ importar nsl_style_ir(StyleIRTextResult);
 importar nsl_style_ir(nsl_style_ir_compilar);
 importar nsl_style_ir(nsl_style_ir_serializar);
 importar nsl_style_ir(nsl_style_ir_numero_texto);
+importar nsl_style_ir(nsl_style_ir_desserializar);
+importar nsl_phase4(NslCssExportResult);
+importar nsl_phase4(nsl_css_exportar);
+importar nsl_phase4(nsl_style_ir_inspecionar);
+importar nsl_phase4(nsl_style_ir_debug);
 importar nsl_style_ir_tables(StyleIRCompleteBuildResult);
 importar nsl_style_ir_tables(StyleIRCompleteTextResult);
 importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas_ast);
@@ -276,6 +281,25 @@ funcao comando_emit_ir_v2(
     retornar 0;
 };
 
+funcao comando_inspect_ir(caminho: texto, debug: booleano) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    var compilado: StyleIRBuildResult = nsl_style_ir_desserializar(ler_arquivo(caminho));
+    se (nao compilado.ok): { exibir_linha("NSL: Style-IR inválida ou incompatível."); retornar 1; };
+    se (debug): { exibir_linha(nsl_style_ir_debug(compilado.document)); }; senao: {
+        exibir_linha(nsl_style_ir_inspecionar(compilado.document));
+    };
+    retornar 0;
+};
+funcao comando_export_css(caminho: texto) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): { exibir_linha("NSL: arquivo não encontrado: " + caminho); retornar 1; };
+    var compilado: StyleIRBuildResult = nsl_style_ir_desserializar(ler_arquivo(caminho));
+    se (nao compilado.ok): { exibir_linha("NSL: Style-IR inválida ou incompatível."); retornar 1; };
+    var exportado: NslCssExportResult = nsl_css_exportar(compilado.document);
+    exibir_linha(exportado.css);
+    para (diagnostico_css em exportado.diagnostics): { exibir_linha(diagnostico_css); };
+    se (nao exportado.ok): { retornar 1; };
+    retornar 0;
+};
 funcao texto_ajuda() -> texto: {
     retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl emit-ir-v2 <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl help";
 };
@@ -290,7 +314,7 @@ funcao executar() -> i32: {
         caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
         caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
         caso "resolve": { se (contar_textos(args) != 4): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_resolve(args[1], args[2], args[3]); };
-        caso "emit-ir-v2": {
+        caso "inspect-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], falso); };\n        caso "debug-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], verdadeiro); };\n        caso "export-css": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_export_css(args[1]); };\n        caso "emit-ir-v2": {
             se (contar_textos(args) != 11): { exibir_linha(texto_ajuda()); retornar 2; };
             retornar comando_emit_ir_v2(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10]);
         };
