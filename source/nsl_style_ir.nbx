@@ -371,7 +371,7 @@ funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) ->
         )];
         retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
     };
-    se (tipo == "C" ou tipo == "D" ou tipo == "T" ou tipo == "R" ou tipo == "L" ou tipo == "Y" ou tipo == "A" ou tipo == "S" ou tipo == "B" ou tipo == "F" ou tipo == "M" ou tipo == "Q"): { retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []); };
+    se (tipo == "C" ou tipo == "D" ou tipo == "T" ou tipo == "R" ou tipo == "L" ou tipo == "Y" ou tipo == "A" ou tipo == "S" ou tipo == "B" ou tipo == "F" ou tipo == "M" ou tipo == "Q" ou tipo == "X"): { retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []); };
     retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-014", "Registro desconhecido na Style-IR.", 1)]);
 };
 
