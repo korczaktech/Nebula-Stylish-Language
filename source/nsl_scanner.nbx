@@ -5,6 +5,7 @@ importar runtime_texto(eh_espaco);
 importar runtime_texto(eh_alfabetico);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
+importar sistema(exibir_linha);
 importar nsl_tokens(TokenKind);
 importar nsl_tokens(Token);
 importar nsl_ast(SourcePosition);
@@ -74,6 +75,7 @@ funcao scanner_comentario_linha() -> vazio: {
 funcao scanner_comentario_bloco(linha: u64, coluna: u64) -> vazio: {
     scanner_avancar(); scanner_avancar();
     var fechado: booleano = falso;
+    exibir_linha("SCAN B");
     enquanto (scanner_existe()): {
         se (scanner_atual() == '*' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '/'): {
             scanner_avancar(); scanner_avancar(); fechado = verdadeiro; parar;
@@ -153,6 +155,7 @@ funcao scanner_referencia(inicio: SourcePosition) -> vazio: {
     scanner_adicionar(TokenKind.Referencia, valor, inicio);
 };
 publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
+    exibir_linha("SCAN A");
     scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, tamanho = tamanho_bytes_texto(codigo), indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
     enquanto (scanner_existe()): {
         scanner_espacos();
@@ -182,7 +185,10 @@ publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
             };
         };
     };
+    exibir_linha("SCAN C");
     var fim: SourcePosition = scanner_posicao();
     scanner_estado.tokens = anexar_token(scanner_estado.tokens, [token_novo(TokenKind.FimArquivo, "", fim, fim)]);
+    exibir_linha("SCAN D");
+    exibir_linha("SCAN E");
     retornar LexResult(valido = scanner_contar_diagnosticos(scanner_estado.diagnosticos) == 0, tokens = scanner_estado.tokens, diagnosticos = scanner_estado.diagnosticos);
 };
