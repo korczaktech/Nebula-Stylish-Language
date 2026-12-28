@@ -1,7 +1,7 @@
 importar runtime_texto(comeca_com);
 importar runtime_texto(contem_texto);
 importar runtime_texto(caracteres_texto);
-importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(tamanho_texto);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
 importar nsl_catalog(PropertyType);
@@ -45,7 +45,7 @@ funcao declaracao_chave(n: Node) -> texto: {
 };
 funcao sufixo_numero(valor: texto) -> texto: {
     var caracteres: lista_car = caracteres_texto(valor);
-    var total: u64 = tamanho_lista_car(caracteres);
+    var total: u64 = tamanho_texto(valor);
     var indice: u64 = 0;
     se (total > 0 e caracteres[0] == '-'): { indice = 1; };
     enquanto (indice < total): {
@@ -80,7 +80,7 @@ funcao valor_dimensao_valido(valor: Value) -> booleano: {
 };
 funcao cor_hex_valida(valor: texto) -> booleano: {
     var caracteres: lista_car = caracteres_texto(valor);
-    var total: u64 = tamanho_lista_car(caracteres);
+    var total: u64 = tamanho_texto(valor);
     se (total != 4 e total != 5 e total != 7 e total != 9): { retornar falso; };
     se (caracteres[0] != '#'): { retornar falso; };
     var indice: u64 = 1;
@@ -121,7 +121,7 @@ funcao contar_valores_gradiente(valores: lista_Value) -> u64: {
 };
 funcao numero_prefixo_inteiro(conteudo: texto) -> u64: {
     var caracteres_numero: lista_car = caracteres_texto(conteudo);
-    var total: u64 = tamanho_lista_car(caracteres_numero);
+    var total: u64 = tamanho_texto(conteudo);
     var indice: u64 = 0;
     var numero: u64 = 0;
     enquanto (indice < total): {
@@ -144,19 +144,19 @@ funcao numero_prefixo_inteiro(conteudo: texto) -> u64: {
 };
 funcao numero_inteiro_0_255(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
-    var tamanho: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    var tamanho: u64 = tamanho_texto(valor.conteudo);
     se (tamanho == 0 ou tamanho > 3): { retornar falso; };
     retornar numero_prefixo_inteiro(valor.conteudo) <= 255;
 };
 funcao numero_inteiro_nao_negativo(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
-    var total: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    var total: u64 = tamanho_texto(valor.conteudo);
     se (total == 0 ou total > 9): { retornar falso; };
     retornar verdadeiro;
 };
 funcao numero_inteiro_1_1000(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
-    var tamanho: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    var tamanho: u64 = tamanho_texto(valor.conteudo);
     se (tamanho == 0 ou tamanho > 4): { retornar falso; };
     var numero: u64 = numero_prefixo_inteiro(valor.conteudo);
     retornar numero > 0 e numero <= 1000;
@@ -212,7 +212,7 @@ funcao cor_alpha_valida(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0"): { retornar verdadeiro; };
     var caracteres_alpha: lista_car = caracteres_texto(valor.conteudo);
-    var total_alpha: u64 = tamanho_lista_car(caracteres_alpha);
+    var total_alpha: u64 = tamanho_texto(valor.conteudo);
     se (total_alpha < 3 ou total_alpha > 7 ou caracteres_alpha[1] != '.'): { retornar falso; };
     var parte_inteira: texto = car_para_texto(caracteres_alpha[0]);
     se (parte_inteira != "0" e parte_inteira != "1"): { retornar falso; };
