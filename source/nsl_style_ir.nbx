@@ -94,6 +94,19 @@ funcao nsl_style_ir_kind(valor: ValueKind) -> texto: {
     };
 };
 
+funcao nsl_style_ir_escapar_valor(valor: texto) -> texto: {
+    var resultado: texto = substituir_texto(valor, "%", "%25");
+    resultado = substituir_texto(resultado, "|", "%7C");
+    resultado = substituir_texto(resultado, "\\", "%5C");
+    resultado = substituir_texto(resultado, "\n", "%0A");
+    resultado = substituir_texto(resultado, "\r", "%0D");
+    resultado = substituir_texto(resultado, ",", "%2C");
+    resultado = substituir_texto(resultado, ":", "%3A");
+    resultado = substituir_texto(resultado, "[", "%5B");
+    resultado = substituir_texto(resultado, "]", "%5D");
+    retornar resultado;
+};
+
 funcao nsl_style_ir_valor_serializar(valor: Value, profundidade: u64) -> texto: {
     se (profundidade >= 32): { retornar "<depth-limit>"; };
     se (valor.tipo == ValueKind.Lista): {
@@ -116,7 +129,7 @@ funcao nsl_style_ir_valor_serializar(valor: Value, profundidade: u64) -> texto: 
         };
         retornar resultado_chamada + ")";
     };
-    retornar nsl_style_ir_escapar(valor.conteudo);
+    retornar nsl_style_ir_escapar_valor(valor.conteudo);
 };
 
 funcao nsl_style_ir_escapar(valor: texto) -> texto: {
@@ -317,7 +330,7 @@ publico funcao nsl_style_ir_serializar(documento: StyleIRDocument) -> StyleIRTex
         texto_serializado = texto_serializado + "N|" + nsl_style_ir_numero_para_texto(no.id) + "|" + nsl_style_ir_numero_para_texto(no.element_id) + "|" + nsl_style_ir_escapar(no.tag) + "|" + nsl_style_ir_escapar(no.reference) + "|" + nsl_style_ir_numero_para_texto(no.property_start) + "|" + nsl_style_ir_numero_para_texto(no.property_count) + "\n";
     };
     para (propriedade em documento.properties): {
-        texto_serializado = texto_serializado + "P|" + nsl_style_ir_numero_para_texto(propriedade.node_id) + "|" + nsl_style_ir_escapar(propriedade.name) + "|" + nsl_style_ir_escapar(propriedade.value_kind) + "|" + nsl_style_ir_escapar(propriedade.value) + "|" + nsl_style_ir_numero_para_texto(propriedade.priority) + "|" + nsl_style_ir_escapar(propriedade.origin) + "|" + nsl_style_ir_numero_para_texto(propriedade.source_line) + "\n";
+        texto_serializado = texto_serializado + "P|" + nsl_style_ir_numero_para_texto(propriedade.node_id) + "|" + nsl_style_ir_escapar(propriedade.name) + "|" + nsl_style_ir_escapar(propriedade.value_kind) + "|" + propriedade.value + "|" + nsl_style_ir_numero_para_texto(propriedade.priority) + "|" + nsl_style_ir_escapar(propriedade.origin) + "|" + nsl_style_ir_numero_para_texto(propriedade.source_line) + "\n";
     };
     retornar StyleIRTextResult(ok = verdadeiro, text = texto_serializado, diagnostics = []);
 };
@@ -355,7 +368,7 @@ funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) ->
             node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)),
             name = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 2)),
             value_kind = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)),
-            value = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)),
+            value = nsl_style_ir_campo(linha, 4),
             priority = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 5)),
             origin = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 6)),
             source_line = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 7))
