@@ -453,7 +453,7 @@ funcao principal() -> i32: {
         verificar(nao sem_ciclo_namespace.valido, "Semântica rejeita ciclos de herança dentro de namespace");
     };
 
-    var fonte_tokens_compostos: texto = "nsl visual(tokens-compostos): { tokens(base): { primaria: \\"#3157D5\\"; secundaria: \\"#7C3AED\\"; espaco: 12dp; }; estilo(componente): { preenchimento: [@tokens.base.espaco, 16dp]; fundo_gradiente: linear(direcao: 90deg, cores: [@tokens.base.primaria, @tokens.base.secundaria]); }; };";
+    var fonte_tokens_compostos: texto = "nsl visual(tokens-compostos): { tokens(base): { primaria: \"#3157D5\"; secundaria: \"#7C3AED\"; espaco: 12dp; }; estilo(componente): { preenchimento: [@tokens.base.espaco, 16dp]; fundo_gradiente: linear(direcao: 90deg, cores: [@tokens.base.primaria, @tokens.base.secundaria]); }; };";
     var parse_tokens_compostos: ParseResult = parser_analisar(fonte_tokens_compostos, "<nested-token-values>");
     verificar(parse_tokens_compostos.valido, "Parser aceita referências de tokens em listas e gradientes");
     se (parse_tokens_compostos.valido): {
