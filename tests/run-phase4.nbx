@@ -127,6 +127,13 @@ funcao principal() -> i32: {
     verificar(backend.ok e backend.backend == "skia-cpu", "seleção usa CPU como fallback");
     platform.text_shaping = falso;
     verificar(nao nsl_backend_selecionar(platform, falso).ok, "seleção rejeita backend sem shaping");
+    platform.text_shaping = verdadeiro;
+    platform.target = "zenithos";
+    verificar(nao nsl_backend_selecionar(platform, falso).ok, "ZenithOS sem framebuffer ativo é rejeitado");
+    platform.framebuffer = verdadeiro;
+    verificar(nsl_backend_selecionar(platform, falso).ok, "ZenithOS com framebuffer usa backend CPU");
+    platform.target = "windows";
+    verificar(nao nsl_backend_selecionar(platform, falso).ok, "plataforma sem adaptador validado não é declarada compatível");
     verificar(nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0, 0], 2, 2, 2, 1), "adaptador ZenithOS aceita DisplayInfo e FrameRequest compatíveis");
     verificar(nao nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0], 2, 2, 2, 1), "adaptador ZenithOS rejeita buffer truncado");
     verificar(nao nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0, 0], 3, 2, 2, 1), "adaptador ZenithOS rejeita dimensões divergentes");
