@@ -135,18 +135,18 @@ funcao referencia_local_existe(itens: lista_Node, referencia: texto) -> booleano
     retornar falso;
 };
 funcao verificar_referencia(v: Value, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
-    var saida: lista_Diagnostic = erros;
+    var erros_acumulados: lista_Diagnostic = erros;
     se (v.tipo == ValueKind.Referencia): {
         se (v.conteudo == "@" ou comeca_com(v.conteudo, "@.")): {
-            saida = anexar_d(saida, [diagnostico_erro("NSL-S006", "Referência vazia ou malformada.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
+            erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S006", "Referência vazia ou malformada.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
         }; senao: {
             se ((comeca_com(v.conteudo, "@tokens.") ou comeca_com(v.conteudo, "@tema.") ou comeca_com(v.conteudo, "@estilo.")) e nao referencia_local_existe(raiz_itens, v.conteudo) e nao module_exported_ref_exists(v.conteudo)): {
-                saida = anexar_d(saida, [diagnostico_erro("NSL-S013", "Referência NSL não resolvida: '" + v.conteudo + "'.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
+                erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S013", "Referência NSL não resolvida: '" + v.conteudo + "'.", arquivo, v.intervalo.inicio.linha, v.intervalo.inicio.coluna)]);
             };
         };
     };
-    para (item em v.itens): { saida = verificar_referencia(item, raiz_itens, arquivo, saida); };
-    retornar saida;
+    para (item em v.itens): { erros_acumulados = verificar_referencia(item, raiz_itens, arquivo, erros_acumulados); };
+    retornar erros_acumulados;
 };
 funcao contexto_estilo(contexto: texto) -> booleano: {
     retornar contexto == "estilo" ou contexto == "regra" ou contexto == "estado" ou contexto == "quadro" ou contexto == "aplicar" ou contexto == "faixa";
@@ -162,51 +162,51 @@ funcao argumentos_validos(n: Node) -> booleano: {
     retornar verdadeiro;
 };
 funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
-    var saida: lista_Diagnostic = erros;
+    var erros_acumulados: lista_Diagnostic = erros;
     var nomes: lista_texto = [];
     var propriedades: lista_texto = [];
     para (n em itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco ou n.tipo == NodeKind.DeclaracaoSimples): {
-            se (nsl_lista_contem(nomes, declaracao_chave(n))): { saida = anexar_d(saida, [diagnostico_erro("NSL-S004", "Declaração duplicada no mesmo escopo: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nsl_lista_contem(nomes, declaracao_chave(n))): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S004", "Declaração duplicada no mesmo escopo: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             nomes = anexar_t(nomes, [declaracao_chave(n)]);
-            se (nao declaracao_conhecida(n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S007", "Declaração desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-            se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-            se (nao argumentos_validos(n)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S011", "Quantidade de argumentos inválida para '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nao declaracao_conhecida(n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S007", "Declaração desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Quantidade de argumentos inválida para '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
-            se (nsl_lista_contem(propriedades, n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nsl_lista_contem(propriedades, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             propriedades = anexar_t(propriedades, [n.nome]);
             var def: PropertyDefinition = propriedade_buscar(n.nome);
             se (contexto == "tokens" ou contexto == "tema" ou contexto == "namespace"): {
-                se (n.valor.tipo == ValueKind.Nulo): { saida = anexar_d(saida, [diagnostico_erro("NSL-S008", "Propriedade exige um valor.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (n.valor.tipo == ValueKind.Nulo): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S008", "Propriedade exige um valor.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             }; senao: {
-                se (def.tipo == PropertyType.Qualquer): { saida = anexar_d(saida, [diagnostico_erro("NSL-S002", "Propriedade desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (def.tipo == PropertyType.Qualquer): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S002", "Propriedade desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 senao: {
-                    se (nao propriedade_valor_valido(n.nome, def.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                    se (nao propriedade_valor_valido(n.nome, def.tipo, n.valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S003", "Tipo incompatível para a propriedade '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                 };
-                se (def.contexto == "animacao" e contexto != "animacao"): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em animação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-                se (def.contexto == "transicao" e contexto != "transicao"): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em transição.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-                se (def.contexto == "adaptacao" e contexto != "adaptacao"): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em adaptação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-                se (def.contexto == "estilo" e nao contexto_estilo(contexto)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' não é válida neste bloco.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (def.contexto == "animacao" e contexto != "animacao"): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em animação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (def.contexto == "transicao" e contexto != "transicao"): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em transição.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (def.contexto == "adaptacao" e contexto != "adaptacao"): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em adaptação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (def.contexto == "estilo" e nao contexto_estilo(contexto)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' não é válida neste bloco.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             };
-            saida = verificar_referencia(n.valor, raiz_itens, arquivo, saida);
+            erros_acumulados = verificar_referencia(n.valor, raiz_itens, arquivo, erros_acumulados);
         };
         se (n.tipo == NodeKind.DeclaracaoBloco): {
-            saida = verificar_itens(n.filhos, n.nome, raiz, raiz_itens, arquivo, saida);
-            para (arg em n.argumentos): { saida = verificar_referencia(arg.valor, raiz_itens, arquivo, saida); };
+            erros_acumulados = verificar_itens(n.filhos, n.nome, raiz, raiz_itens, arquivo, erros_acumulados);
+            para (arg em n.argumentos): { erros_acumulados = verificar_referencia(arg.valor, raiz_itens, arquivo, erros_acumulados); };
         };
         se (n.tipo == NodeKind.DeclaracaoSimples): {
             var def_simples: PropertyDefinition = propriedade_buscar(n.nome);
-            se (def_simples.tipo == PropertyType.Qualquer): { saida = anexar_d(saida, [diagnostico_erro("NSL-S002", "Declaração simples desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (def_simples.tipo == PropertyType.Qualquer): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S002", "Declaração simples desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             senao: {
-                se (nao propriedade_valor_valido(n.nome, def_simples.tipo, n.valor)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S003", "Tipo incompatível para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                se (nao propriedade_valor_valido(n.nome, def_simples.tipo, n.valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S003", "Tipo incompatível para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             };
-            saida = verificar_referencia(n.valor, raiz_itens, arquivo, saida);
+            erros_acumulados = verificar_referencia(n.valor, raiz_itens, arquivo, erros_acumulados);
         };
-        se (n.tipo == NodeKind.Importacao e n.valor.tipo != ValueKind.Texto): { saida = anexar_d(saida, [diagnostico_erro("NSL-M002", "Importação exige caminho em texto.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
-        se (n.tipo == NodeKind.Exportacao e n.valor.tipo != ValueKind.Referencia): { saida = anexar_d(saida, [diagnostico_erro("NSL-M003", "Exportação exige uma referência.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+        se (n.tipo == NodeKind.Importacao e n.valor.tipo != ValueKind.Texto): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-M002", "Importação exige caminho em texto.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+        se (n.tipo == NodeKind.Exportacao e n.valor.tipo != ValueKind.Referencia): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-M003", "Exportação exige uma referência.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
     };
-    retornar saida;
+    retornar erros_acumulados;
 };
 publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> SemanticResult: {
     var erros: lista_Diagnostic = [];
