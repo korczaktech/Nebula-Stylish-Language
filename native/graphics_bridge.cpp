@@ -360,7 +360,7 @@ static int32_t draw_glyph_run(
     SkPaint paint;
     paint.setAntiAlias(true);
     paint.setColor(to_sk_color(argb));
-    canvas->drawTextBlob(blob, static_cast<SkScalar>(origin_x), static_cast<SkScalar>(origin_y), paint);
+    canvas->drawTextBlob(blob.get(), static_cast<SkScalar>(origin_x), static_cast<SkScalar>(origin_y), paint);
     return 0;
 }
 
