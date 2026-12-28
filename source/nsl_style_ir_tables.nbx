@@ -21,6 +21,8 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(substituir_texto);
+importar runtime_texto(ResultadoDecimal);
+importar runtime_texto(converter_d64);
 
 // Tabelas especializadas independentes. Cada registro mantém índices numéricos
 // para a tabela-base, evitando duplicar identidade e propriedade em strings.
@@ -154,40 +156,10 @@ funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
 };
 
 funcao nsl_ir_magnitude_decimal(valor: texto) -> d64: {
-    var caracteres_magnitude: lista_car = caracteres_texto(valor);
-    var tamanho_magnitude: u64 = tamanho_lista_car(caracteres_magnitude);
-    var indice_magnitude: u64 = 0;
-    var resultado_magnitude: d64 = 0.0;
-    var fator_decimal: d64 = 0.1;
-    var parte_decimal: booleano = falso;
-    var negativo_magnitude: booleano = falso;
-    var encontrou_digito: booleano = falso;
-    enquanto (indice_magnitude < tamanho_magnitude): {
-        var atual: texto = car_para_texto(caracteres_magnitude[indice_magnitude]);
-        se (atual == "-" e indice_magnitude == 0): {
-            negativo_magnitude = verdadeiro;
-        }; senao: {
-            se (atual == "." e nao parte_decimal): {
-                parte_decimal = verdadeiro;
-            }; senao: {
-                var digito: u32 = nsl_ir_hex_nibble(atual);
-                se (digito > 9): { retornar 0.0; };
-                encontrou_digito = verdadeiro;
-                se (parte_decimal): {
-                    resultado_magnitude = resultado_magnitude + digito * fator_decimal;
-                    fator_decimal = fator_decimal * 0.1;
-                }; senao: {
-                    resultado_magnitude = resultado_magnitude * 10.0 + digito;
-                };
-            };
-        };
-        indice_magnitude = indice_magnitude + 1;
-    };
-    se (nao encontrou_digito): { retornar 0.0; };
-    se (negativo_magnitude): { retornar -resultado_magnitude; };
-    retornar resultado_magnitude;
+    var conversao: ResultadoDecimal = converter_d64(valor);
+    se (nao conversao.ok ou nao conversao.finito): { retornar 0.0; };
+    retornar conversao.valor;
 };
-
 funcao nsl_ir_tabelas_token_count(tabelas: StyleIRSpecializedTables) -> u64: {
     var total_tokens: u64 = 0;
     para (token_existente em tabelas.tokens): { total_tokens = total_tokens + 1; };
@@ -239,21 +211,37 @@ funcao nsl_ir_decimal_u32(valor: texto) -> u32: {
     retornar resultado_u32;
 };
 
+funcao nsl_ir_u32_digito_texto(valor: u32) -> texto: {
+    combinar valor: {
+        caso 0: { retornar "0"; }; caso 1: { retornar "1"; };
+        caso 2: { retornar "2"; }; caso 3: { retornar "3"; };
+        caso 4: { retornar "4"; }; caso 5: { retornar "5"; };
+        caso 6: { retornar "6"; }; caso 7: { retornar "7"; };
+        caso 8: { retornar "8"; }; caso 9: { retornar "9"; };
+        padrao: { retornar "0"; };
+    };
+};
+
+funcao nsl_ir_u32_para_texto(valor: u32) -> texto: {
+    se (valor < 10): { retornar nsl_ir_u32_digito_texto(valor); };
+    retornar nsl_ir_u32_para_texto(valor / 10) + nsl_ir_u32_digito_texto(valor % 10);
+};
+
 funcao nsl_ir_cor_argb(valor: texto) -> u32: {
     var digito_hexs: lista_car = caracteres_texto(valor);
     var tamanho: u64 = tamanho_lista_car(digito_hexs);
     se (tamanho != 7 e tamanho != 9): { retornar 0; };
     se (car_para_texto(digito_hexs[0]) != "#"): { retornar 0; };
-    var resultado: u64 = 0;
+    var resultado: u32 = 0;
     var indice: u64 = 1;
     enquanto (indice < tamanho): {
-        var alto: u64 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice]));
-        var baixo: u64 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice + 1]));
+        var alto: u32 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice]));
+        var baixo: u32 = nsl_ir_hex_nibble(car_para_texto(digito_hexs[indice + 1]));
         se (alto > 15 ou baixo > 15): { retornar 0; };
         resultado = resultado * 256 + alto * 16 + baixo;
         indice = indice + 2;
     };
-    se (tamanho == 7): { retornar 4278190080 + resultado; };
+    se (tamanho == 7): { var alpha: u32 = 4278190080; retornar alpha + resultado; };
     retornar resultado;
 };
 
@@ -310,7 +298,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
         enquanto (indice < no.property_start + no.property_count): {
             var propriedade: StyleIRProperty = documento.properties[indice];
             var unidade: texto = nsl_ir_unidade(propriedade.value);
-            var cor: u64 = nsl_ir_cor_argb(propriedade.value);
+            var cor: u32 = nsl_ir_cor_argb(propriedade.value);
             se (nsl_ir_cor_valida(propriedade.value) e (propriedade.name == "fundo" ou propriedade.name == "cor" ou
                 propriedade.name == "cor_texto" ou propriedade.name == "cor_borda" ou
                 propriedade.name == "sombra_cor")): {
@@ -532,7 +520,7 @@ publico funcao nsl_style_ir_serializar_com_tabelas(
     var texto_saida: texto = base.text;
     var quantidade_registros: u64 = 0;
     para (x em tabelas.colors): {
-        texto_saida = texto_saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.argb) + "\n";
+        texto_saida = texto_saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_ir_u32_para_texto(x.argb) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
     para (x em tabelas.dimensions): {
