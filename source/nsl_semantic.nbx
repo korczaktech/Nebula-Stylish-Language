@@ -225,7 +225,8 @@ funcao argumentos_validos(n: Node) -> booleano: {
     };
     se (n.nome == "quadro"): { retornar total == 1 e n.argumentos[0].valor.tipo == ValueKind.Numero; };
     se (n.nome == "estado"): {
-        se (total != 1 ou n.argumentos[0].valor.tipo != ValueKind.Identificador): { retornar falso; };
+        se (total != 1): { retornar falso; };
+        se (n.argumentos[0].valor.tipo != ValueKind.Identificador): { retornar falso; };
         var estado: texto = n.argumentos[0].valor.conteudo;
         retornar estado == "normal" ou estado == "pressionado" ou estado == "foco" ou estado == "sobreposto" ou estado == "desabilitado" ou estado == "selecionado" ou estado == "ativo";
     };
