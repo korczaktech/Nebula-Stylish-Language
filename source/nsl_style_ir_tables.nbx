@@ -263,27 +263,26 @@ funcao nsl_ir_cor_valida(valor: texto) -> booleano: {
 };
 
 funcao nsl_ir_nome_layout(nome: texto) -> booleano: {
-    retornar nome == "modo_layout" ou nome == "direcao" ou nome == "alinhar_itens" ou
-        nome == "alinhar_conteudo" ou nome == "distribuir" ou nome == "espacamento" ou
-        nome == "colunas" ou nome == "linhas" ou nome == "largura" ou nome == "altura" ou
-        nome == "largura_minima" ou nome == "largura_maxima" ou nome == "altura_minima" ou
-        nome == "altura_maxima" ou nome == "margem" ou nome == "preenchimento" ou
-        nome == "posicionamento" ou nome == "overflow";
+    retornar (nome == "modo_layout") ou (nome == "direcao") ou
+        (nome == "alinhar_itens") ou (nome == "alinhar_conteudo") ou
+        (nome == "distribuir") ou (nome == "espacamento") or
+        (nome == "colunas") ou (nome == "linhas") ou (nome == "largura") ou
+        (nome == "altura") ou (nome == "largura_minima") ou (nome == "largura_maxima") ou
+        (nome == "altura_minima") ou (nome == "altura_maxima") ou (nome == "margem") ou
+        (nome == "preenchimento") ou (nome == "posicionamento") ou (nome == "overflow");
 };
-
 funcao nsl_ir_nome_tipografia(nome: texto) -> booleano: {
-    retornar nome == "familia_fonte" ou nome == "tamanho_fonte" ou nome == "peso_fonte" ou
-        nome == "altura_linha" ou nome == "espacamento_letras" ou nome == "alinhamento_texto" ou
-        nome == "decoracao_texto" ou nome == "cor_texto";
+    retornar (nome == "familia_fonte") ou (nome == "tamanho_fonte") ou
+        (nome == "peso_fonte") ou (nome == "altura_linha") or
+        (nome == "espacamento_letras") ou (nome == "alinhamento_texto") ou
+        (nome == "decoracao_texto") ou (nome == "cor_texto");
 };
-
 funcao nsl_ir_nome_animacao(nome: texto) -> booleano: {
-    retornar nome == "duracao" ou nome == "atraso" ou nome == "repeticoes" ou
-        nome == "curva" ou nome == "direcao" ou nome == "opacidade" ou
-        nome == "escala" ou nome == "rotacao" ou nome == "deslocamento_x" ou
-        nome == "deslocamento_y";
+    retornar (nome == "duracao") ou (nome == "atraso") ou (nome == "repeticoes") ou
+        (nome == "curva") ou (nome == "direcao") ou (nome == "opacidade") ou
+        (nome == "escala") ou (nome == "rotacao") ou (nome == "deslocamento_x") ou
+        (nome == "deslocamento_y");
 };
-
 funcao nsl_ir_contem(texto_alvo: texto, trecho: texto) -> booleano: {
     retornar texto_alvo != "" e trecho != "" e
         texto_alvo != substituir_texto(texto_alvo, trecho, "");
