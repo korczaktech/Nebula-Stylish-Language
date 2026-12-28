@@ -24,6 +24,7 @@ importar nsl_style_ir_tables(StyleIRCompleteTextResult);
 importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas);
 importar nsl_style_ir_tables(nsl_ir_tabelas_compilar);
 importar nsl_style_ir_tables(nsl_ir_tabelas_compilar_com_ast);
+importar nsl_style_ir_tables(nsl_ir_tabelas_resumo);
 importar nsl_style_ir_tables(nsl_ir_tabelas_validar);
 importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
 importar nsl_style_ir_tables(nsl_style_ir_desserializar_com_tabelas);
@@ -175,6 +176,7 @@ funcao principal() -> i32: {
         var tabelas_ast: StyleIRSpecializedTables = nsl_ir_tabelas_compilar_com_ast(
             runtime_inicial.styles, parse_runtime.programa
         );
+        exibir_linha("AST-TABLES:" + nsl_ir_tabelas_resumo(tabelas_ast));
         verificar(tabelas_ast.valid, "Builder extrai metadados da Style-AST");
         verificar(tabelas_ast.tokens[0].token_name == "base.primaria", "AST popula tabela de tokens com namespace");
         verificar(tabelas_ast.states[0].state_name == "pressionado", "AST popula tabela de estados declarativos");
