@@ -5,7 +5,7 @@ Compilador da linguagem declarativa de estilização da Korczak Technologies.
 - Implementação: Nebula (`.nbx`)
 - Fontes da linguagem: `.nsl`
 - Especificação de linguagem: v2.0
-- Fase atual: **Fase 1 — Fundamentos**
+- Fase atual: **Fase 2 — Sistema completo de estilização**
 
 A NSL controla exclusivamente a apresentação visual. Estrutura, componentes, lógica, eventos e reatividade pertencem à NML. O núcleo da NSL não depende de DOM, CSS ou APIs gráficas.
 
@@ -45,9 +45,10 @@ A suíte inclui análise léxica/sintática, tipagem e contextos, propriedades d
 
 ## Documentação
 
+- [Arquitetura da Fase 2](docs/ARQUITETURA-FASE-2.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
 - [Catálogo de propriedades](docs/PROPRIEDADES-FASE-1.md)
 - [Roadmap NSL](docs/ROADMAP.md)
 
-A Fase 1 não inclui geração da Style-IR, layout, temas em execução, responsividade, tipografia ou renderização. Esses itens permanecem nas fases 2 e 3.
+A Fase 2 inclui resolução de tokens e temas, herança, precedência, composição de estilos e validação dos sistemas de layout, responsividade, tipografia, estados e animações. A geração da Style-IR, integração com NML e renderização permanecem na Fase 3.
