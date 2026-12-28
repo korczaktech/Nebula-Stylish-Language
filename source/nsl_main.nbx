@@ -198,7 +198,7 @@ funcao comando_emit_ir(
 };
 
 funcao texto_ajuda() -> texto: {
-    retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl help";
+    retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl help";
 };
 funcao executar() -> i32: {
     var args: lista_texto = obter_argumentos_cli();
