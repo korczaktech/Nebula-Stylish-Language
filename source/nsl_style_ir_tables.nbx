@@ -27,7 +27,7 @@ importar runtime_texto(substituir_texto);
 publico estrutura StyleIRColorEntry: {
     node_id: u64,
     property_index: u64,
-    argb: u64;
+    argb: u32;
 };
 publico estrutura StyleIRDimensionEntry: {
     node_id: u64,
@@ -160,7 +160,7 @@ funcao nsl_ir_unidade(valor: texto) -> texto: {
     retornar "";
 };
 
-funcao nsl_ir_hex_nibble(digito_hex: texto) -> u64: {
+funcao nsl_ir_hex_nibble(digito_hex: texto) -> u32: {
     combinar digito_hex: {
         caso "0": { retornar 0; }; caso "1": { retornar 1; };
         caso "2": { retornar 2; }; caso "3": { retornar 3; };
@@ -177,7 +177,186 @@ funcao nsl_ir_hex_nibble(digito_hex: texto) -> u64: {
     };
 };
 
-funcao nsl_ir_cor_argb(valor: texto) -> u64: {
+ortar nsl_ast(NodeKind);
+importar nsl_ast(Node);
+importar nsl_ast(StyleProgram);
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(StyleIRProperty);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_style_ir(nsl_style_ir_contar_properties);
+importar nsl_style_ir(nsl_style_ir_validar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+importar nsl_style_ir(nsl_style_ir_desserializar);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(nsl_style_ir_numero_texto);
+importar nsl_style_ir(nsl_style_ir_numero_para_texto);
+importar nsl_style_ir(nsl_style_ir_campo);
+importar nsl_style_ir(nsl_style_ir_campos);
+importar nsl_style_ir(nsl_style_ir_escapar);
+importar nsl_style_ir(nsl_style_ir_desescapar);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(substituir_texto);
+
+// Tabelas especializadas independentes. Cada registro mantém índices numéricos
+// para a tabela-base, evitando duplicar identidade e propriedade em strings.
+publico estrutura StyleIRColorEntry: {
+    node_id: u64,
+    property_index: u64,
+    argb: u32;
+};
+publico estrutura StyleIRDimensionEntry: {
+    node_id: u64,
+    property_index: u64,
+    magnitude_text: texto,
+    unit: texto;
+};
+publico estrutura StyleIRTokenEntry: {
+    node_id: u64,
+    property_index: u64,
+    token_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRRuleEntry: {
+    node_id: u64,
+    property_index: u64,
+    priority: u64,
+    origin: texto;
+};
+publico estrutura StyleIRLayoutEntry: {
+    node_id: u64,
+    property_index: u64,
+    property_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRTypographyEntry: {
+    node_id: u64,
+    property_index: u64,
+    property_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRAnimationEntry: {
+    node_id: u64,
+    property_index: u64,
+    property_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRStateEntry: {
+    node_id: u64,
+    property_index: u64,
+    state_name: texto,
+    property_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRAdaptationEntry: {
+    node_id: u64,
+    property_index: u64,
+    adaptation_name: texto,
+    property_name: texto,
+    value: texto;
+};
+publico estrutura StyleIRReferenceEntry: {
+    node_id: u64,
+    property_index: u64,
+    target: texto;
+};
+publico estrutura StyleIRModuleEntry: {
+    node_id: u64,
+    property_index: u64,
+    module_name: texto,
+    source: texto;
+};
+publico estrutura StyleIRResourceEntry: {
+    node_id: u64,
+    property_index: u64,
+    resource_name: texto,
+    resource_value: texto;
+};
+
+publico estrutura StyleIRSpecializedTables: {
+    colors: lista_StyleIRColorEntry,
+    dimensions: lista_StyleIRDimensionEntry,
+    tokens: lista_StyleIRTokenEntry,
+    rules: lista_StyleIRRuleEntry,
+    layouts: lista_StyleIRLayoutEntry,
+    typography: lista_StyleIRTypographyEntry,
+    animations: lista_StyleIRAnimationEntry,
+    states: lista_StyleIRStateEntry,
+    adaptations: lista_StyleIRAdaptationEntry,
+    references: lista_StyleIRReferenceEntry,
+    modules: lista_StyleIRModuleEntry,
+    resources: lista_StyleIRResourceEntry,
+    valid: booleano,
+    diagnostics: lista_texto;
+};
+
+publico estrutura StyleIRCompleteTextResult: {
+    ok: booleano,
+    text: texto,
+    diagnostics: lista_texto;
+};
+
+publico estrutura StyleIRCompleteBuildResult: {
+    ok: booleano,
+    document: StyleIRDocument,
+    tables: StyleIRSpecializedTables,
+    diagnostics: lista_texto;
+};
+
+publico funcao nsl_ir_tabelas_vazias() -> StyleIRSpecializedTables: {
+    retornar StyleIRSpecializedTables(
+        colors = [], dimensions = [], tokens = [], rules = [], layouts = [],
+        typography = [], animations = [], states = [], adaptations = [],
+        references = [], modules = [], resources = [], valid = falso, diagnostics = []
+    );
+};
+
+funcao nsl_ir_texto_termina(texto_alvo: texto, sufixo: texto) -> booleano: {
+    var alvo: lista_car = caracteres_texto(texto_alvo);
+    var sufixo_lista: lista_car = caracteres_texto(sufixo);
+    var tamanho_alvo: u64 = tamanho_lista_car(alvo);
+    var tamanho_final: u64 = tamanho_lista_car(sufixo_lista);
+    se (tamanho_final == 0 ou tamanho_alvo < tamanho_final): { retornar falso; };
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_final): {
+        se (car_para_texto(alvo[tamanho_alvo - tamanho_final + indice]) != car_para_texto(sufixo_lista[indice])): {
+            retornar falso;
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
+funcao nsl_ir_unidade(valor: texto) -> texto: {
+    se (nsl_ir_texto_termina(valor, "dp")): { retornar "dp"; };
+    se (nsl_ir_texto_termina(valor, "%")): { retornar "%"; };
+    se (nsl_ir_texto_termina(valor, "fr")): { retornar "fr"; };
+    se (nsl_ir_texto_termina(valor, "ms")): { retornar "ms"; };
+    se (nsl_ir_texto_termina(valor, "s")): { retornar "s"; };
+    retornar "";
+};
+
+funcao nsl_ir_hex_nibble(digito_hex: texto) -> u32: {
+    combinar digito_hex: {
+        caso "0": { retornar 0; }; caso "1": { retornar 1; };
+        caso "2": { retornar 2; }; caso "3": { retornar 3; };
+        caso "4": { retornar 4; }; caso "5": { retornar 5; };
+        caso "6": { retornar 6; }; caso "7": { retornar 7; };
+        caso "8": { retornar 8; }; caso "9": { retornar 9; };
+        caso "a": { retornar 10; }; caso "A": { retornar 10; };
+        caso "b": { retornar 11; }; caso "B": { retornar 11; };
+        caso "c": { retornar 12; }; caso "C": { retornar 12; };
+        caso "d": { retornar 13; }; caso "D": { retornar 13; };
+        caso "e": { retornar 14; }; caso "E": { retornar 14; };
+        caso "f": { retornar 15; }; caso "F": { retornar 15; };
+        padrao: { retornar 99; };
+    };
+};
+
+funcao nsl_ir_cor_argb(valor: texto) -> u32: {
     var digito_hexs: lista_car = caracteres_texto(valor);
     var tamanho: u64 = tamanho_lista_car(digito_hexs);
     se (tamanho != 7 e tamanho != 9): { retornar 0; };
@@ -387,7 +566,7 @@ publico funcao nsl_style_ir_compilar_com_tabelas_ast(
 publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantidade_properties: u64) -> booleano: {
     se (nao tabelas.valid): { retornar falso; };
     para (entrada_cor em tabelas.colors): {
-        se (nao nsl_ir_tabela_ref_valida(entrada_cor.node_id, entrada_cor.property_index, quantidade_properties) ou entrada_cor.argb > 4294967295): { retornar falso; };
+        se (nao nsl_ir_tabela_ref_valida(entrada_cor.node_id, entrada_cor.property_index, quantidade_properties)): { retornar falso; };
     };
     para (entrada_dimensao em tabelas.dimensions): {
         se (nao nsl_ir_tabela_ref_valida(entrada_dimensao.node_id, entrada_dimensao.property_index, quantidade_properties) ou entrada_dimensao.unit == ""): { retornar falso; };
