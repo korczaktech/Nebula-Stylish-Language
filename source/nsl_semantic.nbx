@@ -239,6 +239,19 @@ funcao cor_gradiente_stop_valida(valor: Value) -> booleano: {
     };
     retornar falso;
 };
+funcao gradiente_posicoes_ordenadas(cores: Value) -> booleano: {
+    var possui_anterior: booleano = falso;
+    var anterior: u64 = 0;
+    para (stop em cores.itens): {
+        se (stop.tipo == ValueKind.Chamada e stop.conteudo == "parada" e contar_valores_gradiente(stop.itens) == 2): {
+            var posicao: u64 = numero_prefixo_inteiro(stop.itens[1].conteudo);
+            se (possui_anterior e posicao < anterior): { retornar falso; };
+            anterior = posicao;
+            possui_anterior = verdadeiro;
+        };
+    };
+    retornar verdadeiro;
+};
 funcao gradiente_valido(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Chamada): { retornar falso; };
     se (valor.conteudo != "linear" e valor.conteudo != "radial"): { retornar falso; };
@@ -254,6 +267,7 @@ funcao gradiente_valido(valor: Value) -> booleano: {
             se (cores_extraidas.tipo == ValueKind.Lista e contar_valores_gradiente(cores_extraidas.itens) >= 2): {
                 possui_cores = verdadeiro;
                 para (cor_stop em cores_extraidas.itens): { se (nao cor_gradiente_stop_valida(cor_stop)): { possui_cores = falso; }; };
+                se (nao gradiente_posicoes_ordenadas(cores_extraidas)): { possui_cores = falso; };
             };
         };
     };
