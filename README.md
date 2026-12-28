@@ -61,6 +61,8 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
 - [Catálogo de propriedades](docs/PROPRIEDADES-FASE-1.md)
 - [Roadmap NSL](docs/ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+- [Versão estável](VERSION)
 
 A Fase 3 está concluída: Style-IR v2 com doze tabelas especializadas tipadas, builder AST, validação e round-trip versionado; compatibilidade NML v1/v2; runtime de estados, viewport, responsividade, animações e transições; ABI C/FFI no Nebula; integração testada com Taffy, HarfBuzz e Skia CPU/GPU. O pipeline nativo executa Style-IR v2 → Taffy → HarfBuzz → Skia. Consulte `docs/ARQUITETURA-FASE-3.md` e `native/README.md` para limites do adaptador e dependências.
 
@@ -69,7 +71,7 @@ A Fase 3 está concluída: Style-IR v2 com doze tabelas especializadas tipadas, 
 
 O módulo `source/nsl_phase4.nbx` oferece compilação incremental de Style-IR com fingerprint exato de fonte/dependências, invalidação transitiva, cache LRU limitado, caches de layout e tipografia, ciclo de vida de recursos gráficos, verificação de contraste WCAG, escala tipográfica, preferência de movimento reduzido, seleção de backend CPU/GPU, apresentação por framebuffer ZenithOS, exportação CSS opcional, inspetor e trace da Style-IR.
 
-Comandos de ferramentas sobre um arquivo Style-IR v1:
+A versão estável do compilador é `1.0.0` (`nsl --version`). Consulte `CHANGELOG.md` para o conjunto de mudanças.\n\nComandos de ferramentas sobre um arquivo Style-IR v1:
 
 ```sh
 nebula run source/nsl_main.nbx inspect-ir build/tema.nslir
