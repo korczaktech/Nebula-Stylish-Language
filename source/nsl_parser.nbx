@@ -111,7 +111,7 @@ funcao parser_parse_itens() -> lista_Node: {
 };
 funcao parser_parse_item() -> Node: {
     var t: Token = parser_atual();
-    var vazio: Value = parser_value_vazio();
+    var valor_vazio: Value = parser_value_vazio();
     se (t.lexema == "importar"): {
         parser_indice = parser_indice + 1;
         parser_esperar("(");
@@ -129,7 +129,7 @@ funcao parser_parse_item() -> Node: {
     se (t.tipo != TokenKind.Identificador e t.lexema != "visual"): {
         parser_esperar("identificador");
         se (nao parser_fim()): { parser_indice = parser_indice + 1; };
-        retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = vazio, caminho = "", intervalo = t.intervalo);
+        retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = valor_vazio, caminho = "", intervalo = t.intervalo);
     };
     parser_indice = parser_indice + 1;
     var nome: conteudo = t.lexema;
@@ -141,7 +141,7 @@ funcao parser_parse_item() -> Node: {
             var filhos: lista_Node = parser_parse_itens();
             parser_esperar("}");
             parser_esperar(";");
-            retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = nome, argumentos = args, propriedades = [], filhos = filhos, valor = vazio, caminho = "", intervalo = t.intervalo);
+            retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = nome, argumentos = args, propriedades = [], filhos = filhos, valor = valor_vazio, caminho = "", intervalo = t.intervalo);
         };
         var valor: Value = parser_parse_value();
         parser_esperar(";");
@@ -152,7 +152,7 @@ funcao parser_parse_item() -> Node: {
         var filhos_sem_argumentos: lista_Node = parser_parse_itens();
         parser_esperar("}");
         parser_esperar(";");
-        retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = nome, argumentos = [], propriedades = [], filhos = filhos_sem_argumentos, valor = vazio, caminho = "", intervalo = t.intervalo);
+        retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = nome, argumentos = [], propriedades = [], filhos = filhos_sem_argumentos, valor = valor_vazio, caminho = "", intervalo = t.intervalo);
     };
     var propriedade: Value = parser_parse_value();
     parser_esperar(";");
