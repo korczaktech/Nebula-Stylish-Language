@@ -14,6 +14,7 @@
 #include "core/SkPaint.h"
 #include "core/SkSurface.h"
 #include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/gl/GrGLDirectContext.h"
 #include "gpu/ganesh/SkSurfaceGanesh.h"
 
 #define EGL_EGLEXT_PROTOTYPES 1
