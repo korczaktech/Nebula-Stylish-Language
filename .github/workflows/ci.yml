@@ -25,6 +25,9 @@ jobs:
       - name: Validate compiler sources
         run: nebula check source/nsl_main.nbx
 
+      - name: Validate style engine sources
+        run: nebula check source/nsl_style_engine.nbx
+
       - name: Run NSL conformance tests
         shell: bash
         run: |
