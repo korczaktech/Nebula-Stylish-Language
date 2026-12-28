@@ -89,7 +89,7 @@ jobs:
       - name: Verify NSL to NML Style-IR end-to-end
         shell: bash
         run: |
-          output="$(nebula run source/nsl_main.nbx emit-ir tests/fixtures/app.nsl cartao 42 cartao - - 800 600 paisagem 1000 2>&1)"
+          output="$(nebula run source/nsl_main.nbx emit-ir tests/fixtures/app.nsl cartao 42 botao - 800 600 paisagem 1000 2>&1)"
           printf '%s\n' "$output"
           printf '%s\n' "$output" > "$RUNNER_TEMP/app.nslir"
           diff -u tests/fixtures/app.nslir "$RUNNER_TEMP/app.nslir"
