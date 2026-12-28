@@ -227,6 +227,7 @@ funcao cor_alpha_valida(valor: Value) -> booleano: {
 };
 funcao cor_gradiente_stop_valida(valor: Value) -> booleano: {
     se (valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
+    se (valor.tipo == ValueKind.Referencia): { retornar verdadeiro; };
     se (valor.tipo == ValueKind.Chamada e (valor.conteudo == "rgb" ou valor.conteudo == "rgba")): { retornar cor_rgb_valida(valor); };
     se (valor.tipo == ValueKind.Chamada e valor.conteudo == "parada" e contar_valores_gradiente(valor.itens) == 2): {
         var cor_parada: Value = valor.itens[0];
@@ -259,6 +260,7 @@ funcao gradiente_valido(valor: Value) -> booleano: {
     var possui_cores: booleano = falso;
     para (argumento em valor.itens): {
         se (argumento.conteudo == "direcao" e contar_valores_gradiente(argumento.itens) == 1): {
+            se (argumento.itens[0].tipo == ValueKind.Referencia): { possui_direcao = verdadeiro; };
             se (argumento.itens[0].tipo == ValueKind.Numero e sufixo_numero(argumento.itens[0].conteudo) == "deg"): { possui_direcao = verdadeiro; };
             se (argumento.itens[0].tipo == ValueKind.Identificador e (argumento.itens[0].conteudo == "horizontal" ou argumento.itens[0].conteudo == "vertical" ou argumento.itens[0].conteudo == "diagonal")): { possui_direcao = verdadeiro; };
         };
