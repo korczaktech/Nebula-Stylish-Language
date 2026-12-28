@@ -523,7 +523,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
                 para (faixa_a em n.filhos): {
                     se (faixa_a.tipo == NodeKind.DeclaracaoBloco e faixa_a.nome == "faixa"): {
                         para (faixa_b em n.filhos): {
-                            se (faixa_b.tipo == NodeKind.DeclaracaoBloco e faixa_b.nome == "faixa" e faixa_a.nome != faixa_b.nome): {
+                            se (faixa_b.tipo == NodeKind.DeclaracaoBloco e faixa_b.nome == "faixa" e semantic_contar_argumentos(faixa_a.argumentos) == 1 e semantic_contar_argumentos(faixa_b.argumentos) == 1 e faixa_a.argumentos[0].valor.conteudo != faixa_b.argumentos[0].valor.conteudo): {
                                 var par_ab: texto = faixa_a.argumentos[0].valor.conteudo + "|" + faixa_b.argumentos[0].valor.conteudo;
                                 var par_ba: texto = faixa_b.argumentos[0].valor.conteudo + "|" + faixa_a.argumentos[0].valor.conteudo;
                                 se (nao nsl_lista_contem(pares_faixa, par_ab) e nao nsl_lista_contem(pares_faixa, par_ba) e faixas_sobrepoem(faixa_a, faixa_b)): {
