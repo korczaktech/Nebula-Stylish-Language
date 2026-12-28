@@ -521,7 +521,7 @@ publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult
     };
     retornar NslCssExportResult(ok = verdadeiro, css = css, diagnostics = diagnosticos);
 };
-funcao nsl_css_contem(value: texto, needle: texto) -> booleano: {
+publico funcao nsl_css_contem(value: texto, needle: texto) -> booleano: {
     retornar nsl_css_buscar(value, needle, 0) >= 0;
 };
 funcao nsl_css_buscar(value: texto, needle: texto, start: u64) -> i64: {
