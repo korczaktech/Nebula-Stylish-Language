@@ -24,7 +24,7 @@ importar runtime_texto(substituir_texto);
 publico estrutura StyleIRColorEntry: {
     node_id: u64,
     property_index: u64,
-    argb: u64;
+    argb: u32;
 };
 publico estrutura StyleIRDimensionEntry: {
     node_id: u64,
@@ -192,6 +192,18 @@ funcao nsl_ir_cor_argb(valor: texto) -> u64: {
     retornar resultado;
 };
 
+funcao nsl_ir_cor_valida(valor: texto) -> booleano: {
+    var digitos: lista_car = caracteres_texto(valor);
+    var tamanho: u64 = tamanho_lista_car(digitos);
+    se ((tamanho != 7 e tamanho != 9) ou car_para_texto(digitos[0]) != "#"): { retornar falso; };
+    var indice: u64 = 1;
+    enquanto (indice < tamanho): {
+        se (nsl_ir_hex_nibble(car_para_texto(digitos[indice])) > 15): { retornar falso; };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
 funcao nsl_ir_nome_layout(nome: texto) -> booleano: {
     retornar nome == "modo_layout" ou nome == "direcao" ou nome == "alinhar_itens" ou
         nome == "alinhar_conteudo" ou nome == "distribuir" ou nome == "espacamento" ou
@@ -234,7 +246,7 @@ publico funcao nsl_ir_tabelas_compilar(documento: StyleIRDocument) -> StyleIRSpe
             var propriedade: StyleIRProperty = documento.properties[indice];
             var unidade: texto = nsl_ir_unidade(propriedade.value);
             var cor: u64 = nsl_ir_cor_argb(propriedade.value);
-            se (cor != 0 e (propriedade.name == "fundo" ou propriedade.name == "cor" ou
+            se (nsl_ir_cor_valida(propriedade.value) e (propriedade.name == "fundo" ou propriedade.name == "cor" ou
                 propriedade.name == "cor_texto" ou propriedade.name == "cor_borda" ou
                 propriedade.name == "sombra_cor")): {
                 tabelas.colors = tabelas.colors + [StyleIRColorEntry(
@@ -339,7 +351,7 @@ publico funcao nsl_style_ir_compilar_com_tabelas(bindings: lista_StyleIRBinding)
 
 publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantidade_properties: u64) -> booleano: {
     se (nao tabelas.valid): { retornar falso; };
-    para (entrada_cor em tabelas.colors): { se (entrada_cor.property_index >= quantidade_properties ou entrada_cor.argb == 0): { retornar falso; }; };
+    para (entrada_cor em tabelas.colors): { se (entrada_cor.property_index >= quantidade_properties ou entrada_cor.argb > 4294967295): { retornar falso; }; };
     para (entrada_dimensao em tabelas.dimensions): { se (entrada_dimensao.property_index >= quantidade_properties ou entrada_dimensao.unit == ""): { retornar falso; }; };
     para (entrada_token em tabelas.tokens): { se (entrada_token.property_index >= quantidade_properties ou entrada_token.token_name == ""): { retornar falso; }; };
     para (entrada_regra em tabelas.rules): { se (entrada_regra.property_index >= quantidade_properties ou entrada_regra.priority > 6): { retornar falso; }; };
