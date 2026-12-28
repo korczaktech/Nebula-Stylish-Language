@@ -106,7 +106,7 @@ publico funcao nsl_cache_vazio(budget_chars: u64) -> NslCompileCache: {
 funcao nsl_cache_tamanho_texto(valor: texto) -> u64: {
     retornar tamanho_lista_car(caracteres_texto(valor));
 };
-funcao nsl_cache_tamanho(cache: NslCompileCache) -> u64: {
+publico funcao nsl_cache_tamanho(cache: NslCompileCache) -> u64: {
     var total: u64 = 0;
     para (entrada em cache.entries): {
         se (entrada.active): {
