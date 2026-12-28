@@ -1010,14 +1010,6 @@ funcao nsl_ir_ast_adicionar_propriedades(
                     priority = 4, origin = nome_contexto
                 )];
             };
-            se (propriedade_ast.nome == "recurso" ou propriedade_ast.nome == "imagem" ou
-                propriedade_ast.nome == "fonte_recurso"): {
-                atualizado.resources = atualizado.resources + [StyleIRResourceEntry(
-                    node_id = node_id, property_index = property_index,
-                    resource_name = propriedade_ast.nome,
-                    resource_value = propriedade_ast.valor.conteudo
-                )];
-            };
         };
     };
     retornar atualizado;
@@ -1118,15 +1110,24 @@ funcao nsl_ir_ast_processar_no(
     retornar atualizado;
 };
 
+publico funcao nsl_ir_tabelas_ast_anexar(
+    tabelas_entrada: StyleIRSpecializedTables,
+    programa: StyleProgram
+) -> StyleIRSpecializedTables: {
+    var tabelas: StyleIRSpecializedTables = tabelas_entrada;
+    para (no_ast em programa.itens): {
+        tabelas = nsl_ir_ast_processar_no(no_ast, programa, tabelas);
+    };
+    retornar tabelas;
+};
+
 publico funcao nsl_ir_tabelas_compilar_com_ast(
     documento: StyleIRDocument,
     programa: StyleProgram
 ) -> StyleIRSpecializedTables: {
     var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_compilar(documento);
     se (nao tabelas.valid): { retornar tabelas; };
-    para (no_ast em programa.itens): {
-        tabelas = nsl_ir_ast_processar_no(no_ast, programa, tabelas);
-    };
+    tabelas = nsl_ir_tabelas_ast_anexar(tabelas, programa);
     tabelas.valid = nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(documento.properties));
     se (nao tabelas.valid): {
         tabelas.diagnostics = ["NSL-IR-TABLE-016: metadados extraídos da Style-AST são inválidos."];
