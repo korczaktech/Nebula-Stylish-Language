@@ -3,6 +3,7 @@ importar nsl_style_ir(StyleIRProperty);
 importar nsl_style_ir(StyleIRBuildResult);
 importar nsl_style_ir(StyleIRBinding);
 importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_style_ir(nsl_style_ir_contar_properties);
 importar nsl_style_ir(nsl_style_ir_validar);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
@@ -84,13 +85,6 @@ publico estrutura StyleIRResourceEntry: {
     resource_value: texto;
 };
 
-publico estrutura StyleIRCompleteBuildResult: {
-    ok: booleano,
-    document: StyleIRDocument,
-    tables: StyleIRSpecializedTables,
-    diagnostics: lista_texto;
-};
-
 publico estrutura StyleIRSpecializedTables: {
     colors: lista_StyleIRColorEntry,
     dimensions: lista_StyleIRDimensionEntry,
@@ -105,6 +99,13 @@ publico estrutura StyleIRSpecializedTables: {
     modules: lista_StyleIRModuleEntry,
     resources: lista_StyleIRResourceEntry,
     valid: booleano,
+    diagnostics: lista_texto;
+};
+
+publico estrutura StyleIRCompleteBuildResult: {
+    ok: booleano,
+    document: StyleIRDocument,
+    tables: StyleIRSpecializedTables,
     diagnostics: lista_texto;
 };
 
