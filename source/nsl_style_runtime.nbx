@@ -13,6 +13,7 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(converter_d64);
+importar runtime_texto(ResultadoDecimal);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(remover_prefixo);
 
@@ -213,7 +214,7 @@ funcao nsl_runtime_fracao(progresso_milli: u64) -> d64: {
         digitos = "0" + digitos;
     };
     var fracao_texto: texto = "0." + digitos;
-    var resultado = converter_d64(fracao_texto);
+    var resultado: ResultadoDecimal = converter_d64(fracao_texto);
     retornar resultado.valor;
 };
 
@@ -224,8 +225,8 @@ funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: 
         se (progresso_milli >= 1000): { retornar fim; };
         retornar inicio;
     };
-    var decimal_inicio = converter_d64(numero_inicio);
-    var decimal_fim = converter_d64(numero_fim);
+    var decimal_inicio: ResultadoDecimal = converter_d64(numero_inicio);
+    var decimal_fim: ResultadoDecimal = converter_d64(numero_fim);
     se (nao decimal_inicio.ok ou nao decimal_fim.ok ou nao decimal_inicio.finito ou nao decimal_fim.finito): {
         se (progresso_milli >= 1000): { retornar fim; };
         retornar inicio;
