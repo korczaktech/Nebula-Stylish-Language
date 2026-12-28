@@ -22,7 +22,7 @@ publico estrutura ParseResult: {
 };
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
-global variavel parser_arquivo: conteudo = "";
+global variavel parser_arquivo: texto = "";
 global variavel parser_diagnosticos: lista_Diagnostic = [];
 global variavel parser_falhou: booleano = falso;
 funcao anexar_token(a: lista_Token, b: lista_Token) -> lista_Token: { retornar a + b; };
@@ -132,7 +132,7 @@ funcao parser_parse_item() -> Node: {
         retornar Node(tipo = NodeKind.Propriedade, nome = "<invalido>", argumentos = [], propriedades = [], filhos = [], valor = valor_vazio, caminho = "", intervalo = t.intervalo);
     };
     parser_indice = parser_indice + 1;
-    var nome: conteudo = t.lexema;
+    var nome: texto = t.lexema;
     se (parser_aceitar("(")): {
         var args: lista_Argument = parser_parse_argumentos();
         parser_esperar(")");
@@ -174,13 +174,13 @@ publico funcao parser_analisar(codigo: texto, arquivo: texto) -> ParseResult: {
     };
     var inicio: SourcePosition = parser_atual().intervalo.inicio;
     parser_esperar("nsl");
-    var raiz: conteudo = parser_atual().lexema;
+    var raiz: texto = parser_atual().lexema;
     se (raiz != "programa-base" e raiz != "visual"): {
         parser_esperar("programa-base ou visual");
     };
     parser_indice = parser_indice + 1;
     parser_esperar("(");
-    var nome: conteudo = parser_atual().lexema;
+    var nome: texto = parser_atual().lexema;
     parser_indice = parser_indice + 1;
     parser_esperar(")");
     parser_esperar(":");

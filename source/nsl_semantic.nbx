@@ -80,7 +80,8 @@ funcao cor_hex_valida(valor: texto) -> booleano: {
     var indice: u64 = 1;
     enquanto (indice < total): {
         var c: car = caractere_em_byte(valor, indice);
-        se (nao eh_digito_ascii(c) e nao (c >= 'a' e c <= 'f') e nao (c >= 'A' e c <= 'F')): { retornar falso; };
+        var caractere_hex: texto = car_para_texto(c);
+        se (nao eh_digito_ascii(c) e nao comeca_com("abcdef", caractere_hex) e nao comeca_com("ABCDEF", caractere_hex)): { retornar falso; };
         indice = indice + 1;
     };
     retornar verdadeiro;
