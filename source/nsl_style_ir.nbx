@@ -321,7 +321,7 @@ publico funcao nsl_style_ir_serializar(documento: StyleIRDocument) -> StyleIRTex
     se (nao validacao.ok): {
         retornar StyleIRTextResult(ok = falso, text = "", diagnostics = validacao.diagnostics);
     };
-    var texto_serializado: texto = "NSL-STYLE-IR|1|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_nodes(documento.nodes)) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_properties(documento.properties)) + "\n";
+    var texto_serializado: texto = "NSL-STYLE-IR|" + nsl_style_ir_numero_para_texto(documento.version) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_nodes(documento.nodes)) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_properties(documento.properties)) + "\n";
     para (no em documento.nodes): {
         texto_serializado = texto_serializado + "N|" + nsl_style_ir_numero_para_texto(no.id) + "|" + nsl_style_ir_numero_para_texto(no.element_id) + "|" + nsl_style_ir_escapar(no.tag) + "|" + nsl_style_ir_escapar(no.reference) + "|" + nsl_style_ir_numero_para_texto(no.property_start) + "|" + nsl_style_ir_numero_para_texto(no.property_count) + "\n";
     };
