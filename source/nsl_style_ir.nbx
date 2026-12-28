@@ -150,7 +150,7 @@ funcao nsl_style_ir_desescapar(valor: texto) -> texto: {
     retornar resultado;
 };
 
-funcao nsl_style_ir_numero_texto(valor: texto) -> u64: {
+publico funcao nsl_style_ir_numero_texto(valor: texto) -> u64: {
     var caracteres: lista_car = caracteres_texto(valor);
     var total: u64 = tamanho_lista_car(caracteres);
     var indice: u64 = 0;
