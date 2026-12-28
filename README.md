@@ -56,6 +56,7 @@ As suítes separadas mantêm o limite de passos do interpretador sob controle. E
 - [Arquitetura da Fase 3](docs/ARQUITETURA-FASE-3.md)
 - [Arquitetura da Fase 4](docs/ARQUITETURA-FASE-4.md)
 - [Contrato NSL–NML Style-IR v2](docs/CONTRATO-NSL-NML.md)
+- [Integração do ecossistema](docs/INTEGRACAO-ECOSSISTEMA.md)
 - [Motores nativos e ABI](native/README.md)
 - [Gramática formal](docs/GRAMATICA-NSL-FASE-1.md)
 - [Arquitetura da Fase 1](docs/ARQUITETURA-FASE-1.md)
