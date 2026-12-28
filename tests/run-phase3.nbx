@@ -1,4 +1,5 @@
 importar sistema(exibir_linha);
+importar runtime_texto(substituir_texto);
 importar nsl_ast(ValueKind);
 importar nsl_ast(Value);
 importar nsl_ast(SourcePosition);
@@ -22,6 +23,8 @@ importar nsl_style_ir_tables(StyleIRCompleteBuildResult);
 importar nsl_style_ir_tables(nsl_style_ir_compilar_com_tabelas);
 importar nsl_style_ir_tables(nsl_ir_tabelas_compilar);
 importar nsl_style_ir_tables(nsl_ir_tabelas_validar);
+importar nsl_style_ir_tables(nsl_style_ir_serializar_com_tabelas);
+importar nsl_style_ir_tables(nsl_style_ir_desserializar_com_tabelas);
 importar nsl_nml_adapter(NslNmlAdapterResult);
 importar nsl_nml_adapter(nsl_nml_adapter_exportar);
 importar nsl_style_runtime(NslRuntimeElement);
@@ -114,6 +117,19 @@ funcao principal() -> i32: {
     verificar(tabelas_especializadas.adaptations[0].adaptation_name == "adaptacao:compacta", "Tabela de adaptações preserva breakpoint");
     verificar(tabelas_especializadas.modules[0].module_name == "tema-base", "Tabela de módulos registra importação");
     verificar(tabelas_especializadas.resources[0].resource_value == "assets/icone.bin", "Tabela de recursos preserva referência de arquivo");
+
+    var wire_v2: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(ir_tabelas_base.document, tabelas_especializadas);
+    verificar(wire_v2.ok, "Serializador v2 inclui as doze tabelas especializadas");
+    verificar(wire_v2.text != "" e wire_v2.text != serializado.text, "Formato v2 é distinto do contrato legado v1");
+    var roundtrip_v2: StyleIRCompleteBuildResult = nsl_style_ir_desserializar_com_tabelas(wire_v2.text);
+    verificar(roundtrip_v2.ok, "Desserializador v2 reconstrói documento e tabelas especializadas");
+    verificar(roundtrip_v2.document.version == 2, "Round-trip preserva versão 2 do contrato");
+    verificar(roundtrip_v2.tables.colors[0].argb == tabelas_especializadas.colors[0].argb, "Round-trip v2 preserva cores normalizadas");
+    verificar(roundtrip_v2.tables.dimensions[0].unit == "dp", "Round-trip v2 preserva unidades dimensionais");
+    verificar(roundtrip_v2.tables.states[0].state_name == "estado:pressionado", "Round-trip v2 preserva metadados de estado");
+    verificar(roundtrip_v2.tables.resources[0].resource_value == "assets/icone.bin", "Round-trip v2 preserva recursos");
+    var wire_v2_truncado: StyleIRCompleteBuildResult = nsl_style_ir_desserializar_com_tabelas(substituir_texto(wire_v2.text, "X|END|", "X|CUT|"));
+    verificar(nao wire_v2_truncado.ok, "Desserializador v2 rejeita tabela truncada sem marcador final");
 
     var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
     verificar(serializado.ok, "Serializador gera formato portátil");
