@@ -1,0 +1,78 @@
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(StyleIRProperty);
+importar nsl_style_ir(StyleIRNode);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(nsl_style_ir_validar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+
+publico estrutura NslNmlProperty: {
+    element_id: u64,
+    name: texto,
+    value: texto,
+    value_kind: texto,
+    priority: u64;
+};
+
+publico estrutura NslNmlAdapterResult: {
+    ok: booleano,
+    properties: lista_NslNmlProperty,
+    diagnostics: lista_texto;
+};
+
+funcao nsl_nml_nome_propriedade(nome: texto) -> texto: {
+    se (nome == "fundo"): { retornar "cor_fundo"; };
+    se (nome == "cor_texto"): { retornar "cor_texto"; };
+    se (nome == "cor_borda"): { retornar "cor_borda"; };
+    se (nome == "largura_borda"): { retornar "largura_borda"; };
+    se (nome == "raio"): { retornar "raio"; };
+    se (nome == "opacidade"): { retornar "opacidade"; };
+    se (nome == "largura"): { retornar "largura"; };
+    se (nome == "altura"): { retornar "altura"; };
+    se (nome == "min_largura"): { retornar "min_largura"; };
+    se (nome == "max_largura"): { retornar "max_largura"; };
+    se (nome == "min_altura"): { retornar "min_altura"; };
+    se (nome == "max_altura"): { retornar "max_altura"; };
+    se (nome == "margem"): { retornar "margem"; };
+    se (nome == "preenchimento"): { retornar "preenchimento"; };
+    se (nome == "espacamento"): { retornar "espacamento"; };
+    se (nome == "direcao"): { retornar "direcao"; };
+    se (nome == "alinhamento"): { retornar "alinhamento"; };
+    se (nome == "distribuicao"): { retornar "distribuicao"; };
+    se (nome == "proporcao"): { retornar "proporcao"; };
+    se (nome == "posicao_x"): { retornar "posicao_x"; };
+    se (nome == "posicao_y"): { retornar "posicao_y"; };
+    se (nome == "recurso"): { retornar "recurso"; };
+    retornar "";
+};
+
+publico funcao nsl_nml_adapter_exportar(documento: StyleIRDocument) -> NslNmlAdapterResult: {
+    var validacao: StyleIRBuildResult = nsl_style_ir_validar(documento);
+    se (nao validacao.ok): {
+        retornar NslNmlAdapterResult(ok = falso, properties = [], diagnostics = ["NSL-NML-001: Style-IR inválida."]);
+    };
+    var resultado: lista_NslNmlProperty = [];
+    var avisos: lista_texto = [];
+    para (no em documento.nodes): {
+        var indice: u64 = no.property_start;
+        enquanto (indice < no.property_start + no.property_count): {
+            var propriedade: StyleIRProperty = documento.properties[indice];
+            var nome_nml: texto = nsl_nml_nome_propriedade(propriedade.name);
+            se (nome_nml == ""): {
+                avisos = avisos + ["NSL-NML-002: propriedade preservada na IR, mas não mapeada pelo backend NML: " + propriedade.name];
+            }; senao: {
+                resultado = resultado + [NslNmlProperty(
+                    element_id = no.element_id, name = nome_nml,
+                    value = propriedade.value, value_kind = propriedade.value_kind,
+                    priority = propriedade.priority
+                )];
+            };
+            indice = indice + 1;
+        };
+    };
+    retornar NslNmlAdapterResult(ok = verdadeiro, properties = resultado, diagnostics = avisos);
+};
+
+publico funcao nsl_nml_adapter_serializar(documento: StyleIRDocument) -> StyleIRTextResult: {
+    retornar nsl_style_ir_serializar(documento);
+};
