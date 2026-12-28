@@ -110,6 +110,30 @@ funcao comando_check(caminho: texto) -> i32: {
     exibir_linha("NSL: projeto validado sem erros em " + nsl_texto_de_u64(contar_unidades(projeto.unidades)) + " arquivo(s).");
     retornar 0;
 };
+funcao comando_project_info(caminho: texto) -> i32: {
+    se (nao arquivo_existe_no_sistema(caminho)): {
+        exibir_linha("NSL: arquivo não encontrado: " + caminho);
+        retornar 1;
+    };
+    var projeto: ModuleProject = module_project_load(caminho);
+    se (nao projeto.valido): {
+        mostrar_diagnosticos(projeto.diagnosticos);
+        retornar 1;
+    };
+    exibir_linha("NSL-ROOT|" + projeto.raiz);
+    exibir_linha("NSL-ENTRY|" + projeto.entrada);
+    para (aplicacao em projeto.arquivos_aplicacao): {
+        exibir_linha("NSL-APPLICATION|" + aplicacao);
+    };
+    para (visual em projeto.arquivos_visuais): {
+        exibir_linha("NSL-VISUAL|" + visual);
+    };
+    para (unidade em projeto.unidades): {
+        exibir_linha("NSL-DEPENDENCY|" + unidade.caminho);
+    };
+    retornar 0;
+};
+
 funcao comando_dependencias(caminho: texto) -> i32: {
     se (nao arquivo_existe_no_sistema(caminho)): {
         exibir_linha("NSL: arquivo não encontrado: " + caminho);
@@ -335,7 +359,7 @@ funcao comando_export_css(caminho: texto) -> i32: {
     retornar 0;
 };
 funcao texto_ajuda() -> texto: {
-    retornar "Nebula Stylish Language v1.0.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl dependencies <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl emit-ir-v2 <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl inspect-ir <arquivo.nslir>\n  nsl debug-ir <arquivo.nslir>\n  nsl export-css <arquivo.nslir>\n  nsl --version\n  nsl help";
+    retornar "Nebula Stylish Language v1.0.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl dependencies <arquivo.nsl>\n  nsl project-info <manifesto.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl emit-ir <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl emit-ir-v2 <arquivo.nsl> <estilo> <id> <tipo> <referencia> <tema|-> <largura> <altura> <orientacao> <densidade>\n  nsl inspect-ir <arquivo.nslir>\n  nsl debug-ir <arquivo.nslir>\n  nsl export-css <arquivo.nslir>\n  nsl --version\n  nsl help";
 };
 funcao executar() -> i32: {
     var args: lista_texto = obter_argumentos_cli();
@@ -350,6 +374,7 @@ funcao executar() -> i32: {
         caso "parse": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_parse(args[1]); };
         caso "check": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_check(args[1]); };
         caso "dependencies": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_dependencias(args[1]); };
+        caso "project-info": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_project_info(args[1]); };
         caso "resolve": { se (contar_textos(args) != 4): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_resolve(args[1], args[2], args[3]); };
         caso "inspect-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], falso); };
         caso "debug-ir": { se (contar_textos(args) != 2): { exibir_linha(texto_ajuda()); retornar 2; }; retornar comando_inspect_ir(args[1], verdadeiro); };
