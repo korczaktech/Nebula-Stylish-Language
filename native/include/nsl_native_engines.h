@@ -84,11 +84,29 @@ int32_t nsl_skia_gpu_render_rect(
     size_t pixel_capacity
 );
 
+int32_t nsl_skia_render_glyphs(
+    uint32_t width, uint32_t height, uint32_t argb,
+    const char *font_path, double pixel_size,
+    double origin_x, double origin_y,
+    const NslGlyph *glyphs, size_t glyph_count,
+    uint32_t *pixels, size_t pixel_capacity
+);
+
+int32_t nsl_skia_gpu_render_glyphs(
+    uint32_t width, uint32_t height, uint32_t argb,
+    const char *font_path, double pixel_size,
+    double origin_x, double origin_y,
+    const NslGlyph *glyphs, size_t glyph_count,
+    uint32_t *pixels, size_t pixel_capacity
+);
+
 /* ABI adaptors used by Nebula's lista<T> (NebulaLista). */
 int64_t nebula_nsl_taffy_compute(NslNebulaList nodes, double width, double height, NslNebulaList layouts);
 int64_t nebula_nsl_harfbuzz_shape(NslNebulaList glyphs, const char *font_path, const char *utf8_text, double pixel_size);
 int64_t nebula_nsl_skia_render_rect(NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb, double left, double top, double rect_width, double rect_height);
 int64_t nebula_nsl_skia_gpu_render_rect(NslNebulaList pixels, uint64_t width, uint64_t height, uint64_t argb, double left, double top, double rect_width, double rect_height);
+int64_t nebula_nsl_skia_render_glyphs(NslNebulaList pixels, NslNebulaList glyphs, uint64_t width, uint64_t height, uint64_t argb, const char *font_path, double pixel_size, double origin_x, double origin_y);
+int64_t nebula_nsl_skia_gpu_render_glyphs(NslNebulaList pixels, NslNebulaList glyphs, uint64_t width, uint64_t height, uint64_t argb, const char *font_path, double pixel_size, double origin_x, double origin_y);
 
 #ifdef __cplusplus
 }
