@@ -4,6 +4,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 OUTPUT="${1:-$ROOT/build/nsl}"
 NEBULA="${NEBULA:-nebula}"
 CC="${CC:-cc}"
+CFLAGS="${CFLAGS:--std=c11 -O2 -DNDEBUG}"
+read -r -a CFLAGS_ARRAY <<< "$CFLAGS"
 command -v "$NEBULA" >/dev/null 2>&1 || { echo "Nebula é necessário somente durante a compilação do binário NSL." >&2; exit 1; }
 command -v "$CC" >/dev/null 2>&1 || { echo "Compilador C (cc) não encontrado." >&2; exit 1; }
 mkdir -p "$(dirname "$OUTPUT")"
@@ -13,7 +15,7 @@ cd "$ROOT"
 "$NEBULA" check source/nsl_main.nbx
 "$NEBULA" emit-c source/nsl_main.nbx -o "$C_FILE"
 cat "$ROOT/native/cli_engine_stubs.inc" >> "$C_FILE"
-"$CC" -std=c11 -O2 -DNDEBUG "$C_FILE" -o "$OUTPUT" -lm
+"$CC" "${CFLAGS_ARRAY[@]}" "$C_FILE" -o "$OUTPUT" -lm
 chmod 0755 "$OUTPUT"
 "$OUTPUT" --version | grep -Fq "NSL 1.0.0"
 "$OUTPUT" help >/dev/null
