@@ -42,7 +42,7 @@ As funções retornam diagnósticos; não alteram silenciosamente cores ou estil
 
 ## Compatibilidade de plataformas e ZenithOS
 
-`NslPlatformCapabilities` descreve capacidades de CPU, GPU, shaping, layout e framebuffer. `nsl_backend_selecionar` escolhe Skia GPU quando solicitada e disponível, com fallback explícito para Skia CPU; rejeita plataformas sem os requisitos mínimos de layout e shaping.
+`NslPlatformCapabilities` descreve alvo e capacidades de CPU, GPU, shaping, layout e framebuffer. `nsl_backend_selecionar` aceita os adaptadores validados `linux` e `zenithos`, escolhe Skia GPU quando solicitada e disponível, com fallback explícito para Skia CPU; rejeita plataformas sem os requisitos mínimos e alvos sem adaptador. Windows, macOS e Web ainda precisam de adaptadores próprios e não são declarados suportados.
 
 `nsl_zenithos_apresentar` conecta o resultado de pixels ao contrato nativo de framebuffer do Nebula: consulta `graphics_info`, valida os quatro campos `width`, `height`, `pixels_per_scanline` e `pixel_format`, confere a capacidade do buffer e chama `graphics_present`. O stride é medido em pixels por linha, o buffer contém valores `u64` cujo low 32 bits são ARGB32, e os formatos aceitos pelo kernel atual são 0 e 1. A validação pura está exposta em `nsl_zenithos_frame_validar` para teste sem framebuffer físico.
 
