@@ -354,6 +354,12 @@ publico funcao nsl_style_resolver_ambiente(programa: StyleProgram, nome_estilo: 
     retornar nsl_style_resolver_cascata(programa, nome_estilo, tipo_elemento, referencia, faixa_escolhida, estado_ativo, tema_ativo);
 };
 
+publico funcao nsl_tema_existe_projeto(projeto: ModuleProject, nome: texto) -> booleano: {
+    para (unidade em projeto.unidades): {
+        se (nsl_tema_existe(unidade.programa.itens, nome)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
 publico funcao nsl_style_resolver_projeto_cascata(projeto: ModuleProject, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
     var itens: lista_Node = [];
     var raiz: texto = "visual";
