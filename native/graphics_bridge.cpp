@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <dlfcn.h>
 #include <cstring>
 #include <vector>
 
@@ -22,12 +23,18 @@
 #include "gpu/ganesh/GrDirectContext.h"
 #include "gpu/ganesh/gl/GrGLDirectContext.h"
 #include "gpu/ganesh/gl/GrGLInterface.h"
-#include "gpu/ganesh/gl/egl/GrGLMakeEGLInterface.h"
+#include "gpu/ganesh/gl/GrGLAssembleInterface.h"
 #include "gpu/ganesh/SkSurfaceGanesh.h"
 
 #define EGL_EGLEXT_PROTOTYPES 1
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+
+static GrGLFuncPtr nsl_egl_get_proc(void *, const char name[]) {
+    auto proc = eglGetProcAddress(name);
+    if (proc) return reinterpret_cast<GrGLFuncPtr>(proc);
+    return reinterpret_cast<GrGLFuncPtr>(dlsym(RTLD_DEFAULT, name));
+}
 
 static SkColor to_sk_color(uint32_t argb) {
     return SkColorSetARGB(
@@ -203,7 +210,7 @@ extern "C" int32_t nsl_skia_gpu_render_rect(
 
     int32_t result = 0;
     {
-        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLInterfaces::MakeEGL());
+        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLMakeAssembledInterface(nullptr, nsl_egl_get_proc));
         if (!gr_context) {
             result = -8;
         } else {
@@ -437,7 +444,7 @@ extern "C" int32_t nsl_skia_gpu_render_glyphs(
     }
     int32_t result = 0;
     {
-        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLMakeEGLInterface());
+        sk_sp<GrDirectContext> gr_context = GrDirectContexts::MakeGL(GrGLMakeAssembledInterface(nullptr, nsl_egl_get_proc));
         if (!gr_context) result = -8;
         else {
             const SkImageInfo info = SkImageInfo::MakeN32Premul(
