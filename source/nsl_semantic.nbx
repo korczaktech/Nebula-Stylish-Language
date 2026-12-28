@@ -152,8 +152,14 @@ funcao numero_inteiro_nao_negativo(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
     var total: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
     se (total == 0 ou total > 9): { retornar falso; };
+    retornar verdadeiro;
+};
+funcao numero_inteiro_1_1000(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou contem_texto(valor.conteudo, ".") ou comeca_com(valor.conteudo, "-")): { retornar falso; };
+    var tamanho: u64 = tamanho_lista_car(caracteres_texto(valor.conteudo));
+    se (tamanho == 0 ou tamanho > 4): { retornar falso; };
     var numero: u64 = numero_prefixo_inteiro(valor.conteudo);
-    retornar numero >= 0;
+    retornar numero > 0 e numero <= 1000;
 };
 funcao dimensao_deve_ser_nao_negativa(nome: texto) -> booleano: {
     retornar nome == "largura" ou nome == "altura" ou nome == "largura_minima" ou nome == "largura_maxima" ou nome == "altura_minima" ou nome == "altura_maxima" ou nome == "preenchimento" ou nome == "espacamento" ou nome == "raio" ou nome == "borda_largura" ou nome == "espessura_borda" ou nome == "sombra_desfoque" ou nome == "sombra_expansao" ou nome == "tamanho_fonte" ou nome == "largura_minima_tela" ou nome == "largura_maxima_tela" ou nome == "altura_minima_tela" ou nome == "altura_maxima_tela";
@@ -207,7 +213,7 @@ funcao cor_alpha_valida(valor: Value) -> booleano: {
     se (valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0"): { retornar verdadeiro; };
     var caracteres_alpha: lista_car = caracteres_texto(valor.conteudo);
     var total_alpha: u64 = tamanho_lista_car(caracteres_alpha);
-    se (total_alpha < 3 ou total_alpha > 6 ou caracteres_alpha[1] != '.'): { retornar falso; };
+    se (total_alpha < 3 ou total_alpha > 7 ou caracteres_alpha[1] != '.'): { retornar falso; };
     var parte_inteira: texto = car_para_texto(caracteres_alpha[0]);
     se (parte_inteira != "0" e parte_inteira != "1"): { retornar falso; };
     var indice_alpha: u64 = 2;
@@ -274,6 +280,9 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     se (nome == "atraso" e valor.tipo == ValueKind.Numero e comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "opacidade" e valor.tipo == ValueKind.Numero): { retornar cor_alpha_valida(valor); };
     se (tipo == PropertyType.Dimensao e valor.tipo == ValueKind.Numero e dimensao_deve_ser_nao_negativa(nome) e comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (nome == "peso_fonte" e nao numero_inteiro_1_1000(valor)): { retornar falso; };
+    se (nome == "altura_linha" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") or valor.conteudo == "0")): { retornar falso; };
+    se (nome == "escala" e valor.tipo == ValueKind.Numero e (comeca_com(valor.conteudo, "-") or valor.conteudo == "0")): { retornar falso; };
     se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
         var unidade: texto = sufixo_numero(valor.conteudo);
         se (nome == "rotacao"): { retornar unidade == "" ou unidade == "deg"; };
