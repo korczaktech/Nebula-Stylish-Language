@@ -1,0 +1,152 @@
+importar sistema(exibir_linha);
+importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_ast(SourcePosition);
+importar nsl_ast(SourceSpan);
+importar nsl_parser(ParseResult);
+importar nsl_parser(parser_analisar);
+importar nsl_semantic(SemanticResult);
+importar nsl_semantic(semantic_analyze);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(StyleProperty);
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_style_ir(nsl_style_ir_validar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+importar nsl_style_ir(nsl_style_ir_desserializar);
+importar nsl_nml_adapter(NslNmlAdapterResult);
+importar nsl_nml_adapter(nsl_nml_adapter_exportar);
+importar nsl_style_runtime(NslRuntimeElement);
+importar nsl_style_runtime(NslRuntimeContext);
+importar nsl_style_runtime(NslRuntimeCompileResult);
+importar nsl_style_runtime(NslRuntimeKeyframe);
+importar nsl_style_runtime(NslRuntimeAnimation);
+importar nsl_style_runtime(NslRuntimeAnimationResult);
+importar nsl_style_runtime(nsl_runtime_compilar);
+importar nsl_style_runtime(nsl_runtime_viewport_atualizar);
+importar nsl_style_runtime(nsl_runtime_estado_atualizar);
+importar nsl_style_runtime(nsl_runtime_animacao_validar);
+importar nsl_style_runtime(nsl_runtime_animacao_avancar);
+importar nsl_diagnostics(nsl_texto_de_u64);
+
+global variavel testes_total: u64 = 0;
+global variavel testes_falhas: u64 = 0;
+
+funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
+    testes_total = testes_total + 1;
+    se (nao condicao): {
+        testes_falhas = testes_falhas + 1;
+        exibir_linha("FALHA: " + descricao);
+    };
+};
+
+funcao contar_propriedades(valores: lista_StyleProperty) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao principal() -> i32: {
+    var posicao: SourcePosition = SourcePosition(linha = 1, coluna = 1, deslocamento = 0);
+    var intervalo: SourceSpan = SourceSpan(inicio = posicao, fim = posicao);
+    var propriedades: lista_StyleProperty = [
+        StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#3157D5", itens = [], intervalo = intervalo), origem = "regra", prioridade = 4),
+        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.9", itens = [], intervalo = intervalo), origem = "estado:ativo", prioridade = 6)
+    ];
+    var binding: StyleIRBinding = StyleIRBinding(
+        element_id = 42, tag = "botao", reference = "@botao.confirmar",
+        styles = StyleSet(propriedades = propriedades)
+    );
+    var compilado: StyleIRBuildResult = nsl_style_ir_compilar([binding]);
+    verificar(compilado.ok, "Builder produz Style-IR válida");
+    verificar(compilado.document.version == 1, "Style-IR usa versão de contrato 1");
+    verificar(compilado.document.nodes[0].element_id == 42, "Style-IR preserva ID do elemento NML");
+    verificar(compilado.document.nodes[0].property_count == 2, "Builder registra intervalo contíguo de propriedades");
+    verificar(compilado.document.properties[1].priority == 6, "Builder preserva prioridade da cascata");
+
+    var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
+    verificar(serializado.ok, "Serializador gera formato portátil");
+    verificar(serializado.text != "", "Serialização não é vazia");
+    var desserializado: StyleIRBuildResult = nsl_style_ir_desserializar(serializado.text);
+    verificar(desserializado.ok, "Desserializador reconstrói Style-IR");
+    verificar(desserializado.document.nodes[0].element_id == 42, "Round-trip preserva associação com elemento");
+    verificar(desserializado.document.properties[0].value == "#3157D5", "Round-trip preserva valores");
+    verificar(desserializado.document.properties[1].priority == 6, "Round-trip preserva precedência");
+
+    var truncado: StyleIRBuildResult = nsl_style_ir_desserializar(
+        "NSL-STYLE-IR|1|1|1\nN|1|42|botao|@botao.confirmar|0|1\n"
+    );
+    verificar(nao truncado.ok, "Desserializador rejeita contagem de propriedades divergente");
+
+    var adaptado: NslNmlAdapterResult = nsl_nml_adapter_exportar(desserializado.document);
+    verificar(adaptado.ok, "Adaptador NML aceita Style-IR validada");
+    verificar(adaptado.properties[0].name == "cor_fundo", "Adaptador normaliza fundo para cor_fundo");
+    verificar(adaptado.properties[0].element_id == 42, "Adaptador preserva ID de destino");
+
+    var fonte_runtime: texto = "nsl visual(runtime): { estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; tema(claro): {}; };";
+    var parse_runtime: ParseResult = parser_analisar(fonte_runtime, "<runtime-phase3>");
+    verificar(parse_runtime.valido, "Parser aceita fixture de runtime");
+    se (parse_runtime.valido): {
+        var sem_runtime: SemanticResult = semantic_analyze(parse_runtime.programa, "<runtime-phase3>");
+        verificar(sem_runtime.valido, "Fixture de runtime passa pela semântica");
+        var elemento_runtime: NslRuntimeElement = NslRuntimeElement(
+            element_id = 99, tag = "botao", style_name = "", reference = "@botao.confirmar",
+            states = ["pressionado"]
+        );
+        var contexto: NslRuntimeContext = NslRuntimeContext(
+            program = parse_runtime.programa, elements = [elemento_runtime],
+            width = 400, height = 800, density_milli = 1000,
+            orientation = "retrato", theme = "claro", generation = 0, lifecycle = "active"
+        );
+        var runtime_inicial: NslRuntimeCompileResult = nsl_runtime_compilar(contexto);
+        verificar(runtime_inicial.ok, "Runtime compila estilos por elemento");
+        verificar(runtime_inicial.styles.nodes[0].element_id == 99, "Runtime associa Style-IR ao ID NML");
+        var viewport_atualizado: NslRuntimeCompileResult = nsl_runtime_viewport_atualizar(
+            contexto, 500, 800, 1000, "retrato"
+        );
+        verificar(viewport_atualizado.ok, "Runtime recalcula estilos após mudança de viewport");
+        verificar(viewport_atualizado.context.generation == 1, "Atualização responsiva incrementa geração");
+        verificar(contar_propriedades(viewport_atualizado.styles.properties) >= 2, "Faixa responsiva e estado geram propriedades");
+        var estado_normal: NslRuntimeCompileResult = nsl_runtime_estado_atualizar(
+            contexto, 99, []
+        );
+        verificar(estado_normal.ok, "Runtime atualiza estados visuais");
+        verificar(estado_normal.styles.nodes[0].element_id == 99, "Atualização de estado mantém associação");
+    };
+
+    var quadros: lista_NslRuntimeKeyframe = [
+        NslRuntimeKeyframe(property = "opacidade", percentage = 0, value_kind = "numero", value = "0"),
+        NslRuntimeKeyframe(property = "opacidade", percentage = 100, value_kind = "numero", value = "1")
+    ];
+    var animacao: NslRuntimeAnimation = NslRuntimeAnimation(
+        element_id = 42, duration_ms = 1000, delay_ms = 100, repeat_count = 0,
+        elapsed_ms = 0, alternate = falso, lifecycle = "created", keyframes = quadros
+    );
+    verificar(nsl_runtime_animacao_validar(animacao), "Validador aceita keyframes ordenados");
+    var meio: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(animacao, 600);
+    verificar(meio.ok, "Runtime avança animação");
+    verificar(meio.frame.progress_milli == 500, "Runtime calcula progresso considerando atraso");
+    verificar(meio.frame.properties[0].value != "0" e meio.frame.properties[0].value != "1", "Runtime interpola valores numéricos");
+    var fim: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(meio.animation, 600);
+    verificar(fim.ok e fim.frame.finished, "Runtime encerra animação após duração");
+
+    var quadros_invalidos: lista_NslRuntimeKeyframe = [
+        NslRuntimeKeyframe(property = "opacidade", percentage = 100, value_kind = "numero", value = "1"),
+        NslRuntimeKeyframe(property = "opacidade", percentage = 0, value_kind = "numero", value = "0")
+    ];
+    var animacao_invalida: NslRuntimeAnimation = NslRuntimeAnimation(
+        element_id = 42, duration_ms = 1000, delay_ms = 0, repeat_count = 0,
+        elapsed_ms = 0, alternate = falso, lifecycle = "created", keyframes = quadros_invalidos
+    );
+    verificar(nao nsl_runtime_animacao_validar(animacao_invalida), "Validador rejeita keyframes fora de ordem");
+
+    se (testes_falhas == 0): {
+        exibir_linha("NSL phase 3 tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
+        retornar 0;
+    };
+    exibir_linha("NSL phase 3 tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
+    retornar 1;
+};
