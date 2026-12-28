@@ -156,7 +156,9 @@ funcao scanner_referencia(inicio: SourcePosition) -> vazio: {
 };
 publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
     exibir_linha("SCAN A");
-    scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, tamanho = tamanho_bytes_texto(codigo), indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
+    var tamanho_local: u64 = tamanho_bytes_texto(codigo);
+    exibir_linha("SCAN A2");
+    scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, tamanho = tamanho_local, indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
     enquanto (scanner_existe()): {
         scanner_espacos();
         se (nao scanner_existe()): { parar; };
