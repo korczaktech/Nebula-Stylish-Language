@@ -233,6 +233,13 @@ funcao principal() -> i32: {
         verificar(sem_recursos.valido, "Semântica valida estados, animações, transições e adaptações");
     };
 
+    var fonte_faixa_ruim: texto = "nsl visual(faixa-invalida): { adaptacao(layout, @coluna.conteudo): { faixa(sem-condicao): { aplicar: { direcao: \"coluna\"; }; }; }; };";
+    var parse_faixa_ruim: ParseResult = parser_analisar(fonte_faixa_ruim, "<invalid-range>");
+    se (parse_faixa_ruim.valido): {
+        var sem_faixa_ruim: SemanticResult = semantic_analyze(parse_faixa_ruim.programa, "<invalid-range>");
+        verificar(nao sem_faixa_ruim.valido, "Semântica rejeita faixa responsiva sem condição ambiental");
+    }; senao: { verificar(falso, "Parser aceita sintaxe do teste de faixa responsiva"); };
+
     var fonte_gradiente_ruim: texto = "nsl visual(gradiente-invalido): { estilo(fundo): { fundo_gradiente: linear(cores: [\"#3157D5\"]); }; };";
     var parse_gradiente_ruim: ParseResult = parser_analisar(fonte_gradiente_ruim, "<invalid-gradient>");
     se (parse_gradiente_ruim.valido): {
