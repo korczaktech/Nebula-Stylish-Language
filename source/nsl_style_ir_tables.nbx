@@ -661,6 +661,18 @@ funcao nsl_ir_ast_adicionar_propriedades(
                 priority = 4, origin = nome_contexto
             )];
         };
+        se (categoria == "layout"): {
+            atualizado.layouts = atualizado.layouts + [StyleIRLayoutEntry(
+                node_id = node_id, property_index = property_index,
+                property_name = propriedade_ast.nome, value = propriedade_ast.valor.conteudo
+            )];
+        };
+        se (categoria == "tipografia"): {
+            atualizado.typography = atualizado.typography + [StyleIRTypographyEntry(
+                node_id = node_id, property_index = property_index,
+                property_name = propriedade_ast.nome, value = propriedade_ast.valor.conteudo
+            )];
+        };
         se (propriedade_ast.nome == "recurso" ou propriedade_ast.nome == "imagem" ou
             propriedade_ast.nome == "fonte_recurso"): {
             atualizado.resources = atualizado.resources + [StyleIRResourceEntry(
@@ -760,6 +772,14 @@ funcao nsl_ir_ast_processar_no(
         atualizado = nsl_ir_ast_adicionar_propriedades(
             no.filhos, 0, 0, "recurso", no.nome, atualizado
         );
+        se (no.nome == "estilo"): {
+            atualizado = nsl_ir_ast_adicionar_propriedades(
+                no.filhos, 0, 0, "layout", no.nome, atualizado
+            );
+            atualizado = nsl_ir_ast_adicionar_propriedades(
+                no.filhos, 0, 0, "tipografia", no.nome, atualizado
+            );
+        };
     };
     para (filho_ast em no.filhos): {
         atualizado = nsl_ir_ast_processar_no(filho_ast, programa, atualizado);
