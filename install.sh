@@ -34,6 +34,7 @@ if [[ "$VERSION" != "latest" ]]; then
   git -C "$CLONE_DIR" submodule update --init --recursive
 fi
 [[ -f "$CLONE_DIR/source/nsl_main.nbx" ]] || fail "o pacote baixado não contém o ponto de entrada do compilador."
+nebula run "$CLONE_DIR/source/nsl_main.nbx" --version >/dev/null || fail "o Nebula não conseguiu executar o compilador NSL baixado."
 
 NEXT_DIR="$SHARE_DIR/.nsl-install-new"
 rm -rf "$NEXT_DIR"
