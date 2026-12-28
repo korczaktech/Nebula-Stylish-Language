@@ -125,7 +125,7 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
 };
 
 funcao nsl_style_localizar_ref_rec(itens: lista_Node, prefixo: texto, referencia: texto) -> Node: {
-    for (no in itens): {
+    para (no em itens): {
         se (no.tipo == NodeKind.DeclaracaoBloco e no.nome == "estilo" e contar_argumentos_estilo(no.argumentos) == 1): {
             se (referencia == prefixo + "estilo." + no.argumentos[0].valor.conteudo): { retornar no; };
         };
