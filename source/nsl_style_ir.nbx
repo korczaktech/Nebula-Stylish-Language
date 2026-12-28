@@ -1,0 +1,374 @@
+importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_style_engine(StyleSet);
+importar nsl_style_engine(StyleProperty);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(juntar_caracteres);
+importar runtime_texto(substituir_texto);
+
+publico estrutura StyleIRDiagnostic: {
+    code: texto,
+    message: texto,
+    line: u64,
+    column: u64;
+};
+
+publico estrutura StyleIRNode: {
+    id: u64,
+    element_id: u64,
+    tag: texto,
+    reference: texto,
+    property_start: u64,
+    property_count: u64;
+};
+
+publico estrutura StyleIRProperty: {
+    node_id: u64,
+    name: texto,
+    value_kind: texto,
+    value: texto,
+    priority: u64,
+    origin: texto,
+    source_line: u64;
+};
+
+publico estrutura StyleIRDocument: {
+    version: u64,
+    nodes: lista_StyleIRNode,
+    properties: lista_StyleIRProperty,
+    valid: booleano,
+    diagnostics: lista_StyleIRDiagnostic;
+};
+
+publico estrutura StyleIRBinding: {
+    element_id: u64,
+    tag: texto,
+    reference: texto,
+    styles: StyleSet;
+};
+
+publico estrutura StyleIRBuildResult: {
+    ok: booleano,
+    document: StyleIRDocument,
+    diagnostics: lista_StyleIRDiagnostic;
+};
+
+publico estrutura StyleIRTextResult: {
+    ok: booleano,
+    text: texto,
+    diagnostics: lista_StyleIRDiagnostic;
+};
+
+publico funcao nsl_style_ir_documento_vazio() -> StyleIRDocument: {
+    retornar StyleIRDocument(version = 1, nodes = [], properties = [], valid = falso, diagnostics = []);
+};
+
+funcao nsl_style_ir_diagnostico(codigo: texto, mensagem: texto, linha: u64) -> StyleIRDiagnostic: {
+    retornar StyleIRDiagnostic(code = codigo, message = mensagem, line = linha, column = 1);
+};
+
+funcao nsl_style_ir_contar_nodes(valores: lista_StyleIRNode) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_style_ir_contar_properties(valores: lista_StyleIRProperty) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao nsl_style_ir_kind(valor: ValueKind) -> texto: {
+    combinar valor: {
+        caso ValueKind.Texto: { retornar "texto"; };
+        caso ValueKind.Numero: { retornar "numero"; };
+        caso ValueKind.Booleano: { retornar "booleano"; };
+        caso ValueKind.Nulo: { retornar "nulo"; };
+        caso ValueKind.Identificador: { retornar "identificador"; };
+        caso ValueKind.Referencia: { retornar "referencia"; };
+        caso ValueKind.Lista: { retornar "lista"; };
+        caso ValueKind.Chamada: { retornar "chamada"; };
+    };
+};
+
+funcao nsl_style_ir_escapar(valor: texto) -> texto: {
+    var resultado: texto = substituir_texto(valor, "%", "%25");
+    resultado = substituir_texto(resultado, "|", "%7C");
+    resultado = substituir_texto(resultado, "\\", "%5C");
+    resultado = substituir_texto(resultado, "\n", "%0A");
+    resultado = substituir_texto(resultado, "\r", "%0D");
+    retornar resultado;
+};
+
+funcao nsl_style_ir_desescapar(valor: texto) -> texto: {
+    var resultado: texto = substituir_texto(valor, "%0A", "\n");
+    resultado = substituir_texto(resultado, "%0D", "\r");
+    resultado = substituir_texto(resultado, "%7C", "|");
+    resultado = substituir_texto(resultado, "%5C", "\\");
+    resultado = substituir_texto(resultado, "%25", "%");
+    retornar resultado;
+};
+
+funcao nsl_style_ir_numero_texto(valor: texto) -> u64: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var indice: u64 = 0;
+    var numero: u64 = 0;
+    se (total == 0): { retornar 0; };
+    enquanto (indice < total): {
+        combinar car_para_texto(caracteres[indice]): {
+            caso "0": { numero = numero * 10; };
+            caso "1": { numero = numero * 10 + 1; };
+            caso "2": { numero = numero * 10 + 2; };
+            caso "3": { numero = numero * 10 + 3; };
+            caso "4": { numero = numero * 10 + 4; };
+            caso "5": { numero = numero * 10 + 5; };
+            caso "6": { numero = numero * 10 + 6; };
+            caso "7": { numero = numero * 10 + 7; };
+            caso "8": { numero = numero * 10 + 8; };
+            caso "9": { numero = numero * 10 + 9; };
+            padrao: { retornar 0; };
+        };
+        indice = indice + 1;
+    };
+    retornar numero;
+};
+
+funcao nsl_style_ir_campo(linha: texto, indice_campo: u64) -> texto: {
+    var caracteres: lista_car = caracteres_texto(linha);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var campo_atual: u64 = 0;
+    var resultado: lista_car = [];
+    var indice: u64 = 0;
+    enquanto (indice < total): {
+        se (car_para_texto(caracteres[indice]) == "|"): {
+            se (campo_atual == indice_campo): { retornar juntar_caracteres(resultado); };
+            campo_atual = campo_atual + 1;
+            resultado = [];
+        }; senao: {
+            se (campo_atual == indice_campo): { resultado = resultado + [caracteres[indice]]; };
+        };
+        indice = indice + 1;
+    };
+    se (campo_atual == indice_campo): { retornar juntar_caracteres(resultado); };
+    retornar "";
+};
+
+funcao nsl_style_ir_campos(linha: texto) -> u64: {
+    var total: u64 = 1;
+    para (caractere em caracteres_texto(linha)): {
+        se (car_para_texto(caractere) == "|"): { total = total + 1; };
+    };
+    retornar total;
+};
+
+funcao nsl_style_ir_diagnosticos_tem_erro(diagnosticos: lista_StyleIRDiagnostic) -> booleano: {
+    para (diagnostico em diagnosticos): { se (diagnostico.code != ""): { retornar verdadeiro; }; };
+    retornar falso;
+};
+
+publico funcao nsl_style_ir_validar(documento: StyleIRDocument) -> StyleIRBuildResult: {
+    var diagnosticos: lista_StyleIRDiagnostic = [];
+    var quantidade_nodes: u64 = nsl_style_ir_contar_nodes(documento.nodes);
+    var quantidade_properties: u64 = nsl_style_ir_contar_properties(documento.properties);
+    se (documento.version != 1): {
+        diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-001", "Versão de Style-IR não suportada.", 1)];
+    };
+    se (quantidade_nodes > 250000 ou quantidade_properties > 1000000): {
+        diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-002", "Limite de nós ou propriedades da Style-IR excedido.", 1)];
+    };
+    var ids: lista_texto = [];
+    var referencias_elemento: lista_texto = [];
+    para (no em documento.nodes): {
+        var id_texto: texto = nsl_style_ir_numero_para_texto(no.id);
+        var elemento_texto: texto = nsl_style_ir_numero_para_texto(no.element_id);
+        se (no.id == 0 ou no.element_id == 0 ou no.tag == ""): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-003", "Nó sem identidade ou tipo de elemento.", 1)];
+        };
+        se (contem(ids, id_texto) ou contem(referencias_elemento, elemento_texto)): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-004", "Identidade de nó ou elemento duplicada.", 1)];
+        };
+        ids = ids + [id_texto];
+        referencias_elemento = referencias_elemento + [elemento_texto];
+        se (no.property_start > quantidade_properties ou no.property_count > quantidade_properties - no.property_start): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-005", "Faixa contígua de propriedades fora dos limites.", 1)];
+        }; senao: {
+            var indice: u64 = no.property_start;
+            enquanto (indice < no.property_start + no.property_count): {
+                se (documento.properties[indice].node_id != no.id): {
+                    diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-006", "Tabela de propriedades não corresponde ao nó proprietário.", 1)];
+                };
+                indice = indice + 1;
+            };
+        };
+    };
+    para (propriedade em documento.properties): {
+        se (propriedade.name == "" ou propriedade.priority > 6): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-007", "Propriedade sem nome ou prioridade inválida.", propriedade.source_line)];
+        };
+        se (propriedade.value_kind != "texto" e propriedade.value_kind != "numero" e propriedade.value_kind != "booleano" e propriedade.value_kind != "nulo" e propriedade.value_kind != "identificador" e propriedade.value_kind != "referencia" e propriedade.value_kind != "lista" e propriedade.value_kind != "chamada"): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-008", "Tipo de valor desconhecido na Style-IR.", propriedade.source_line)];
+        };
+        se (nao contem(ids, nsl_style_ir_numero_para_texto(propriedade.node_id))): {
+            diagnosticos = diagnosticos + [nsl_style_ir_diagnostico("NSL-IR-009", "Propriedade aponta para nó inexistente.", propriedade.source_line)];
+        };
+    };
+    var valido: booleano = nao nsl_style_ir_diagnosticos_tem_erro(diagnosticos);
+    var resultado: StyleIRDocument = documento;
+    resultado.valid = valido;
+    resultado.diagnostics = diagnosticos;
+    retornar StyleIRBuildResult(ok = valido, document = resultado, diagnostics = diagnosticos);
+};
+
+publico funcao nsl_style_ir_numero_para_texto(valor: u64) -> texto: {
+    se (valor < 10): {
+        combinar valor: {
+            caso 0: { retornar "0"; };
+            caso 1: { retornar "1"; };
+            caso 2: { retornar "2"; };
+            caso 3: { retornar "3"; };
+            caso 4: { retornar "4"; };
+            caso 5: { retornar "5"; };
+            caso 6: { retornar "6"; };
+            caso 7: { retornar "7"; };
+            caso 8: { retornar "8"; };
+            caso 9: { retornar "9"; };
+            padrao: { retornar "0"; };
+        };
+    };
+    retornar nsl_style_ir_numero_para_texto(valor / 10) + nsl_style_ir_numero_para_texto(valor % 10);
+};
+
+funcao contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
+    retornar falso;
+};
+
+publico funcao nsl_style_ir_compilar(bindings: lista_StyleIRBinding) -> StyleIRBuildResult: {
+    var nos: lista_StyleIRNode = [];
+    var propriedades: lista_StyleIRProperty = [];
+    var proximo_id: u64 = 1;
+    para (binding em bindings): {
+        var inicio: u64 = nsl_style_ir_contar_properties(propriedades);
+        var quantidade: u64 = 0;
+        se (binding.element_id == 0 ou binding.tag == ""): {
+            var falha: StyleIRDocument = nsl_style_ir_documento_vazio();
+            falha.diagnostics = [nsl_style_ir_diagnostico("NSL-IR-010", "Binding exige ID e tipo de elemento.", 1)];
+            retornar StyleIRBuildResult(ok = falso, document = falha, diagnostics = falha.diagnostics);
+        };
+        para (propriedade em binding.styles.propriedades): {
+            propriedades = propriedades + [StyleIRProperty(
+                node_id = proximo_id, name = propriedade.nome,
+                value_kind = nsl_style_ir_kind(propriedade.valor.tipo),
+                value = propriedade.valor.conteudo,
+                priority = propriedade.prioridade, origin = propriedade.origem,
+                source_line = propriedade.valor.intervalo.inicio.linha
+            )];
+            quantidade = quantidade + 1;
+        };
+        nos = nos + [StyleIRNode(
+            id = proximo_id, element_id = binding.element_id, tag = binding.tag,
+            reference = binding.reference, property_start = inicio,
+            property_count = quantidade
+        )];
+        proximo_id = proximo_id + 1;
+    };
+    var documento: StyleIRDocument = StyleIRDocument(
+        version = 1, nodes = nos, properties = propriedades, valid = verdadeiro, diagnostics = []
+    );
+    retornar nsl_style_ir_validar(documento);
+};
+
+publico funcao nsl_style_ir_serializar(documento: StyleIRDocument) -> StyleIRTextResult: {
+    var validacao: StyleIRBuildResult = nsl_style_ir_validar(documento);
+    se (nao validacao.ok): {
+        retornar StyleIRTextResult(ok = falso, text = "", diagnostics = validacao.diagnostics);
+    };
+    var saida: texto = "NSL-STYLE-IR|1|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_nodes(documento.nodes)) + "|" + nsl_style_ir_numero_para_texto(nsl_style_ir_contar_properties(documento.properties)) + "\n";
+    para (no em documento.nodes): {
+        saida = saida + "N|" + nsl_style_ir_numero_para_texto(no.id) + "|" + nsl_style_ir_numero_para_texto(no.element_id) + "|" + nsl_style_ir_escapar(no.tag) + "|" + nsl_style_ir_escapar(no.reference) + "|" + nsl_style_ir_numero_para_texto(no.property_start) + "|" + nsl_style_ir_numero_para_texto(no.property_count) + "\n";
+    };
+    para (propriedade em documento.properties): {
+        saida = saida + "P|" + nsl_style_ir_numero_para_texto(propriedade.node_id) + "|" + nsl_style_ir_escapar(propriedade.name) + "|" + nsl_style_ir_escapar(propriedade.value_kind) + "|" + nsl_style_ir_escapar(propriedade.value) + "|" + nsl_style_ir_numero_para_texto(propriedade.priority) + "|" + nsl_style_ir_escapar(propriedade.origin) + "|" + nsl_style_ir_numero_para_texto(propriedade.source_line) + "\n";
+    };
+    retornar StyleIRTextResult(ok = verdadeiro, text = saida, diagnostics = []);
+};
+
+funcao nsl_style_ir_processar_linha(linha: texto, documento: StyleIRDocument) -> StyleIRBuildResult: {
+    var tipo: texto = nsl_style_ir_campo(linha, 0);
+    var campos: u64 = nsl_style_ir_campos(linha);
+    var atualizado: StyleIRDocument = documento;
+    se (tipo == "NSL-STYLE-IR"): {
+        se (campos != 4 ou nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)) != 1): {
+            retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-011", "Cabeçalho da Style-IR inválido.", 1)]);
+        };
+        atualizado.version = 1;
+        retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
+    };
+    se (tipo == "N"): {
+        se (campos != 7): {
+            retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-012", "Registro de nó incompleto.", 1)]);
+        };
+        atualizado.nodes = atualizado.nodes + [StyleIRNode(
+            id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)),
+            element_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)),
+            tag = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)),
+            reference = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)),
+            property_start = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 5)),
+            property_count = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 6))
+        )];
+        retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
+    };
+    se (tipo == "P"): {
+        se (campos != 8): {
+            retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-013", "Registro de propriedade incompleto.", 1)]);
+        };
+        atualizado.properties = atualizado.properties + [StyleIRProperty(
+            node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)),
+            name = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 2)),
+            value_kind = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)),
+            value = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)),
+            priority = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 5)),
+            origin = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 6)),
+            source_line = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 7))
+        )];
+        retornar StyleIRBuildResult(ok = verdadeiro, document = atualizado, diagnostics = []);
+    };
+    retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-014", "Registro desconhecido na Style-IR.", 1)]);
+};
+
+publico funcao nsl_style_ir_desserializar(texto_ir: texto) -> StyleIRBuildResult: {
+    var documento: StyleIRDocument = nsl_style_ir_documento_vazio();
+    var caracteres: lista_car = caracteres_texto(texto_ir);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var linha: texto = "";
+    var indice: u64 = 0;
+    var cabecalho: booleano = falso;
+    enquanto (indice < total): {
+        se (car_para_texto(caracteres[indice]) == "\n"): {
+            se (linha != ""): {
+                var processado: StyleIRBuildResult = nsl_style_ir_processar_linha(linha, documento);
+                se (nao processado.ok): { retornar processado; };
+                documento = processado.document;
+                se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): { cabecalho = verdadeiro; };
+                linha = "";
+            };
+        }; senao: {
+            linha = linha + car_para_texto(caracteres[indice]);
+        };
+        indice = indice + 1;
+    };
+    se (linha != ""): {
+        var processado_final: StyleIRBuildResult = nsl_style_ir_processar_linha(linha, documento);
+        se (nao processado_final.ok): { retornar processado_final; };
+        documento = processado_final.document;
+        se (nsl_style_ir_campo(linha, 0) == "NSL-STYLE-IR"): { cabecalho = verdadeiro; };
+    };
+    se (nao cabecalho): {
+        retornar StyleIRBuildResult(ok = falso, document = documento, diagnostics = [nsl_style_ir_diagnostico("NSL-IR-015", "Cabeçalho ausente na Style-IR.", 1)]);
+    };
+    retornar nsl_style_ir_validar(documento);
+};
