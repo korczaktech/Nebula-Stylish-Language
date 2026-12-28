@@ -21,6 +21,7 @@ importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
 importar nsl_style_engine(nsl_valor_resolver);
 importar nsl_style_engine(nsl_valor_resolver_tema);
+importar nsl_style_engine(nsl_tema_existe);
 
 global variavel testes_falhas: u64 = 0;
 global variavel testes_total: u64 = 0;
@@ -211,6 +212,8 @@ funcao principal() -> i32: {
         var fundo_escuro: Value = nsl_valor_resolver_tema(parse_fase2.programa.itens[4].filhos[1].valor, parse_fase2.programa.itens, "escuro", 0);
         verificar(fundo_claro.conteudo == "#FFFFFF", "Resolvedor seleciona valores do tema claro");
         verificar(fundo_escuro.conteudo == "#101820", "Resolvedor seleciona valores do tema escuro");
+        verificar(nsl_tema_existe(parse_fase2.programa.itens, "claro") e nsl_tema_existe(parse_fase2.programa.itens, "escuro"), "Catálogo reconhece temas declarados");
+        verificar(nao nsl_tema_existe(parse_fase2.programa.itens, "contraste"), "Catálogo rejeita tema não declarado");
         var estilo_claro: StyleSet = nsl_style_resolver_tema(parse_fase2.programa, "cartao", "claro");
         var estilo_escuro: StyleSet = nsl_style_resolver_tema(parse_fase2.programa, "cartao", "escuro");
         verificar(estilo_claro.propriedades[3].valor.conteudo == "#FFFFFF", "Estilo final resolve referência de tema claro");
