@@ -115,6 +115,42 @@ funcao contar_valores_gradiente(valores: lista_Value) -> u64: {
     para (valor em valores): { total = total + 1; };
     retornar total;
 };
+funcao numero_inteiro_entre(valor: Value, minimo: texto, maximo: texto) -> booleano: {
+    se (valor.tipo != ValueKind.Numero): { retornar falso; };
+    var texto_numero: texto = sufixo_numero(valor.conteudo);
+    se (texto_numero != ""): { retornar falso; };
+    var conteudo: texto = valor.conteudo;
+    se (contem_texto(conteudo, ".") ou comeca_com(conteudo, "-")): { retornar falso; };
+    var caracteres_numero: lista_car = caracteres_texto(conteudo);
+    var tamanho: u64 = tamanho_lista_car(caracteres_numero);
+    se (tamanho == 0 ou tamanho > 3): { retornar falso; };
+    se (tamanho == 3 e conteudo > maximo): { retornar falso; };
+    retornar conteudo >= minimo e (tamanho < 3 ou conteudo <= maximo);
+};
+funcao cor_rgb_valida(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Chamada): { retornar falso; };
+    var rgba: booleano = valor.conteudo == "rgba";
+    se (nao rgba e valor.conteudo != "rgb"): { retornar falso; };
+    var esperado: u64 = 3;
+    se (rgba): { esperado = 4; };
+    se (contar_valores_gradiente(valor.itens) != esperado): { retornar falso; };
+    var indice: u64 = 0;
+    para (componente em valor.itens): {
+        se (rgba e indice == 3): {
+            se (componente.tipo != ValueKind.Numero): { retornar falso; };
+            se (componente.conteudo != "0" e componente.conteudo != "1" e componente.conteudo != "0.0" e componente.conteudo != "1.0" e componente.conteudo != "0.5" e componente.conteudo != "0.25" e componente.conteudo != "0.75"): { retornar falso; };
+        }; senao: {
+            se (nao numero_inteiro_entre(componente, "0", "255")): { retornar falso; };
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+funcao cor_gradiente_stop_valida(valor: Value) -> booleano: {
+    se (valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
+    se (valor.tipo == ValueKind.Chamada): { retornar cor_rgb_valida(valor); };
+    retornar falso;
+};
 funcao gradiente_valido(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Chamada): { retornar falso; };
     se (valor.conteudo != "linear" e valor.conteudo != "radial"): { retornar falso; };
@@ -126,7 +162,10 @@ funcao gradiente_valido(valor: Value) -> booleano: {
         };
         se (argumento.conteudo == "cores" e contar_valores_gradiente(argumento.itens) == 1): {
             var cores_extraidas: Value = argumento.itens[0];
-            se (cores_extraidas.tipo == ValueKind.Lista e contar_valores_gradiente(cores_extraidas.itens) >= 2): { possui_cores = verdadeiro; };
+            se (cores_extraidas.tipo == ValueKind.Lista e contar_valores_gradiente(cores_extraidas.itens) >= 2): {
+                possui_cores = verdadeiro;
+                para (cor_stop em cores_extraidas.itens): { se (nao cor_gradiente_stop_valida(cor_stop)): { possui_cores = falso; }; };
+            };
         };
     };
     retornar possui_direcao e possui_cores;
@@ -145,7 +184,7 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
         retornar unidade_tempo == "ms" ou unidade_tempo == "s";
     };
     se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
-    se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Chamada): { retornar valor.conteudo == "rgb" ou valor.conteudo == "rgba"; };
+    se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Chamada): { retornar cor_rgb_valida(valor); };
     se (tipo == PropertyType.Gradiente): { retornar gradiente_valido(valor); };
     retornar verdadeiro;
 };
