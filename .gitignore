@@ -1,0 +1,6 @@
+/native/taffy/target/
+/native/tests/native-engines.c
+/native/tests/native-engines.o
+/native/tests/nsl-native-ffi-tests
+/native/tests/nsl-native-tests
+/native/tests/nsl-native-pipeline-tests
