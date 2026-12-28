@@ -437,13 +437,13 @@ funcao faixa_intervalo_valido(n: Node) -> booleano: {
     retornar verdadeiro;
 };
 funcao faixa_limite(n: Node, nome: texto, padrao: u64) -> u64: {
-    para (item in n.filhos): {
+    para (item em n.filhos): {
         se (item.tipo == NodeKind.Propriedade e item.nome == nome): { retornar numero_prefixo_inteiro(item.valor.conteudo); };
     };
     retornar padrao;
 };
 funcao faixa_orientacao(n: Node) -> texto: {
-    para (item in n.filhos): { se (item.tipo == NodeKind.Propriedade e item.nome == "orientacao"): { retornar item.valor.conteudo; }; };
+    para (item em n.filhos): { se (item.tipo == NodeKind.Propriedade e item.nome == "orientacao"): { retornar item.valor.conteudo; }; };
     retornar "";
 };
 funcao faixas_sobrepoem(a: Node, b: Node) -> booleano: {
