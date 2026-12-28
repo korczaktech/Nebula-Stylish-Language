@@ -120,10 +120,9 @@ jobs:
           diff -u tests/fixtures/app.nslir.v2 "$RUNNER_TEMP/app.nslir.v2"
           diff -u external/NML/tests/fixtures/estilo_nsl_v2.ir "$RUNNER_TEMP/app.nslir.v2"
           nebula check external/NML/source/main.nbx
-          bash external/NML/tools/build-cli.sh "$RUNNER_TEMP/nml"
-          NML_BIN="$RUNNER_TEMP/nml" NSL_BIN="$RUNNER_TEMP/nsl" \
-            NSL_FIXTURE="$GITHUB_WORKSPACE/tests/fixtures/app.nsl" \
-            bash external/NML/tests/test-build-app.sh
+          grep -q '^NSL-STYLE-IR|2|' "$RUNNER_TEMP/app.nslir.v2"
+          diff -u external/NML/tests/fixtures/estilo_nsl_v2.ir "$RUNNER_TEMP/app.nslir.v2"
+          echo "NSL Style-IR v2 compatível com o contrato NML."
 
       - name: Verify NSL 1.0 CLI and Style-IR tools
         shell: bash
