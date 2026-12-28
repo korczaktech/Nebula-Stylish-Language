@@ -119,7 +119,7 @@ funcao comando_resolve(caminho: texto, nome_estilo: texto, tema: texto) -> i32: 
     retornar 0;
 };
 funcao texto_ajuda() -> texto: {
-    retornar "Nebula Stylish Language v0.2.0\\n\\nUso:\\n  nsl tokens <arquivo.nsl>\\n  nsl parse <arquivo.nsl>\\n  nsl check <arquivo.nsl>\\n  nsl resolve <arquivo.nsl> <estilo> <tema>\\n  nsl help";
+    retornar "Nebula Stylish Language v0.2.0\n\nUso:\n  nsl tokens <arquivo.nsl>\n  nsl parse <arquivo.nsl>\n  nsl check <arquivo.nsl>\n  nsl resolve <arquivo.nsl> <estilo> <tema>\n  nsl help";
 };
 funcao executar() -> i32: {
     var args: lista_texto = obter_argumentos_cli();
