@@ -264,6 +264,26 @@ funcao principal() -> i32: {
         verificar(nao sem_estado_invalido.valido, "Semântica rejeita estado visual não reconhecido");
     }; senao: { verificar(falso, "Parser aceita sintaxe do teste de estado visual"); };
 
+    var fonte_rgb_valido: texto = "nsl visual(rgb): { estilo(card): { fundo: rgb(49, 87, 213); cor: rgba(255, 255, 255, 0.5); }; };";
+    var parse_rgb_valido: ParseResult = parser_analisar(fonte_rgb_valido, "<valid-rgb>");
+    verificar(parse_rgb_valido.valido, "Parser aceita RGB e RGBA válidos");
+    se (parse_rgb_valido.valido): {
+        var sem_rgb_valido: SemanticResult = semantic_analyze(parse_rgb_valido.programa, "<valid-rgb>");
+        verificar(sem_rgb_valido.valido, "Semântica aceita componentes RGB e RGBA válidos");
+    };
+    var fonte_rgb_ruim: texto = "nsl visual(rgb-ruim): { estilo(card): { fundo: rgb(256, 0, 0); }; };";
+    var parse_rgb_ruim: ParseResult = parser_analisar(fonte_rgb_ruim, "<invalid-rgb>");
+    se (parse_rgb_ruim.valido): {
+        var sem_rgb_ruim: SemanticResult = semantic_analyze(parse_rgb_ruim.programa, "<invalid-rgb>");
+        verificar(nao sem_rgb_ruim.valido, "Semântica rejeita componente RGB acima de 255");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de RGB inválido"); };
+    var fonte_gradiente_stop_ruim: texto = "nsl visual(gradiente-stop): { estilo(card): { fundo_gradiente: linear(direcao: 90deg, cores: [\\"azul\\", \\"#FFFFFF\\"]); }; };";
+    var parse_gradiente_stop_ruim: ParseResult = parser_analisar(fonte_gradiente_stop_ruim, "<invalid-gradient-stop>");
+    se (parse_gradiente_stop_ruim.valido): {
+        var sem_gradiente_stop_ruim: SemanticResult = semantic_analyze(parse_gradiente_stop_ruim.programa, "<invalid-gradient-stop>");
+        verificar(nao sem_gradiente_stop_ruim.valido, "Semântica rejeita parada de gradiente que não é cor");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de parada de gradiente inválida"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
