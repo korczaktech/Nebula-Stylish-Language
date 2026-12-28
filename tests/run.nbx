@@ -384,6 +384,11 @@ funcao principal() -> i32: {
         verificar(estado_desabilitado.propriedades[0].valor.conteudo == "0.3", "Desabilitado prevalece sobre os demais estados");
     };
 
+    var camada_com_duplicatas: StyleSet = StyleSet(propriedades = [StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.2", itens = [], intervalo = parse_cascata.programa.intervalo), origem = "global", prioridade = 1), StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0.8", itens = [], intervalo = parse_cascata.programa.intervalo), origem = "estado", prioridade = 6)]);
+    var mesclagem_normalizada: StyleSet = nsl_style_mesclar(StyleSet(propriedades = []), camada_com_duplicatas);
+    verificar(contar_propriedades_estilo(mesclagem_normalizada.propriedades) == 1, "Mesclagem normaliza propriedades repetidas em uma camada");
+    verificar(mesclagem_normalizada.propriedades[0].valor.conteudo == "0.8" e mesclagem_normalizada.propriedades[0].prioridade == 6, "Mesclagem preserva somente o valor de maior precedência");
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
