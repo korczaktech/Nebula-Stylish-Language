@@ -17,7 +17,7 @@ pub struct NslTaffyNode {
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct NslTaffyLayout {
-    pub id: u32,
+    pub id: u64,
     pub x: f64,
     pub y: f64,
     pub width: f64,
