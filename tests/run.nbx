@@ -342,7 +342,7 @@ funcao principal() -> i32: {
         verificar(nao sem_faixa_contraditoria.valido, "Semântica rejeita faixa responsiva contraditória");
     }; senao: { verificar(falso, "Parser aceita sintaxe da faixa contraditória"); };
 
-    var fonte_ambiente: texto = "nsl visual(ambiente): { estilo(base): { preenchimento: 4dp; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; orientacao: \\"retrato\\"; densidade_maxima: 1; aplicar: { preenchimento: 8dp; }; }; faixa(paisagem): { largura_maxima_tela: 599dp; orientacao: \\"paisagem\\"; aplicar: { preenchimento: 16dp; }; }; faixa(alta-densidade): { largura_maxima_tela: 599dp; orientacao: \\"retrato\\"; densidade_minima: 2; aplicar: { preenchimento: 32dp; }; }; faixa(ampla): { largura_minima_tela: 600dp; aplicar: { preenchimento: 24dp; }; }; }; };";
+    var fonte_ambiente: texto = "nsl visual(ambiente): { estilo(base): { preenchimento: 4dp; }; adaptacao(layout-principal, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; orientacao: \"retrato\"; densidade_maxima: 1; aplicar: { preenchimento: 8dp; }; }; faixa(paisagem): { largura_maxima_tela: 599dp; orientacao: \"paisagem\"; aplicar: { preenchimento: 16dp; }; }; faixa(alta-densidade): { largura_maxima_tela: 599dp; orientacao: \"retrato\"; densidade_minima: 2; aplicar: { preenchimento: 32dp; }; }; faixa(ampla): { largura_minima_tela: 600dp; aplicar: { preenchimento: 24dp; }; }; }; };";
     var parse_ambiente: ParseResult = parser_analisar(fonte_ambiente, "<responsive-environment>");
     verificar(parse_ambiente.valido, "Parser aceita faixas responsivas mutuamente exclusivas");
     se (parse_ambiente.valido): {
