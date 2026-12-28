@@ -1,0 +1,841 @@
+importar nsl_style_ir(StyleIRBinding);
+importar nsl_style_ir(StyleIRBuildResult);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(StyleIRDocument);
+importar nsl_style_ir(StyleIRNode);
+importar nsl_style_ir(StyleIRProperty);
+importar nsl_style_ir(nsl_style_ir_compilar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+importar nsl_style_ir(nsl_style_ir_numero_texto);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(converter_d64);
+importar runtime_texto(ResultadoDecimal);
+importar runtime_texto(texto_de_d64);
+importar sistema(graphics_present);
+importar sistema(graphics_info);
+
+publico estrutura NslCacheEntry: {
+    key: texto,
+    fingerprint: texto,
+    dependencies: lista_texto,
+    payload: texto,
+    generation: u64,
+    last_used: u64,
+    active: booleano;
+};
+publico estrutura NslCompileCache: {
+    entries: lista_NslCacheEntry,
+    clock: u64,
+    budget_chars: u64,
+    hits: u64,
+    misses: u64,
+    evictions: u64;
+};
+publico estrutura NslCacheLookup: {
+    found: booleano,
+    payload: texto,
+    cache: NslCompileCache;
+};
+publico estrutura NslIncrementalResult: {
+    ok: booleano,
+    reused: booleano,
+    changed: booleano,
+    invalidated: u64,
+    output: texto,
+    cache: NslCompileCache,
+    diagnostics: lista_texto;
+};
+publico estrutura NslResourceEntry: {
+    id: texto,
+    uri: texto,
+    state: texto,
+    references: u64,
+    estimated_bytes: u64,
+    last_used: u64,
+    error: texto;
+};
+publico estrutura NslResourceManager: {
+    entries: lista_NslResourceEntry,
+    clock: u64,
+    budget_bytes: u64,
+    resident_bytes: u64,
+    evictions: u64;
+};
+publico estrutura NslResourceResult: {
+    ok: booleano,
+    manager: NslResourceManager,
+    entry: NslResourceEntry,
+    diagnostics: lista_texto;
+};
+publico estrutura NslContrastResult: {
+    valid: booleano,
+    ratio: d64,
+    required: d64,
+    diagnostics: lista_texto;
+};
+publico estrutura NslPlatformCapabilities: {
+    target: texto,
+    cpu: booleano,
+    gpu: booleano,
+    text_shaping: booleano,
+    layout: booleano,
+    framebuffer: booleano;
+};
+publico estrutura NslBackendSelection: {
+    ok: booleano,
+    backend: texto,
+    diagnostics: lista_texto;
+};
+publico estrutura NslCssExportResult: {
+    ok: booleano,
+    css: texto,
+    diagnostics: lista_texto;
+};
+publico estrutura NslZenithPresentResult: {
+    ok: booleano,
+    status: i64,
+    diagnostics: lista_texto;
+};
+
+publico funcao nsl_cache_vazio(budget_chars: u64) -> NslCompileCache: {
+    retornar NslCompileCache(entries = [], clock = 0, budget_chars = budget_chars, hits = 0, misses = 0, evictions = 0);
+};
+funcao nsl_cache_tamanho_texto(valor: texto) -> u64: {
+    retornar tamanho_lista_car(caracteres_texto(valor));
+};
+funcao nsl_cache_tamanho(cache: NslCompileCache) -> u64: {
+    var total: u64 = 0;
+    para (entrada em cache.entries): {
+        se (entrada.active): {
+            total = total + nsl_cache_tamanho_texto(entrada.key) + nsl_cache_tamanho_texto(entrada.fingerprint) + nsl_cache_tamanho_texto(entrada.payload);
+            para (dependencia em entrada.dependencies): { total = total + nsl_cache_tamanho_texto(dependencia); };
+        };
+    };
+    retornar total;
+};
+funcao nsl_cache_indice(cache: NslCompileCache, key: texto) -> i64: {
+    var indice: u64 = 0;
+    para (entrada em cache.entries): {
+        se (entrada.key == key e entrada.active): { retornar indice as i64; };
+        indice = indice + 1;
+    };
+    retornar -1;
+};
+publico funcao nsl_cache_obter(cache: NslCompileCache, key: texto, fingerprint: texto) -> NslCacheLookup: {
+    var atualizado: NslCompileCache = cache;
+    atualizado.clock = atualizado.clock + 1;
+    var indice: u64 = 0;
+    var entradas: lista_NslCacheEntry = [];
+    var encontrado: booleano = falso;
+    var payload: texto = "";
+    para (entrada em cache.entries): {
+        var item: NslCacheEntry = entrada;
+        se (item.key == key e item.active): {
+            se (item.fingerprint == fingerprint): {
+                item.last_used = atualizado.clock;
+                encontrado = verdadeiro;
+                payload = item.payload;
+                atualizado.hits = atualizado.hits + 1;
+            }; senao: {
+                item.active = falso;
+            };
+        };
+        entradas = entradas + [item];
+        indice = indice + 1;
+    };
+    atualizado.entries = entradas;
+    se (nao encontrado): { atualizado.misses = atualizado.misses + 1; };
+    retornar NslCacheLookup(found = encontrado, payload = payload, cache = atualizado);
+};
+publico funcao nsl_cache_invalidar_dependentes(cache: NslCompileCache, changed_key: texto) -> NslCompileCache: {
+    var atualizado: NslCompileCache = cache;
+    var invalidados: lista_texto = [changed_key];
+    var repetiu: booleano = verdadeiro;
+    var rodada: u64 = 0;
+    enquanto (repetiu e rodada < 64): {
+        repetiu = falso;
+        var entradas: lista_NslCacheEntry = [];
+        para (entrada em atualizado.entries): {
+            var item: NslCacheEntry = entrada;
+            se (item.active): {
+                var depende: booleano = falso;
+                para (dependencia em item.dependencies): {
+                    para (chave em invalidados): { se (dependencia == chave): { depende = verdadeiro; }; };
+                };
+                se (depende): {
+                    item.active = falso;
+                    invalidados = invalidados + [item.key];
+                    repetiu = verdadeiro;
+                };
+            };
+            entradas = entradas + [item];
+        };
+        atualizado.entries = entradas;
+        rodada = rodada + 1;
+    };
+    retornar atualizado;
+};
+publico funcao nsl_cache_inserir(
+    cache: NslCompileCache,
+    key: texto,
+    fingerprint: texto,
+    dependencies: lista_texto,
+    payload: texto
+) -> NslCompileCache: {
+    var atualizado: NslCompileCache = nsl_cache_invalidar_dependentes(cache, key);
+    atualizado.clock = atualizado.clock + 1;
+    var entradas: lista_NslCacheEntry = [];
+    para (entrada em atualizado.entries): {
+        var item: NslCacheEntry = entrada;
+        se (item.key == key): { item.active = falso; };
+        entradas = entradas + [item];
+    };
+    entradas = entradas + [NslCacheEntry(
+        key = key, fingerprint = fingerprint, dependencies = dependencies, payload = payload,
+        generation = atualizado.clock, last_used = atualizado.clock, active = verdadeiro
+    )];
+    atualizado.entries = entradas;
+    var limite: u64 = 0;
+    enquanto (nsl_cache_tamanho(atualizado) > atualizado.budget_chars e limite < 100000): {
+        var menor_tempo: u64 = 18446744073709551615;
+        var menor_indice: i64 = -1;
+        var indice: u64 = 0;
+        para (entrada_lru em atualizado.entries): {
+            se (entrada_lru.active e entrada_lru.last_used < menor_tempo): {
+                menor_tempo = entrada_lru.last_used;
+                menor_indice = indice as i64;
+            };
+            indice = indice + 1;
+        };
+        se (menor_indice < 0): { limite = 100000; }; senao: {
+            var nova_lista: lista_NslCacheEntry = [];
+            indice = 0;
+            para (entrada_lru em atualizado.entries): {
+                var item: NslCacheEntry = entrada_lru;
+                se (indice as i64 == menor_indice): { item.active = falso; atualizado.evictions = atualizado.evictions + 1; };
+                nova_lista = nova_lista + [item];
+                indice = indice + 1;
+            };
+            atualizado.entries = nova_lista;
+        };
+        limite = limite + 1;
+    };
+    retornar atualizado;
+};
+publico funcao nsl_compilar_incremental(
+    cache: NslCompileCache,
+    module_key: texto,
+    source: texto,
+    dependency_fingerprint: texto,
+    dependencies: lista_texto,
+    bindings: lista_StyleIRBinding
+) -> NslIncrementalResult: {
+    var fingerprint: texto = source + "\n#DEPENDENCIES#\n" + dependency_fingerprint;
+    var consulta: NslCacheLookup = nsl_cache_obter(cache, module_key, fingerprint);
+    se (consulta.found): {
+        retornar NslIncrementalResult(ok = verdadeiro, reused = verdadeiro, changed = falso, invalidated = 0,
+            output = consulta.payload, cache = consulta.cache, diagnostics = []);
+    };
+    var compilado: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
+    se (nao compilado.ok): {
+        retornar NslIncrementalResult(ok = falso, reused = falso, changed = verdadeiro, invalidated = 0,
+            output = "", cache = consulta.cache, diagnostics = ["NSL-CACHE-001: falha ao compilar Style-IR incremental."]);
+    };
+    var serializado: StyleIRTextResult = nsl_style_ir_serializar(compilado.document);
+    se (nao serializado.ok): {
+        retornar NslIncrementalResult(ok = falso, reused = falso, changed = verdadeiro, invalidated = 0,
+            output = "", cache = consulta.cache, diagnostics = ["NSL-CACHE-002: falha ao serializar Style-IR incremental."]);
+    };
+    var atualizado: NslCompileCache = nsl_cache_inserir(consulta.cache, module_key, fingerprint, dependencies, serializado.text);
+    retornar NslIncrementalResult(ok = verdadeiro, reused = falso, changed = verdadeiro, invalidated = 0,
+        output = serializado.text, cache = atualizado, diagnostics = []);
+};
+
+publico funcao nsl_layout_cache_obter(cache: NslCompileCache, key: texto, constraints: texto) -> NslCacheLookup: {
+    retornar nsl_cache_obter(cache, "layout:" + key, constraints);
+};
+publico funcao nsl_layout_cache_inserir(cache: NslCompileCache, key: texto, constraints: texto, layout: texto) -> NslCompileCache: {
+    retornar nsl_cache_inserir(cache, "layout:" + key, constraints, [], layout);
+};
+publico funcao nsl_tipografia_cache_obter(cache: NslCompileCache, font_key: texto, text_fingerprint: texto) -> NslCacheLookup: {
+    retornar nsl_cache_obter(cache, "glyphs:" + font_key, text_fingerprint);
+};
+publico funcao nsl_tipografia_cache_inserir(cache: NslCompileCache, font_key: texto, text_fingerprint: texto, glyph_run: texto) -> NslCompileCache: {
+    retornar nsl_cache_inserir(cache, "glyphs:" + font_key, text_fingerprint, [], glyph_run);
+};
+
+publico funcao nsl_recursos_vazio(budget_bytes: u64) -> NslResourceManager: {
+    retornar NslResourceManager(entries = [], clock = 0, budget_bytes = budget_bytes, resident_bytes = 0, evictions = 0);
+};
+publico funcao nsl_recurso_adquirir(manager: NslResourceManager, id: texto, uri: texto, estimated_bytes: u64) -> NslResourceResult: {
+    var atualizado: NslResourceManager = manager;
+    atualizado.clock = atualizado.clock + 1;
+    var entradas: lista_NslResourceEntry = [];
+    var encontrado: booleano = falso;
+    var resultado: NslResourceEntry = NslResourceEntry(id = id, uri = uri, state = "unloaded", references = 0, estimated_bytes = estimated_bytes, last_used = atualizado.clock, error = "");
+    para (entrada em manager.entries): {
+        var item: NslResourceEntry = entrada;
+        se (item.id == id): {
+            encontrado = verdadeiro;
+            se (item.uri != uri): {
+                retornar NslResourceResult(ok = falso, manager = manager, entry = item, diagnostics = ["NSL-RES-001: ID de recurso já associado a outra URI."]);
+            };
+            item.references = item.references + 1;
+            item.last_used = atualizado.clock;
+            resultado = item;
+        };
+        entradas = entradas + [item];
+    };
+    se (nao encontrado): {
+        resultado = NslResourceEntry(id = id, uri = uri, state = "loading", references = 1, estimated_bytes = estimated_bytes, last_used = atualizado.clock, error = "");
+        entradas = entradas + [resultado];
+        atualizado.resident_bytes = atualizado.resident_bytes + estimated_bytes;
+    };
+    atualizado.entries = entradas;
+    retornar NslResourceResult(ok = verdadeiro, manager = atualizado, entry = resultado, diagnostics = []);
+};
+publico funcao nsl_recurso_estado_atualizar(manager: NslResourceManager, id: texto, state: texto, error: texto) -> NslResourceResult: {
+    var atualizado: NslResourceManager = manager;
+    var entradas: lista_NslResourceEntry = [];
+    var encontrado: booleano = falso;
+    var resultado: NslResourceEntry = NslResourceEntry(id = id, uri = "", state = "missing", references = 0, estimated_bytes = 0, last_used = 0, error = "");
+    se (state != "ready" e state != "failed" e state != "loading"): {
+        retornar NslResourceResult(ok = falso, manager = manager, entry = resultado, diagnostics = ["NSL-RES-002: estado de recurso inválido."]);
+    };
+    para (entrada em manager.entries): {
+        var item: NslResourceEntry = entrada;
+        se (item.id == id): { item.state = state; item.error = error; encontrado = verdadeiro; resultado = item; };
+        entradas = entradas + [item];
+    };
+    atualizado.entries = entradas;
+    se (nao encontrado): { retornar NslResourceResult(ok = falso, manager = manager, entry = resultado, diagnostics = ["NSL-RES-003: recurso não registrado."]); };
+    retornar NslResourceResult(ok = verdadeiro, manager = atualizado, entry = resultado, diagnostics = []);
+};
+publico funcao nsl_recurso_liberar(manager: NslResourceManager, id: texto) -> NslResourceResult: {
+    var atualizado: NslResourceManager = manager;
+    var entradas: lista_NslResourceEntry = [];
+    var encontrado: booleano = falso;
+    var resultado: NslResourceEntry = NslResourceEntry(id = id, uri = "", state = "missing", references = 0, estimated_bytes = 0, last_used = 0, error = "");
+    para (entrada em manager.entries): {
+        var item: NslResourceEntry = entrada;
+        se (item.id == id): {
+            encontrado = verdadeiro;
+            se (item.references == 0): { retornar NslResourceResult(ok = falso, manager = manager, entry = item, diagnostics = ["NSL-RES-004: contagem de referências já está em zero."]); };
+            item.references = item.references - 1;
+            resultado = item;
+        };
+        entradas = entradas + [item];
+    };
+    atualizado.entries = entradas;
+    se (nao encontrado): { retornar NslResourceResult(ok = falso, manager = manager, entry = resultado, diagnostics = ["NSL-RES-003: recurso não registrado."]); };
+    retornar NslResourceResult(ok = verdadeiro, manager = atualizado, entry = resultado, diagnostics = []);
+};
+publico funcao nsl_recursos_coletar(manager: NslResourceManager) -> NslResourceManager: {
+    var atualizado: NslResourceManager = manager;
+    var limite: u64 = 0;
+    enquanto (atualizado.resident_bytes > atualizado.budget_bytes e limite < 100000): {
+        var menor_tempo: u64 = 18446744073709551615;
+        var escolhido: texto = "";
+        para (entrada em atualizado.entries): {
+            se (entrada.references == 0 e entrada.state != "loading" e entrada.last_used < menor_tempo): {
+                menor_tempo = entrada.last_used;
+                escolhido = entrada.id;
+            };
+        };
+        se (escolhido == ""): { limite = 100000; }; senao: {
+            var entradas: lista_NslResourceEntry = [];
+            para (entrada em atualizado.entries): {
+                se (entrada.id == escolhido): {
+                    atualizado.resident_bytes = atualizado.resident_bytes - entrada.estimated_bytes;
+                    atualizado.evictions = atualizado.evictions + 1;
+                }; senao: { entradas = entradas + [entrada]; };
+            };
+            atualizado.entries = entradas;
+        };
+        limite = limite + 1;
+    };
+    retornar atualizado;
+};
+
+funcao nsl_a11y_hex_nibble(caracter: texto) -> u64: {
+    combinar caracter: {
+        caso "0": { retornar 0; }; caso "1": { retornar 1; }; caso "2": { retornar 2; }; caso "3": { retornar 3; };
+        caso "4": { retornar 4; }; caso "5": { retornar 5; }; caso "6": { retornar 6; }; caso "7": { retornar 7; };
+        caso "8": { retornar 8; }; caso "9": { retornar 9; }; caso "a": { retornar 10; }; caso "A": { retornar 10; };
+        caso "b": { retornar 11; }; caso "B": { retornar 11; }; caso "c": { retornar 12; }; caso "C": { retornar 12; };
+        caso "d": { retornar 13; }; caso "D": { retornar 13; }; caso "e": { retornar 14; }; caso "E": { retornar 14; };
+        caso "f": { retornar 15; }; caso "F": { retornar 15; }; padrao: { retornar 99; };
+    };
+};
+funcao nsl_a11y_byte(caracteres: lista_car, indice: u64) -> u64: {
+    retornar nsl_a11y_hex_nibble(car_para_texto(caracteres[indice])) * 16 + nsl_a11y_hex_nibble(car_para_texto(caracteres[indice + 1]));
+};
+funcao nsl_a11y_cor_valida(cor: texto) -> booleano: {
+    var chars: lista_car = caracteres_texto(cor);
+    se (tamanho_lista_car(chars) != 7 ou car_para_texto(chars[0]) != "#"): { retornar falso; };
+    var indice: u64 = 1;
+    enquanto (indice < 7): {
+        se (nsl_a11y_hex_nibble(car_para_texto(chars[indice])) > 15): { retornar falso; };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+funcao nsl_a11y_linear(channel: u64) -> d64: {
+    retornar nsl_a11y_lut(channel) as d64 / 1000000.0;
+};
+funcao nsl_a11y_luminancia(cor: texto) -> d64: {
+    var chars: lista_car = caracteres_texto(cor);
+    var r: d64 = nsl_a11y_linear(nsl_a11y_byte(chars, 1));
+    var g: d64 = nsl_a11y_linear(nsl_a11y_byte(chars, 3));
+    var b: d64 = nsl_a11y_linear(nsl_a11y_byte(chars, 5));
+    retornar 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+publico funcao nsl_acessibilidade_contraste(foreground: texto, background: texto, large_text: booleano, high_contrast: booleano) -> NslContrastResult: {
+    se (nao nsl_a11y_cor_valida(foreground) ou nao nsl_a11y_cor_valida(background)): {
+        retornar NslContrastResult(valid = falso, ratio = 0.0, required = 4.5, diagnostics = ["NSL-A11Y-001: contraste requer cores hexadecimais #RRGGBB válidas."]);
+    };
+    var a: d64 = nsl_a11y_luminancia(foreground);
+    var b: d64 = nsl_a11y_luminancia(background);
+    var maior: d64 = a;
+    var menor: d64 = b;
+    se (b > a): { maior = b; menor = a; };
+    var ratio: d64 = (maior + 0.05) / (menor + 0.05);
+    var required: d64 = 4.5;
+    se (large_text): { required = 3.0; };
+    se (high_contrast): {
+        required = 7.0;
+        se (large_text): { required = 4.5; };
+    };
+    var diagnosticos: lista_texto = [];
+    se (ratio < required): { diagnosticos = ["NSL-A11Y-002: contraste abaixo do mínimo WCAG selecionado."]; };
+    retornar NslContrastResult(valid = ratio >= required, ratio = ratio, required = required, diagnostics = diagnosticos);
+};
+publico funcao nsl_acessibilidade_escalar_fonte(value: texto, scale_milli: u64) -> texto: {
+    se (scale_milli < 500 ou scale_milli > 3000): { retornar ""; };
+    var chars: lista_car = caracteres_texto(value);
+    var indice: u64 = 0;
+    var numero: texto = "";
+    enquanto (indice < tamanho_lista_car(chars)): {
+        var atual: texto = car_para_texto(chars[indice]);
+        se (atual == "0" ou atual == "1" ou atual == "2" ou atual == "3" ou atual == "4" ou atual == "5" ou atual == "6" ou atual == "7" ou atual == "8" ou atual == "9" ou atual == "." ou atual == "-"): {
+            numero = numero + atual;
+            indice = indice + 1;
+        }; senao: { quebrar; };
+    };
+    se (numero == ""): { retornar ""; };
+    var parsed: ResultadoDecimal = converter_d64(numero);
+    se (nao parsed.ok ou nao parsed.finito): { retornar ""; };
+    var scaled: d64 = parsed.valor * (scale_milli as d64 / 1000.0);
+    var unidade: texto = "";
+    enquanto (indice < tamanho_lista_car(chars)): { unidade = unidade + car_para_texto(chars[indice]); indice = indice + 1; };
+    retornar texto_de_d64(scaled) + unidade;
+};
+publico funcao nsl_acessibilidade_movimento_reduzido(duration_ms: u64, repeat_count: u64, reduce_motion: booleano) -> lista_u64: {
+    se (reduce_motion): { retornar [0, 1]; };
+    retornar [duration_ms, repeat_count];
+};
+
+publico funcao nsl_backend_selecionar(capabilities: NslPlatformCapabilities, prefer_gpu: booleano) -> NslBackendSelection: {
+    se (nao capabilities.cpu ou nao capabilities.layout ou nao capabilities.text_shaping): {
+        retornar NslBackendSelection(ok = falso, backend = "", diagnostics = ["NSL-PLAT-001: backend requer CPU, layout e shaping tipográfico."]);
+    };
+    se (prefer_gpu e capabilities.gpu): { retornar NslBackendSelection(ok = verdadeiro, backend = "skia-gpu", diagnostics = []); };
+    retornar NslBackendSelection(ok = verdadeiro, backend = "skia-cpu", diagnostics = []);
+};
+publico funcao nsl_zenithos_apresentar(
+    pixels: lista_u64, width: u64, height: u64, stride: u64, format: u64
+) -> NslZenithPresentResult: {
+    var info: lista_u64 = graphics_info();
+    se (width == 0 ou height == 0 ou stride < width * 4 ou nsl_a11y_lista_contar(info) < 4): {
+        retornar NslZenithPresentResult(ok = falso, status = -1, diagnostics = ["NSL-ZEN-001: framebuffer ou metadados do ZenithOS inválidos."]);
+    };
+    se (nsl_a11y_lista_contar(pixels) < stride * height): {
+        retornar NslZenithPresentResult(ok = falso, status = -2, diagnostics = ["NSL-ZEN-002: buffer de pixels menor que a superfície declarada."]);
+    };
+    var status: i64 = graphics_present(width, height, stride, format, pixels, nsl_a11y_lista_contar(pixels));
+    se (status != 0): {
+        retornar NslZenithPresentResult(ok = falso, status = status, diagnostics = ["NSL-ZEN-003: o framebuffer do ZenithOS rejeitou o frame."]);
+    };
+    retornar NslZenithPresentResult(ok = verdadeiro, status = status, diagnostics = []);
+};
+funcao nsl_a11y_lista_contar(valores: lista_u64) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult: {
+    var css: texto = "/* Gerado por NSL; exportação web opcional. */\n";
+    var diagnosticos: lista_texto = [];
+    para (node em document.nodes): {
+        css = css + "[data-nsl-id=\"" + nsl_style_ir_numero_texto(node.element_id) + "\"] {\n";
+        var inicio: u64 = node.property_start;
+        var fim: u64 = node.property_start + node.property_count;
+        var indice: u64 = 0;
+        para (property em document.properties): {
+            se (property.node_id == node.id e indice >= inicio e indice < fim): {
+                var nome_css: texto = "";
+                combinar property.name: {
+                    caso "fundo": { nome_css = "background-color"; };
+                    caso "cor": { nome_css = "color"; };
+                    caso "cor_texto": { nome_css = "color"; };
+                    caso "raio": { nome_css = "border-radius"; };
+                    caso "opacidade": { nome_css = "opacity"; };
+                    caso "largura": { nome_css = "width"; };
+                    caso "altura": { nome_css = "height"; };
+                    caso "preenchimento": { nome_css = "padding"; };
+                    caso "margem": { nome_css = "margin"; };
+                    caso "espacamento": { nome_css = "gap"; };
+                    caso "modo_layout": { nome_css = "display"; };
+                    caso "direcao": { nome_css = "flex-direction"; };
+                    caso "alinhar_itens": { nome_css = "align-items"; };
+                    caso "distribuir": { nome_css = "justify-content"; };
+                    caso "familia_fonte": { nome_css = "font-family"; };
+                    caso "tamanho_fonte": { nome_css = "font-size"; };
+                    caso "peso_fonte": { nome_css = "font-weight"; };
+                    caso "altura_linha": { nome_css = "line-height"; };
+                    caso "cor_borda": { nome_css = "border-color"; };
+                    caso "largura_borda": { nome_css = "border-width"; };
+                    caso "overflow": { nome_css = "overflow"; };
+                    caso "sombra": { nome_css = "box-shadow"; };
+                    caso "transformacao": { nome_css = "transform"; };
+                    padrao: { nome_css = ""; };
+                };
+                se (nome_css == ""): {
+                    diagnosticos = diagnosticos + ["NSL-CSS-001: propriedade não exportada: " + property.name];
+                }; senao: {
+                    se (comeca_com(property.value, "") e (nsl_css_contem(property.value, ";") ou nsl_css_contem(property.value, "{") ou nsl_css_contem(property.value, "}"))): {
+                        diagnosticos = diagnosticos + ["NSL-CSS-002: valor recusado por segurança na propriedade " + property.name];
+                    }; senao: {
+                        css = css + "  " + nome_css + ": " + property.value + ";\n";
+                    };
+                };
+            };
+            indice = indice + 1;
+        };
+        css = css + "}\n";
+    };
+    retornar NslCssExportResult(ok = verdadeiro, css = css, diagnostics = diagnosticos);
+};
+funcao nsl_css_contem(value: texto, needle: texto) -> booleano: {
+    retornar nsl_css_buscar(value, needle, 0) >= 0;
+};
+funcao nsl_css_buscar(value: texto, needle: texto, start: u64) -> i64: {
+    var a: lista_car = caracteres_texto(value);
+    var b: lista_car = caracteres_texto(needle);
+    var i: u64 = start;
+    enquanto (i + tamanho_lista_car(b) <= tamanho_lista_car(a)): {
+        var igual: booleano = verdadeiro;
+        var j: u64 = 0;
+        enquanto (j < tamanho_lista_car(b)): {
+            se (a[i + j] != b[j]): { igual = falso; };
+            j = j + 1;
+        };
+        se (igual): { retornar i as i64; };
+        i = i + 1;
+    };
+    retornar -1;
+};
+publico funcao nsl_style_ir_inspecionar(document: StyleIRDocument) -> texto: {
+    var saida: texto = "Style-IR v" + nsl_style_ir_numero_texto(document.version) + "\n";
+    saida = saida + "Nós: " + nsl_style_ir_numero_texto(nsl_ir_contar_nos(document.nodes)) + "\n";
+    saida = saida + "Propriedades: " + nsl_style_ir_numero_texto(nsl_ir_contar_props(document.properties)) + "\n";
+    para (node em document.nodes): {
+        saida = saida + "NODE " + nsl_style_ir_numero_texto(node.id) + " element=" + nsl_style_ir_numero_texto(node.element_id) + " tag=" + node.tag + " ref=" + node.reference + "\n";
+        var indice: u64 = node.property_start;
+        var fim: u64 = node.property_start + node.property_count;
+        enquanto (indice < fim): {
+            se (indice < nsl_ir_contar_props(document.properties)): {
+                var p: StyleIRProperty = document.properties[indice];
+                saida = saida + "  " + p.name + ": " + p.value + " [priority=" + nsl_style_ir_numero_texto(p.priority) + ", origin=" + p.origin + "]\n";
+            };
+            indice = indice + 1;
+        };
+    };
+    retornar saida;
+};
+publico funcao nsl_style_ir_debug(document: StyleIRDocument) -> texto: {
+    var saida: texto = "NSL STYLE TRACE\n";
+    para (node in document.nodes): {
+        saida = saida + "element#" + nsl_style_ir_numero_texto(node.element_id) + " " + node.tag + " " + node.reference + "\n";
+        var indice: u64 = node.property_start;
+        enquanto (indice < node.property_start + node.property_count): {
+            se (indice < nsl_ir_contar_props(document.properties)): {
+                var p: StyleIRProperty = document.properties[indice];
+                saida = saida + p.name + " <- " + p.origin + " (priority " + nsl_style_ir_numero_texto(p.priority) + ") = " + p.value + "\n";
+            };
+            indice = indice + 1;
+        };
+    };
+    retornar saida;
+};
+funcao nsl_ir_contar_nos(values: lista_StyleIRNode) -> u64: {
+    var total: u64 = 0; para (x em values): { total = total + 1; }; retornar total;
+};
+funcao nsl_ir_contar_props(values: lista_StyleIRProperty) -> u64: {
+    var total: u64 = 0; para (x in values): { total = total + 1; }; retornar total;
+};
+
+publico funcao nsl_a11y_lut(channel: u64) -> u64: {
+    combinar channel: {
+        caso 0: { retornar 0; };
+        caso 1: { retornar 304; };
+        caso 2: { retornar 607; };
+        caso 3: { retornar 911; };
+        caso 4: { retornar 1214; };
+        caso 5: { retornar 1518; };
+        caso 6: { retornar 1821; };
+        caso 7: { retornar 2125; };
+        caso 8: { retornar 2428; };
+        caso 9: { retornar 2732; };
+        caso 10: { retornar 3035; };
+        caso 11: { retornar 3347; };
+        caso 12: { retornar 3677; };
+        caso 13: { retornar 4025; };
+        caso 14: { retornar 4391; };
+        caso 15: { retornar 4777; };
+        caso 16: { retornar 5182; };
+        caso 17: { retornar 5605; };
+        caso 18: { retornar 6049; };
+        caso 19: { retornar 6512; };
+        caso 20: { retornar 6995; };
+        caso 21: { retornar 7499; };
+        caso 22: { retornar 8023; };
+        caso 23: { retornar 8568; };
+        caso 24: { retornar 9134; };
+        caso 25: { retornar 9721; };
+        caso 26: { retornar 10330; };
+        caso 27: { retornar 10960; };
+        caso 28: { retornar 11612; };
+        caso 29: { retornar 12286; };
+        caso 30: { retornar 12983; };
+        caso 31: { retornar 13702; };
+        caso 32: { retornar 14444; };
+        caso 33: { retornar 15209; };
+        caso 34: { retornar 15996; };
+        caso 35: { retornar 16807; };
+        caso 36: { retornar 17642; };
+        caso 37: { retornar 18500; };
+        caso 38: { retornar 19382; };
+        caso 39: { retornar 20289; };
+        caso 40: { retornar 21219; };
+        caso 41: { retornar 22174; };
+        caso 42: { retornar 23153; };
+        caso 43: { retornar 24158; };
+        caso 44: { retornar 25187; };
+        caso 45: { retornar 26241; };
+        caso 46: { retornar 27321; };
+        caso 47: { retornar 28426; };
+        caso 48: { retornar 29557; };
+        caso 49: { retornar 30713; };
+        caso 50: { retornar 31896; };
+        caso 51: { retornar 33105; };
+        caso 52: { retornar 34340; };
+        caso 53: { retornar 35601; };
+        caso 54: { retornar 36889; };
+        caso 55: { retornar 38204; };
+        caso 56: { retornar 39546; };
+        caso 57: { retornar 40915; };
+        caso 58: { retornar 42311; };
+        caso 59: { retornar 43735; };
+        caso 60: { retornar 45186; };
+        caso 61: { retornar 46665; };
+        caso 62: { retornar 48172; };
+        caso 63: { retornar 49707; };
+        caso 64: { retornar 51269; };
+        caso 65: { retornar 52861; };
+        caso 66: { retornar 54480; };
+        caso 67: { retornar 56128; };
+        caso 68: { retornar 57805; };
+        caso 69: { retornar 59511; };
+        caso 70: { retornar 61246; };
+        caso 71: { retornar 63010; };
+        caso 72: { retornar 64803; };
+        caso 73: { retornar 66626; };
+        caso 74: { retornar 68478; };
+        caso 75: { retornar 70360; };
+        caso 76: { retornar 72272; };
+        caso 77: { retornar 74214; };
+        caso 78: { retornar 76185; };
+        caso 79: { retornar 78187; };
+        caso 80: { retornar 80220; };
+        caso 81: { retornar 82283; };
+        caso 82: { retornar 84376; };
+        caso 83: { retornar 86500; };
+        caso 84: { retornar 88656; };
+        caso 85: { retornar 90842; };
+        caso 86: { retornar 93059; };
+        caso 87: { retornar 95307; };
+        caso 88: { retornar 97587; };
+        caso 89: { retornar 99899; };
+        caso 90: { retornar 102242; };
+        caso 91: { retornar 104616; };
+        caso 92: { retornar 107023; };
+        caso 93: { retornar 109462; };
+        caso 94: { retornar 111932; };
+        caso 95: { retornar 114435; };
+        caso 96: { retornar 116971; };
+        caso 97: { retornar 119538; };
+        caso 98: { retornar 122139; };
+        caso 99: { retornar 124772; };
+        caso 100: { retornar 127438; };
+        caso 101: { retornar 130136; };
+        caso 102: { retornar 132868; };
+        caso 103: { retornar 135633; };
+        caso 104: { retornar 138432; };
+        caso 105: { retornar 141263; };
+        caso 106: { retornar 144128; };
+        caso 107: { retornar 147027; };
+        caso 108: { retornar 149960; };
+        caso 109: { retornar 152926; };
+        caso 110: { retornar 155926; };
+        caso 111: { retornar 158961; };
+        caso 112: { retornar 162029; };
+        caso 113: { retornar 165132; };
+        caso 114: { retornar 168269; };
+        caso 115: { retornar 171441; };
+        caso 116: { retornar 174647; };
+        caso 117: { retornar 177888; };
+        caso 118: { retornar 181164; };
+        caso 119: { retornar 184475; };
+        caso 120: { retornar 187821; };
+        caso 121: { retornar 191202; };
+        caso 122: { retornar 194618; };
+        caso 123: { retornar 198069; };
+        caso 124: { retornar 201556; };
+        caso 125: { retornar 205079; };
+        caso 126: { retornar 208637; };
+        caso 127: { retornar 212231; };
+        caso 128: { retornar 215861; };
+        caso 129: { retornar 219526; };
+        caso 130: { retornar 223228; };
+        caso 131: { retornar 226966; };
+        caso 132: { retornar 230740; };
+        caso 133: { retornar 234551; };
+        caso 134: { retornar 238398; };
+        caso 135: { retornar 242281; };
+        caso 136: { retornar 246201; };
+        caso 137: { retornar 250158; };
+        caso 138: { retornar 254152; };
+        caso 139: { retornar 258183; };
+        caso 140: { retornar 262251; };
+        caso 141: { retornar 266356; };
+        caso 142: { retornar 270498; };
+        caso 143: { retornar 274677; };
+        caso 144: { retornar 278894; };
+        caso 145: { retornar 283149; };
+        caso 146: { retornar 287441; };
+        caso 147: { retornar 291771; };
+        caso 148: { retornar 296138; };
+        caso 149: { retornar 300544; };
+        caso 150: { retornar 304987; };
+        caso 151: { retornar 309469; };
+        caso 152: { retornar 313989; };
+        caso 153: { retornar 318547; };
+        caso 154: { retornar 323143; };
+        caso 155: { retornar 327778; };
+        caso 156: { retornar 332452; };
+        caso 157: { retornar 337164; };
+        caso 158: { retornar 341914; };
+        caso 159: { retornar 346704; };
+        caso 160: { retornar 351533; };
+        caso 161: { retornar 356400; };
+        caso 162: { retornar 361307; };
+        caso 163: { retornar 366253; };
+        caso 164: { retornar 371238; };
+        caso 165: { retornar 376262; };
+        caso 166: { retornar 381326; };
+        caso 167: { retornar 386429; };
+        caso 168: { retornar 391572; };
+        caso 169: { retornar 396755; };
+        caso 170: { retornar 401978; };
+        caso 171: { retornar 407240; };
+        caso 172: { retornar 412543; };
+        caso 173: { retornar 417885; };
+        caso 174: { retornar 423268; };
+        caso 175: { retornar 428690; };
+        caso 176: { retornar 434154; };
+        caso 177: { retornar 439657; };
+        caso 178: { retornar 445201; };
+        caso 179: { retornar 450786; };
+        caso 180: { retornar 456411; };
+        caso 181: { retornar 462077; };
+        caso 182: { retornar 467784; };
+        caso 183: { retornar 473531; };
+        caso 184: { retornar 479320; };
+        caso 185: { retornar 485150; };
+        caso 186: { retornar 491021; };
+        caso 187: { retornar 496933; };
+        caso 188: { retornar 502886; };
+        caso 189: { retornar 508881; };
+        caso 190: { retornar 514918; };
+        caso 191: { retornar 520996; };
+        caso 192: { retornar 527115; };
+        caso 193: { retornar 533276; };
+        caso 194: { retornar 539479; };
+        caso 195: { retornar 545724; };
+        caso 196: { retornar 552011; };
+        caso 197: { retornar 558340; };
+        caso 198: { retornar 564712; };
+        caso 199: { retornar 571125; };
+        caso 200: { retornar 577580; };
+        caso 201: { retornar 584078; };
+        caso 202: { retornar 590619; };
+        caso 203: { retornar 597202; };
+        caso 204: { retornar 603827; };
+        caso 205: { retornar 610496; };
+        caso 206: { retornar 617207; };
+        caso 207: { retornar 623960; };
+        caso 208: { retornar 630757; };
+        caso 209: { retornar 637597; };
+        caso 210: { retornar 644480; };
+        caso 211: { retornar 651406; };
+        caso 212: { retornar 658375; };
+        caso 213: { retornar 665387; };
+        caso 214: { retornar 672443; };
+        caso 215: { retornar 679542; };
+        caso 216: { retornar 686685; };
+        caso 217: { retornar 693872; };
+        caso 218: { retornar 701102; };
+        caso 219: { retornar 708376; };
+        caso 220: { retornar 715694; };
+        caso 221: { retornar 723055; };
+        caso 222: { retornar 730461; };
+        caso 223: { retornar 737910; };
+        caso 224: { retornar 745404; };
+        caso 225: { retornar 752942; };
+        caso 226: { retornar 760525; };
+        caso 227: { retornar 768151; };
+        caso 228: { retornar 775822; };
+        caso 229: { retornar 783538; };
+        caso 230: { retornar 791298; };
+        caso 231: { retornar 799103; };
+        caso 232: { retornar 806952; };
+        caso 233: { retornar 814847; };
+        caso 234: { retornar 822786; };
+        caso 235: { retornar 830770; };
+        caso 236: { retornar 838799; };
+        caso 237: { retornar 846873; };
+        caso 238: { retornar 854993; };
+        caso 239: { retornar 863157; };
+        caso 240: { retornar 871367; };
+        caso 241: { retornar 879622; };
+        caso 242: { retornar 887923; };
+        caso 243: { retornar 896269; };
+        caso 244: { retornar 904661; };
+        caso 245: { retornar 913099; };
+        caso 246: { retornar 921582; };
+        caso 247: { retornar 930111; };
+        caso 248: { retornar 938686; };
+        caso 249: { retornar 947307; };
+        caso 250: { retornar 955973; };
+        caso 251: { retornar 964686; };
+        caso 252: { retornar 973445; };
+        caso 253: { retornar 982251; };
+        caso 254: { retornar 991102; };
+        caso 255: { retornar 1000000; };
+        padrao: { retornar 0; };
+    };
+};
