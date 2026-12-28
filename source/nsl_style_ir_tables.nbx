@@ -5,6 +5,15 @@ importar nsl_style_ir(StyleIRBinding);
 importar nsl_style_ir(nsl_style_ir_compilar);
 importar nsl_style_ir(nsl_style_ir_contar_properties);
 importar nsl_style_ir(nsl_style_ir_validar);
+importar nsl_style_ir(nsl_style_ir_serializar);
+importar nsl_style_ir(nsl_style_ir_desserializar);
+importar nsl_style_ir(StyleIRTextResult);
+importar nsl_style_ir(nsl_style_ir_numero_texto);
+importar nsl_style_ir(nsl_style_ir_numero_para_texto);
+importar nsl_style_ir(nsl_style_ir_campo);
+importar nsl_style_ir(nsl_style_ir_campos);
+importar nsl_style_ir(nsl_style_ir_escapar);
+importar nsl_style_ir(nsl_style_ir_desescapar);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
@@ -99,6 +108,12 @@ publico estrutura StyleIRSpecializedTables: {
     modules: lista_StyleIRModuleEntry,
     resources: lista_StyleIRResourceEntry,
     valid: booleano,
+    diagnostics: lista_texto;
+};
+
+publico estrutura StyleIRCompleteTextResult: {
+    ok: booleano,
+    text: texto,
     diagnostics: lista_texto;
 };
 
@@ -337,4 +352,190 @@ publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantid
     para (entrada_modulo em tabelas.modules): { se (entrada_modulo.property_index >= quantidade_properties ou entrada_modulo.module_name == ""): { retornar falso; }; };
     para (entrada_recurso em tabelas.resources): { se (entrada_recurso.property_index >= quantidade_properties ou entrada_recurso.resource_value == ""): { retornar falso; }; };
     retornar verdadeiro;
+};
+
+
+funcao nsl_ir_contar_tabelas(tabelas: StyleIRSpecializedTables) -> u64: {
+    var total: u64 = 0;
+    para (x em tabelas.colors): { total = total + 1; };
+    para (x em tabelas.dimensions): { total = total + 1; };
+    para (x em tabelas.tokens): { total = total + 1; };
+    para (x em tabelas.rules): { total = total + 1; };
+    para (x em tabelas.layouts): { total = total + 1; };
+    para (x em tabelas.typography): { total = total + 1; };
+    para (x em tabelas.animations): { total = total + 1; };
+    para (x em tabelas.states): { total = total + 1; };
+    para (x em tabelas.adaptations): { total = total + 1; };
+    para (x em tabelas.references): { total = total + 1; };
+    para (x em tabelas.modules): { total = total + 1; };
+    para (x em tabelas.resources): { total = total + 1; };
+    retornar total;
+};
+
+publico funcao nsl_style_ir_serializar_com_tabelas(
+    documento: StyleIRDocument,
+    tabelas: StyleIRSpecializedTables
+) -> StyleIRCompleteTextResult: {
+    se (nao nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(documento.properties))): {
+        retornar StyleIRCompleteTextResult(ok = falso, text = "", diagnostics = ["NSL-IR-TABLE-010: tabelas especializadas inválidas."]);
+    };
+    var documento_v2: StyleIRDocument = documento;
+    documento_v2.version = 2;
+    var base: StyleIRTextResult = nsl_style_ir_serializar(documento_v2);
+    se (nao base.ok): {
+        retornar StyleIRCompleteTextResult(ok = falso, text = "", diagnostics = ["NSL-IR-TABLE-011: Style-IR base inválida."]);
+    };
+    var saida: texto = base.text;
+    var quantidade_registros: u64 = 0;
+    para (x in tabelas.colors): {
+        saida = saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.argb) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.dimensions): {
+        saida = saida + "D|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.magnitude_text) + "|" + nsl_style_ir_escapar(x.unit) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.tokens): {
+        saida = saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.rules): {
+        saida = saida + "R|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.priority) + "|" + nsl_style_ir_escapar(x.origin) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.layouts): {
+        saida = saida + "L|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.typography): {
+        saida = saida + "Y|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.animations): {
+        saida = saida + "A|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.states): {
+        saida = saida + "S|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.state_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.adaptations): {
+        saida = saida + "B|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.adaptation_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.references): {
+        saida = saida + "F|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.target) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.modules): {
+        saida = saida + "M|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.module_name) + "|" + nsl_style_ir_escapar(x.source) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    para (x in tabelas.resources): {
+        saida = saida + "Q|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.resource_name) + "|" + nsl_style_ir_escapar(x.resource_value) + "\n";
+        quantidade_registros = quantidade_registros + 1;
+    };
+    saida = saida + "X|END|" + nsl_style_ir_numero_para_texto(quantidade_registros) + "\n";
+    retornar StyleIRCompleteTextResult(ok = verdadeiro, text = saida, diagnostics = []);
+};
+
+funcao nsl_ir_linha_tabela_aplicar(linha: texto, tabelas: StyleIRSpecializedTables) -> StyleIRSpecializedTables: {
+    var tipo: texto = nsl_style_ir_campo(linha, 0);
+    var campos: u64 = nsl_style_ir_campos(linha);
+    var atualizado: StyleIRSpecializedTables = tabelas;
+    se (tipo == "C" e campos == 4): {
+        atualizado.colors = atualizado.colors + [StyleIRColorEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), argb = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)))];
+    }; senao: {
+        se (tipo == "D" e campos == 5): {
+            atualizado.dimensions = atualizado.dimensions + [StyleIRDimensionEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), magnitude_text = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), unit = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
+        }; senao: {
+            se (tipo == "T" e campos == 5): {
+                atualizado.tokens = atualizado.tokens + [StyleIRTokenEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), token_name = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)), value = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
+            }; senao: {
+                se (tipo == "R" e campos == 5): {
+                    atualizado.rules = atualizado.rules + [StyleIRRuleEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), priority = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 3)), origin = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4)))];
+                }; senao: {
+                    se ((tipo == "L" ou tipo == "Y" ou tipo == "A") e campos == 5): {
+                        var nome: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3));
+                        var valor: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4));
+                        se (tipo == "L"): { atualizado.layouts = atualizado.layouts + [StyleIRLayoutEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), property_name = nome, value = valor)]; };
+                        se (tipo == "Y"): { atualizado.typography = atualizado.typography + [StyleIRTypographyEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), property_name = nome, value = valor)]; };
+                        se (tipo == "A"): { atualizado.animations = atualizado.animations + [StyleIRAnimationEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), property_name = nome, value = valor)]; };
+                    }; senao: {
+                        se ((tipo == "S" ou tipo == "B") e campos == 6): {
+                            var origem: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3));
+                            var nome_propriedade: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4));
+                            var valor_propriedade: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 5));
+                            se (tipo == "S"): { atualizado.states = atualizado.states + [StyleIRStateEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), state_name = origem, property_name = nome_propriedade, value = valor_propriedade)]; };
+                            se (tipo == "B"): { atualizado.adaptations = atualizado.adaptations + [StyleIRAdaptationEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), adaptation_name = origem, property_name = nome_propriedade, value = valor_propriedade)]; };
+                        }; senao: {
+                            se (tipo == "F" e campos == 4): {
+                                atualizado.references = atualizado.references + [StyleIRReferenceEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), target = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3)))];
+                            }; senao: {
+                                se ((tipo == "M" ou tipo == "Q") e campos == 5): {
+                                    var nome_recurso: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 3));
+                                    var valor_recurso: texto = nsl_style_ir_desescapar(nsl_style_ir_campo(linha, 4));
+                                    se (tipo == "M"): { atualizado.modules = atualizado.modules + [StyleIRModuleEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), module_name = nome_recurso, source = valor_recurso)]; };
+                                    se (tipo == "Q"): { atualizado.resources = atualizado.resources + [StyleIRResourceEntry(node_id = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 1)), property_index = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2)), resource_name = nome_recurso, resource_value = valor_recurso)]; };
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    retornar atualizado;
+};
+
+publico funcao nsl_style_ir_desserializar_com_tabelas(texto_ir: texto) -> StyleIRCompleteBuildResult: {
+    var base: StyleIRBuildResult = nsl_style_ir_desserializar(texto_ir);
+    se (nao base.ok ou base.document.version != 2): {
+        retornar StyleIRCompleteBuildResult(ok = falso, document = base.document, tables = nsl_ir_tabelas_vazias(), diagnostics = ["NSL-IR-TABLE-012: esperado documento Style-IR v2 válido."]);
+    };
+    var tabelas: StyleIRSpecializedTables = nsl_ir_tabelas_vazias();
+    tabelas.valid = verdadeiro;
+    var caracteres: lista_car = caracteres_texto(texto_ir);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var linha: texto = "";
+    var indice: u64 = 0;
+    var terminou: booleano = falso;
+    var registros_esperados: u64 = 0;
+    var registros_lidos: u64 = 0;
+    enquanto (indice < total): {
+        se (car_para_texto(caracteres[indice]) == "\n"): {
+            se (linha != ""): {
+                var tipo: texto = nsl_style_ir_campo(linha, 0);
+                se (tipo == "X" e nsl_style_ir_campos(linha) == 3 e nsl_style_ir_campo(linha, 1) == "END"): {
+                    terminou = verdadeiro;
+                    registros_esperados = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2));
+                }; senao: {
+                    se (tipo == "C" ou tipo == "D" ou tipo == "T" ou tipo == "R" ou tipo == "L" ou tipo == "Y" ou tipo == "A" ou tipo == "S" ou tipo == "B" ou tipo == "F" ou tipo == "M" ou tipo == "Q"): {
+                        var antes: u64 = nsl_ir_contar_tabelas(tabelas);
+                        tabelas = nsl_ir_linha_tabela_aplicar(linha, tabelas);
+                        se (nsl_ir_contar_tabelas(tabelas) == antes): {
+                            retornar StyleIRCompleteBuildResult(ok = falso, document = base.document, tables = tabelas, diagnostics = ["NSL-IR-TABLE-013: registro especializado malformado."]);
+                        };
+                        registros_lidos = registros_lidos + 1;
+                    };
+                };
+                linha = "";
+            };
+        }; senao: { linha = linha + car_para_texto(caracteres[indice]); };
+        indice = indice + 1;
+    };
+    se (linha != ""): {
+        var tipo_final: texto = nsl_style_ir_campo(linha, 0);
+        se (tipo_final == "X" e nsl_style_ir_campos(linha) == 3 e nsl_style_ir_campo(linha, 1) == "END"): {
+            terminou = verdadeiro;
+            registros_esperados = nsl_style_ir_numero_texto(nsl_style_ir_campo(linha, 2));
+        };
+    };
+    se (nao terminou ou registros_lidos != registros_esperados): {
+        retornar StyleIRCompleteBuildResult(ok = falso, document = base.document, tables = tabelas, diagnostics = ["NSL-IR-TABLE-014: documento especializado truncado ou contagem divergente."]);
+    };
+    se (nao nsl_ir_tabelas_validar(tabelas, nsl_style_ir_contar_properties(base.document.properties))): {
+        retornar StyleIRCompleteBuildResult(ok = falso, document = base.document, tables = tabelas, diagnostics = ["NSL-IR-TABLE-015: tabelas especializadas falharam na validação."]);
+    };
+    retornar StyleIRCompleteBuildResult(ok = verdadeiro, document = base.document, tables = tabelas, diagnostics = []);
 };
