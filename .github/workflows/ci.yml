@@ -22,6 +22,9 @@ jobs:
       - name: Add Nebula to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Checkout NML integration target
+        run: git clone --depth 1 https://github.com/korczaktech/Nebula-Markup-Language.git external/NML
+
       - name: Validate compiler sources
         run: nebula check source/nsl_main.nbx
 
@@ -83,12 +86,15 @@ jobs:
             exit 1
           fi
 
-      - name: Verify NSL to NML Style-IR export
+      - name: Verify NSL to NML Style-IR end-to-end
         shell: bash
         run: |
           output="$(nebula run source/nsl_main.nbx emit-ir tests/fixtures/app.nsl cartao 42 cartao - - 800 600 paisagem 1000 2>&1)"
           printf '%s\n' "$output"
-          if ! printf '%s\n' "$output" | grep -Fq 'NSL-STYLE-IR|1|1|3'; then
-            echo "NSL did not emit the expected Style-IR v1 document."
-            exit 1
-          fi
+          printf '%s\n' "$output" > "$RUNNER_TEMP/app.nslir"
+          diff -u tests/fixtures/app.nslir "$RUNNER_TEMP/app.nslir"
+          diff -u external/NML/tests/fixtures/estilo_nsl.ir "$RUNNER_TEMP/app.nslir"
+          nebula check external/NML/source/main.nbx
+          nebula emit-c external/NML/source/main.nbx -o "$RUNNER_TEMP/nml-integration-tests.c"
+          cc -std=c11 -O2 "$RUNNER_TEMP/nml-integration-tests.c" -o "$RUNNER_TEMP/nml-integration-tests" -lm
+          (cd external/NML && "$RUNNER_TEMP/nml-integration-tests")
