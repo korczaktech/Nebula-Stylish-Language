@@ -447,3 +447,29 @@ publico funcao nsl_style_resolver_tema(programa: StyleProgram, nome: texto, tema
     retornar StyleSet(propriedades = resolvidas);
 };
 
+
+
+funcao nsl_style_no_resolver_tema(no: Node, itens: lista_Node, tema_ativo: texto) -> Node: {
+    var filhos_resolvidos: lista_Node = [];
+    para (filho in no.filhos): {
+        se (filho.tipo == NodeKind.Propriedade): {
+            var valor_resolvido: Value = nsl_valor_resolver_tema(filho.valor, itens, tema_ativo, 0);
+            filhos_resolvidos = anexar_nodes(filhos_resolvidos, [Node(tipo = filho.tipo, nome = filho.nome, argumentos = filho.argumentos, propriedades = filho.propriedades, filhos = filho.filhos, valor = valor_resolvido, caminho = filho.caminho, intervalo = filho.intervalo)]);
+        }; senao: {
+            se (filho.tipo == NodeKind.DeclaracaoBloco): {
+                filhos_resolvidos = anexar_nodes(filhos_resolvidos, [nsl_style_no_resolver_tema(filho, itens, tema_ativo)]);
+            }; senao: { filhos_resolvidos = anexar_nodes(filhos_resolvidos, [filho]); };
+        };
+    };
+    retornar Node(tipo = no.tipo, nome = no.nome, argumentos = no.argumentos, propriedades = no.propriedades, filhos = filhos_resolvidos, valor = no.valor, caminho = no.caminho, intervalo = no.intervalo);
+};
+publico funcao nsl_animacao_resolver(programa: StyleProgram, nome: texto, tema_ativo: texto) -> Node: {
+    var animacao: Node = nsl_style_buscar_bloco(programa.itens, "animacao", nome);
+    se (animacao.nome == ""): { retornar animacao; };
+    retornar nsl_style_no_resolver_tema(animacao, programa.itens, tema_ativo);
+};
+publico funcao nsl_transicao_resolver(programa: StyleProgram, nome: texto, tema_ativo: texto) -> Node: {
+    var transicao: Node = nsl_style_buscar_bloco(programa.itens, "transicao", nome);
+    se (transicao.nome == ""): { retornar transicao; };
+    retornar nsl_style_no_resolver_tema(transicao, programa.itens, tema_ativo);
+};
