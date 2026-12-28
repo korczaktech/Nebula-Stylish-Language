@@ -183,7 +183,7 @@ funcao nsl_ir_nome_tipografia(nome: texto) -> booleano: {
 };
 
 funcao nsl_ir_nome_animacao(nome: texto) -> booleano: {
-    retornar nome == "duracao" ou nome == "atraso" ou nome == "repeticoes" or
+    retornar nome == "duracao" ou nome == "atraso" ou nome == "repeticoes" ou
         nome == "curva" ou nome == "direcao" ou nome == "opacidade" ou
         nome == "escala" ou nome == "rotacao" ou nome == "deslocamento_x" ou
         nome == "deslocamento_y";
