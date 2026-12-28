@@ -118,7 +118,7 @@ funcao principal() -> i32: {
         );
         verificar(viewport_atualizado.ok, "Runtime recalcula estilos após mudança de viewport");
         verificar(viewport_atualizado.context.generation == 1, "Atualização responsiva incrementa geração");
-        verificar(contar_propriedades(viewport_atualizado.styles.properties) >= 2, "Faixa responsiva e estado geram propriedades");
+        verificar(viewport_atualizado.styles.nodes[0].property_count >= 2, "Faixa responsiva e estado geram propriedades");
         var estado_normal: NslRuntimeCompileResult = nsl_runtime_estado_atualizar(
             contexto, 99, []
         );
