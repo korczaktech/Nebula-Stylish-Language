@@ -159,8 +159,8 @@ funcao nsl_style_ir_campo(linha: texto, indice_campo: u64) -> texto: {
 
 funcao nsl_style_ir_campos(linha: texto) -> u64: {
     var total: u64 = 1;
-    para (caractere em caracteres_texto(linha)): {
-        se (car_para_texto(caractere) == "|"): { total = total + 1; };
+    para (car_item em caracteres_texto(linha)): {
+        se (car_para_texto(car_item) == "|"): { total = total + 1; };
     };
     retornar total;
 };
