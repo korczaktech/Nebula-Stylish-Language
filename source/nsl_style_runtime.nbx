@@ -1,12 +1,16 @@
 importar nsl_ast(StyleProgram);
 importar nsl_ast(ValueKind);
 importar nsl_ast(Value);
+importar nsl_ast(Node);
+importar nsl_ast(NodeKind);
 importar nsl_style_engine(StyleSet);
 importar nsl_style_engine(StyleProperty);
 importar nsl_style_engine(nsl_style_resolver_ambiente_estados);
+importar nsl_style_engine(nsl_animacao_resolver);
 importar nsl_style_ir(StyleIRBinding);
 importar nsl_style_ir(StyleIRDocument);
 importar nsl_style_ir(StyleIRProperty);
+importar nsl_style_ir(StyleIRNode);
 importar nsl_style_ir(StyleIRBuildResult);
 importar nsl_style_ir(nsl_style_ir_compilar);
 importar runtime_texto(caracteres_texto);
@@ -239,6 +243,168 @@ funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: 
         retornar inicio;
     };
     retornar texto_de_d64(valor_interpolado) + unidade;
+};
+
+funcao nsl_runtime_inteiro_prefixo(valor: texto) -> u64: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var indice: u64 = 0;
+    var numero: u64 = 0;
+    enquanto (indice < total): {
+        combinar car_para_texto(caracteres[indice]): {
+            caso "0": { numero = numero * 10; };
+            caso "1": { numero = numero * 10 + 1; };
+            caso "2": { numero = numero * 10 + 2; };
+            caso "3": { numero = numero * 10 + 3; };
+            caso "4": { numero = numero * 10 + 4; };
+            caso "5": { numero = numero * 10 + 5; };
+            caso "6": { numero = numero * 10 + 6; };
+            caso "7": { numero = numero * 10 + 7; };
+            caso "8": { numero = numero * 10 + 8; };
+            caso "9": { numero = numero * 10 + 9; };
+            padrao: { retornar numero; };
+        };
+        indice = indice + 1;
+    };
+    retornar numero;
+};
+
+funcao nsl_runtime_kind_valor(tipo: ValueKind) -> texto: {
+    combinar tipo: {
+        caso ValueKind.Texto: { retornar "texto"; };
+        caso ValueKind.Numero: { retornar "numero"; };
+        caso ValueKind.Booleano: { retornar "booleano"; };
+        caso ValueKind.Nulo: { retornar "nulo"; };
+        caso ValueKind.Identificador: { retornar "identificador"; };
+        caso ValueKind.Referencia: { retornar "referencia"; };
+        caso ValueKind.Lista: { retornar "lista"; };
+        caso ValueKind.Chamada: { retornar "chamada"; };
+    };
+};
+
+publico funcao nsl_runtime_animacao_compilar(
+    programa: StyleProgram,
+    nome: texto,
+    tema: texto,
+    element_id: u64
+) -> NslRuntimeAnimationCompileResult: {
+    var definicao: Node = nsl_animacao_resolver(programa, nome, tema);
+    var duracao: u64 = 0;
+    var atraso: u64 = 0;
+    var repeticoes: u64 = 0;
+    var alternar: booleano = falso;
+    var keyframes: lista_NslRuntimeKeyframe = [];
+    se (definicao.nome != "animacao" ou element_id == 0): {
+        retornar NslRuntimeAnimationCompileResult(ok = falso,
+            animation = NslRuntimeAnimation(element_id = 0, duration_ms = 0,
+                delay_ms = 0, repeat_count = 0, elapsed_ms = 0,
+                alternate = falso, lifecycle = "invalid", keyframes = []),
+            diagnostics = ["NSL-RT-007: definição de animação ou elemento não encontrado."]);
+    };
+    para (filho in definicao.filhos): {
+        se (filho.tipo == NodeKind.Propriedade): {
+            se (filho.nome == "duracao"): { duracao = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
+            se (filho.nome == "atraso"): { atraso = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
+            se (filho.nome == "repeticoes"): { repeticoes = nsl_runtime_inteiro_prefixo(filho.valor.conteudo); };
+            se (filho.nome == "direcao" e filho.valor.conteudo == "alternar"): { alternar = verdadeiro; };
+        };
+        se (filho.tipo == NodeKind.DeclaracaoBloco e filho.nome == "quadro" e tamanho_lista_car(caracteres_texto(filho.argumentos[0].valor.conteudo)) > 0): {
+            var percentual: u64 = nsl_runtime_inteiro_prefixo(filho.argumentos[0].valor.conteudo);
+            para (propriedade_quadro in filho.filhos): {
+                se (propriedade_quadro.tipo == NodeKind.Propriedade): {
+                    keyframes = keyframes + [NslRuntimeKeyframe(
+                        property = propriedade_quadro.nome, percentage = percentual,
+                        value_kind = nsl_runtime_kind_valor(propriedade_quadro.valor.tipo),
+                        value = propriedade_quadro.valor.conteudo
+                    )];
+                };
+            };
+        };
+    };
+    var animacao: NslRuntimeAnimation = NslRuntimeAnimation(
+        element_id = element_id, duration_ms = duracao, delay_ms = atraso,
+        repeat_count = repeticoes, elapsed_ms = 0, alternate = alternar,
+        lifecycle = "created", keyframes = keyframes
+    );
+    se (nao nsl_runtime_animacao_validar(animacao)): {
+        retornar NslRuntimeAnimationCompileResult(ok = falso, animation = animacao,
+            diagnostics = ["NSL-RT-008: keyframes, duração ou repetição da animação são inválidos."]);
+    };
+    retornar NslRuntimeAnimationCompileResult(ok = verdadeiro, animation = animacao, diagnostics = []);
+};
+
+funcao nsl_runtime_frame_buscar(frame: NslRuntimeAnimationFrame, nome: texto) -> NslRuntimeAnimatedPropertyLookup: {
+    para (propriedade_frame em frame.properties): {
+        se (propriedade_frame.name == nome): {
+            retornar NslRuntimeAnimatedPropertyLookup(found = verdadeiro, property = propriedade_frame);
+        };
+    };
+    retornar NslRuntimeAnimatedPropertyLookup(
+        found = falso, property = NslRuntimeAnimatedProperty(name = "", value_kind = "", value = "")
+    );
+};
+
+publico funcao nsl_runtime_animacao_aplicar(
+    documento: StyleIRDocument,
+    element_id: u64,
+    frame: NslRuntimeAnimationFrame
+) -> StyleIRBuildResult: {
+    se (nao documento.valid ou nao frame.ok ou element_id == 0): {
+        retornar StyleIRBuildResult(ok = falso, document = documento,
+            diagnostics = [StyleIRDiagnostic(code = "NSL-RT-009", message = "Frame ou Style-IR inválido para aplicação.", line = 1, column = 1)]);
+    };
+    var encontrou_elemento: booleano = falso;
+    var novos_nos: lista_StyleIRNode = [];
+    var novas_propriedades: lista_StyleIRProperty = [];
+    para (no_ir em documento.nodes): {
+        var inicio: u64 = nsl_style_ir_contar_properties(novas_propriedades);
+        var quantidade: u64 = 0;
+        se (no_ir.element_id == element_id): { encontrou_elemento = verdadeiro; };
+        var indice: u64 = no_ir.property_start;
+        enquanto (indice < no_ir.property_start + no_ir.property_count): {
+            var propriedade_original: StyleIRProperty = documento.properties[indice];
+            var lookup: NslRuntimeAnimatedPropertyLookup = nsl_runtime_frame_buscar(frame, propriedade_original.name);
+            se (no_ir.element_id == element_id e lookup.found): {
+                novas_propriedades = novas_propriedades + [StyleIRProperty(
+                    node_id = no_ir.id, name = propriedade_original.name,
+                    value_kind = lookup.property.value_kind, value = lookup.property.value,
+                    priority = 6, origin = "animacao", source_line = propriedade_original.source_line
+                )];
+            }; senao: {
+                novas_propriedades = novas_propriedades + [propriedade_original];
+            };
+            quantidade = quantidade + 1;
+            indice = indice + 1;
+        };
+        se (no_ir.element_id == element_id): {
+            para (propriedade_frame in frame.properties): {
+                var existe: booleano = falso;
+                para (original in documento.properties): {
+                    se (original.node_id == no_ir.id e original.name == propriedade_frame.name): { existe = verdadeiro; };
+                };
+                se (nao existe): {
+                    novas_propriedades = novas_propriedades + [StyleIRProperty(
+                        node_id = no_ir.id, name = propriedade_frame.name,
+                        value_kind = propriedade_frame.value_kind, value = propriedade_frame.value,
+                        priority = 6, origin = "animacao", source_line = 1
+                    )];
+                    quantidade = quantidade + 1;
+                };
+            };
+        };
+        novos_nos = novos_nos + [StyleIRNode(
+            id = no_ir.id, element_id = no_ir.element_id, tag = no_ir.tag,
+            reference = no_ir.reference, property_start = inicio, property_count = quantidade
+        )];
+    };
+    se (nao encontrou_elemento): {
+        retornar StyleIRBuildResult(ok = falso, document = documento,
+            diagnostics = [StyleIRDiagnostic(code = "NSL-RT-010", message = "Elemento da animação não existe na Style-IR.", line = 1, column = 1)]);
+    };
+    var atualizado: StyleIRDocument = documento;
+    atualizado.nodes = novos_nos;
+    atualizado.properties = novas_propriedades;
+    retornar nsl_style_ir_validar(atualizado);
 };
 
 publico funcao nsl_runtime_animacao_validar(animacao: NslRuntimeAnimation) -> booleano: {
