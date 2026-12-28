@@ -106,7 +106,7 @@ funcao principal() -> i32: {
     verificar(nao weak.valid, "verificador rejeita contraste insuficiente para texto normal");
     var large: NslContrastResult = nsl_acessibilidade_contraste("#777777", "#FFFFFF", verdadeiro, falso);
     verificar(large.valid, "verificador aplica limite 3:1 para texto grande");
-    var high: NslContrastResult = nsl_acessibilidade_contraste("#595959", "#FFFFFF", falso, verdadeiro);
+    var high: NslContrastResult = nsl_acessibilidade_contraste("#606060", "#FFFFFF", falso, verdadeiro);
     verificar(nao high.valid e high.required == 7.0, "alto contraste aplica meta 7:1");
     verificar(nsl_acessibilidade_escalar_fonte("16dp", 1500) == "24dp", "escala tipográfica respeita preferência 150%");
     verificar(nsl_acessibilidade_escalar_fonte("16dp", 400) == "", "escala tipográfica rejeita fator fora do intervalo");
