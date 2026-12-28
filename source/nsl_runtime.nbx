@@ -135,7 +135,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2_lote(
     generation_atual: u64,
     requests: lista_NslRuntimeStyleRequest
 ) -> NslRuntimeStyleResult: {
-    se (caminho == "" ou largura == 0 ou altura == 0 ou densidade == 0 ou orientacao == "") {
+    se (caminho == "" ou largura == 0 ou altura == 0 ou densidade == 0 ou orientacao == ""): {
         retornar NslRuntimeStyleResult(
             ok = falso, generation = generation_atual, text = "",
             diagnostics = ["NSL-RT-003: caminho, viewport ou orientacao invalidos."]
