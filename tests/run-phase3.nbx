@@ -25,6 +25,9 @@ importar nsl_style_runtime(NslRuntimeCompileResult);
 importar nsl_style_runtime(NslRuntimeKeyframe);
 importar nsl_style_runtime(NslRuntimeAnimation);
 importar nsl_style_runtime(NslRuntimeAnimationResult);
+importar nsl_style_runtime(NslRuntimeAnimationCompileResult);
+importar nsl_style_runtime(nsl_runtime_animacao_compilar);
+importar nsl_style_runtime(nsl_runtime_animacao_aplicar);
 importar nsl_style_runtime(nsl_runtime_compilar);
 importar nsl_style_runtime(nsl_runtime_viewport_atualizar);
 importar nsl_style_runtime(nsl_runtime_estado_atualizar);
@@ -86,7 +89,7 @@ funcao principal() -> i32: {
     verificar(adaptado.properties[0].name == "cor_fundo", "Adaptador normaliza fundo para cor_fundo");
     verificar(adaptado.properties[0].element_id == 42, "Adaptador preserva ID de destino");
 
-    var fonte_runtime: texto = "nsl visual(runtime): { estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; tema(claro): {}; };";
+    var fonte_runtime: texto = "nsl visual(runtime): { estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; animacao(entrada): { duracao: 1000ms; atraso: 100ms; repeticoes: 0; quadro(0%): { opacidade: 0; }; quadro(100%): { opacidade: 1; }; }; tema(claro): {}; };";
     var parse_runtime: ParseResult = parser_analisar(fonte_runtime, "<runtime-phase3>");
     verificar(parse_runtime.valido, "Parser aceita fixture de runtime");
     se (parse_runtime.valido): {
@@ -115,6 +118,21 @@ funcao principal() -> i32: {
         );
         verificar(estado_normal.ok, "Runtime atualiza estados visuais");
         verificar(estado_normal.styles.nodes[0].element_id == 99, "Atualização de estado mantém associação");
+        var animacao_compilada: NslRuntimeAnimationCompileResult = nsl_runtime_animacao_compilar(
+            parse_runtime.programa, "entrada", "claro", 99
+        );
+        verificar(animacao_compilada.ok, "Compilador transforma declaração NSL em timeline executável");
+        verificar(animacao_compilada.animation.delay_ms == 100, "Compilador preserva atraso da animação");
+        var frame_runtime: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(
+            animacao_compilada.animation, 600
+        );
+        verificar(frame_runtime.ok e frame_runtime.frame.progress_milli == 500, "Timeline NSL avança no runtime");
+        var estilos_animados: StyleIRBuildResult = nsl_runtime_animacao_aplicar(
+            runtime_inicial.styles, 99, frame_runtime.frame
+        );
+        verificar(estilos_animados.ok, "Frame animado atualiza Style-IR do elemento");
+        var wire_animado: StyleIRTextResult = nsl_style_ir_serializar(estilos_animados.document);
+        verificar(wire_animado.ok e wire_animado.text != "", "Frame animado pode ser enviado ao contrato NML");
     };
 
     var quadros: lista_NslRuntimeKeyframe = [
