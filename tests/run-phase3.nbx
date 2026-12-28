@@ -166,6 +166,18 @@ funcao principal() -> i32: {
         elapsed_ms = 0, alternate = falso, lifecycle = "created", keyframes = quadros_invalidos
     );
     verificar(nao nsl_runtime_animacao_validar(animacao_invalida), "Validador rejeita keyframes fora de ordem");
+    var cor_animacao: NslRuntimeAnimation = NslRuntimeAnimation(
+        element_id = 42, duration_ms = 1000, delay_ms = 0, repeat_count = 0,
+        elapsed_ms = 0, alternate = falso, lifecycle = "created",
+        keyframes = [
+            NslRuntimeKeyframe(property = "fundo", percentage = 0, value_kind = "texto", value = "#000000"),
+            NslRuntimeKeyframe(property = "fundo", percentage = 100, value_kind = "texto", value = "#FFFFFF")
+        ]
+    );
+    var cor_meio: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(cor_animacao, 500);
+    verificar(cor_meio.ok e cor_meio.frame.properties[0].value == "#7F7F7F", "Runtime interpola canais de cores hexadecimais");
+    var cor_final: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(cor_meio.animation, 500);
+    verificar(cor_final.frame.properties[0].value == "#FFFFFF", "Runtime chega exatamente ao valor final da animação");
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
