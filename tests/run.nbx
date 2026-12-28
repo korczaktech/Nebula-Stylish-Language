@@ -25,10 +25,12 @@ funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
     };
 };
 funcao principal() -> i32: {
+    exibir_linha("TRACE 0: início");
     var lex_ok: LexResult = scanner_tokenizar("/* início */ nsl visual(x): { estilo(card): { deslocamento_y: -12dp; }; }; // fim", "<lex>");
     verificar(lex_ok.valido, "Lexer aceita comentários, referências de estrutura e dimensão negativa");
     var lex_ruim: LexResult = scanner_tokenizar("nsl visual(x): {}; /* aberto", "<lex-invalid>");
     verificar(nao lex_ruim.valido, "Lexer rejeita comentário de bloco não encerrado");
+    exibir_linha("TRACE 1: lexer");
 
     var fonte_valida: texto = "nsl visual(tema): { tokens(base): { primaria: \"#3157D5\"; }; estilo(cartao): { fundo: @tokens.base.primaria; preenchimento: [12dp, 24dp]; }; };";
     var parse_valido: ParseResult = parser_analisar(fonte_valida, "<memoria-valid>");
@@ -36,6 +38,7 @@ funcao principal() -> i32: {
     se (parse_valido.valido): {
         var sem_valida: SemanticResult = semantic_analyze(parse_valido.programa, "<memoria-valid>");
         verificar(sem_valida.valido, "Semântica aceita propriedades e referências locais válidas");
+        exibir_linha("TRACE 2: semântica simples");
     };
 
     var fonte_completa: texto = "nsl visual(completo): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [\"#3157D5\", \"#7C3AED\"]); }; adaptacao(layout, @coluna.conteudo): { faixa(compacta): { largura_maxima: 599dp; aplicar: { direcao: \"coluna\"; preenchimento: 12dp; }; }; }; animacao(entrada): { duracao: 200ms; quadro(0%): { opacidade: 0; deslocamento_y: -12dp; }; }; };";
@@ -44,6 +47,7 @@ funcao principal() -> i32: {
     se (parse_completo.valido): {
         var sem_completa: SemanticResult = semantic_analyze(parse_completo.programa, "<memoria-full>");
         verificar(sem_completa.valido, "Semântica aceita animação, responsividade e propriedades tipadas");
+        exibir_linha("TRACE 3: semântica completa");
     };
 
     var fonte_invalida: texto = "nsl visual(erro): { estilo(card): { largura: 12dp; } }";
@@ -115,14 +119,21 @@ funcao principal() -> i32: {
         verificar(sem_manifesto.valido, "Semântica valida manifesto e tipos simples");
     };
 
+    exibir_linha("TRACE 4: antes do loader");
     var projeto: ModuleProject = module_project_load("tests/fixtures/app.nsl");
+    exibir_linha("TRACE 5: depois do loader app");
     verificar(projeto.valido, "Carregador resolve importação relativa e exportação");
     verificar(contar_unidades(projeto.unidades) == 2, "Grafo contém entrada e módulo importado");
+    exibir_linha("TRACE 6: antes do ciclo");
     var ciclo: ModuleProject = module_project_load("tests/fixtures/cycle_a.nsl");
+    exibir_linha("TRACE 7: depois do ciclo");
     verificar(nao ciclo.valido, "Carregador detecta ciclos entre módulos");
+    exibir_linha("TRACE 8: antes da exportação inválida");
     var exportacao_ruim: ModuleProject = module_project_load("tests/fixtures/bad_export.nsl");
     verificar(nao exportacao_ruim.valido, "Carregador rejeita exportação de referência inexistente");
+    exibir_linha("TRACE 9: antes da importação ausente");
     var importacao_ruim: ModuleProject = module_project_load("tests/fixtures/missing_import.nsl");
+    exibir_linha("TRACE 10: fim dos módulos");
     verificar(nao importacao_ruim.valido, "Carregador rejeita arquivo importado ausente");
 
     se (testes_falhas == 0): {
