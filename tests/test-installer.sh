@@ -15,11 +15,18 @@ cat > "$TMP/mock-bin/curl" <<'CURL'
 #!/bin/bash
 set -euo pipefail
 out=""
+url=""
 while (($#)); do
-  if [[ "$1" == "-o" ]]; then out="$2"; shift 2; else shift; fi
+  if [[ "$1" == "-o" ]]; then out="$2"; shift 2;
+  elif [[ "$1" == http* ]]; then url="$1"; shift;
+  else shift; fi
 done
 [[ -n "$out" ]]
-cp "$MOCK_NSL_BINARY" "$out"
+if [[ "$url" == */SHA256SUMS ]]; then
+  printf '%s  nsl-linux-x86_64\\n' "$(sha256sum "$MOCK_NSL_BINARY" | awk '{print $1}')" > "$out"
+else
+  cp "$MOCK_NSL_BINARY" "$out"
+fi
 CURL
 chmod 0755 "$TMP/mock-bin/curl"
 HOME="$HOME_DIR" PATH="$TMP/mock-bin:/usr/bin:/bin" MOCK_NSL_BINARY="$TMP/mock-bin/nsl-native" NSL_PREFIX="$HOME_DIR/.local" bash "$ROOT/install.sh"
