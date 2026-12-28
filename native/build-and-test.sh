@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-cargo build --release --manifest-path native/taffy/Cargo.toml
+timeout 1200s cargo build --release --manifest-path native/taffy/Cargo.toml
 
 g++ -std=c++20 -O2 \
   -I native/include -I /usr/include/skia \
@@ -14,7 +14,7 @@ g++ -std=c++20 -O2 \
   $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
-  -o "$ROOT/native/tests/nsl-native-tests"
+  -o timeout 300s "$ROOT/native/tests/nsl-native-tests"
 
 export LD_LIBRARY_PATH="$ROOT/native/taffy/target/release:${LD_LIBRARY_PATH:-}"
 export LIBGL_ALWAYS_SOFTWARE=1
@@ -30,7 +30,7 @@ g++ -std=c++20 -O2 \
   -lskia -lEGL -lGL -ldl -lpthread \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
   -o "$ROOT/native/tests/nsl-native-pipeline-tests"
-"$ROOT/native/tests/nsl-native-pipeline-tests" "${NSL_STYLE_IR_V2_PATH:-$ROOT/tests/fixtures/app.nslir.v2}"
+timeout 300s "$ROOT/native/tests/nsl-native-pipeline-tests" "${NSL_STYLE_IR_V2_PATH:-$ROOT/tests/fixtures/app.nslir.v2}"
 
 nebula check tests/native-engines.nbx
 nebula emit-c tests/native-engines.nbx -o "$ROOT/native/tests/native-engines.c"
@@ -43,5 +43,5 @@ g++ -std=c++20 -O2 \
   $(pkg-config --libs harfbuzz fontconfig) \
   -lskia -lEGL -lGL -ldl -lpthread -lm \
   -Wl,-rpath,"$ROOT/native/taffy/target/release" \
-  -o "$ROOT/native/tests/nsl-native-ffi-tests"
+  -o timeout 300s "$ROOT/native/tests/nsl-native-ffi-tests"
 "$ROOT/native/tests/nsl-native-ffi-tests"
