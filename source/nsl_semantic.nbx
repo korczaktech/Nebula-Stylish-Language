@@ -257,6 +257,12 @@ funcao argumentos_validos(n: Node) -> booleano: {
     };
     retornar total == 0;
 };
+funcao faixa_tem_condicao(n: Node) -> booleano: {
+    para (item em n.filhos): {
+        se (item.tipo == NodeKind.Propriedade e (item.nome == "largura_minima" ou item.nome == "largura_maxima" ou item.nome == "altura_minima" ou item.nome == "altura_maxima" ou item.nome == "largura_minima_tela" ou item.nome == "largura_maxima_tela" ou item.nome == "altura_minima_tela" ou item.nome == "altura_maxima_tela" ou item.nome == "densidade_minima" ou item.nome == "densidade_maxima" ou item.nome == "orientacao")): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
 funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_itens: lista_Node, arquivo: texto, erros: lista_Diagnostic) -> lista_Diagnostic: {
     var erros_acumulados: lista_Diagnostic = erros;
     var nomes: lista_texto = [];
@@ -269,6 +275,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (contexto != raiz e nao declaracao_filha_contexto_valido(contexto, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S017", "Declaração '" + n.nome + "' não é permitida dentro de '" + contexto + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (nao argumentos_validos(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S011", "Argumentos inválidos para a declaração '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "faixa" e nao faixa_tem_condicao(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S019", "Faixa responsiva precisa de pelo menos uma condição ambiental.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
             se (nsl_lista_contem(propriedades, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
