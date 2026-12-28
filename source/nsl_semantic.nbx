@@ -180,12 +180,28 @@ funcao cor_rgb_valida(valor: Value) -> booleano: {
     var indice: u64 = 0;
     para (componente em valor.itens): {
         se (rgba e indice == 3): {
-            se (componente.tipo != ValueKind.Numero): { retornar falso; };
-            se (componente.conteudo != "0" e componente.conteudo != "1" e componente.conteudo != "0.0" e componente.conteudo != "1.0" e componente.conteudo != "0.5" e componente.conteudo != "0.25" e componente.conteudo != "0.75"): { retornar falso; };
+            se (nao cor_alpha_valida(componente)): { retornar falso; };
         }; senao: {
             se (nao numero_inteiro_0_255(componente)): { retornar falso; };
         };
         indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+funcao cor_alpha_valida(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Numero ou sufixo_numero(valor.conteudo) != "" ou comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0"): { retornar verdadeiro; };
+    var caracteres_alpha: lista_car = caracteres_texto(valor.conteudo);
+    var total_alpha: u64 = tamanho_lista_car(caracteres_alpha);
+    se (total_alpha < 3 ou total_alpha > 6 ou caracteres_alpha[1] != '.'): { retornar falso; };
+    var parte_inteira: texto = car_para_texto(caracteres_alpha[0]);
+    se (parte_inteira != "0" e parte_inteira != "1"): { retornar falso; };
+    var indice_alpha: u64 = 2;
+    enquanto (indice_alpha < total_alpha): {
+        var digito: texto = car_para_texto(caracteres_alpha[indice_alpha]);
+        se (digito != "0" e digito != "1" e digito != "2" e digito != "3" e digito != "4" e digito != "5" e digito != "6" e digito != "7" e digito != "8" e digito != "9"): { retornar falso; };
+        se (parte_inteira == "1" e digito != "0"): { retornar falso; };
+        indice_alpha = indice_alpha + 1;
     };
     retornar verdadeiro;
 };
@@ -213,11 +229,30 @@ funcao gradiente_valido(valor: Value) -> booleano: {
     };
     retornar possui_direcao e possui_cores;
 };
+funcao propriedade_animavel(nome: texto) -> booleano: {
+    retornar nome == "opacidade" ou nome == "escala" ou nome == "rotacao" ou nome == "deslocamento_x" ou nome == "deslocamento_y" ou nome == "fundo" ou nome == "cor" ou nome == "cor_texto" ou nome == "borda_cor" ou nome == "raio" ou nome == "sombra_x" ou nome == "sombra_y" ou nome == "sombra_desfoque" ou nome == "preenchimento" ou nome == "margem";
+};
+funcao lista_propriedades_animaveis(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Lista ou contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
+    para (item_animado em valor.itens): {
+        se (item_animado.tipo != ValueKind.Texto ou nao propriedade_animavel(item_animado.conteudo)): { retornar falso; };
+    };
+    retornar verdadeiro;
+};
+funcao quadro_propriedades_animaveis(no: Node) -> booleano: {
+    para (item_quadro em no.filhos): {
+        se (item_quadro.tipo == NodeKind.Propriedade e nao propriedade_animavel(item_quadro.nome)): { retornar falso; };
+    };
+    retornar verdadeiro;
+};
 funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
     se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
     se ((nome == "colunas" ou nome == "linhas") e nao grid_tracks_validas(valor)): { retornar falso; };
     se (nome == "repeticoes" e nao numero_inteiro_0_255(valor)): { retornar falso; };
     se (nome == "linhas_maximas" e (nao numero_inteiro_0_255(valor) ou valor.conteudo == "0")): { retornar falso; };
+    se (nome == "propriedades" e nao lista_propriedades_animaveis(valor)): { retornar falso; };
+    se (nome == "duracao" e valor.tipo == ValueKind.Numero and comeca_com(valor.conteudo, "-")): { retornar falso; };
+    se (nome == "atraso" e valor.tipo == ValueKind.Numero and comeca_com(valor.conteudo, "-")): { retornar falso; };
     se (nome == "opacidade" e valor.tipo == ValueKind.Numero): {
         retornar valor.conteudo == "0" ou valor.conteudo == "1" ou valor.conteudo == "0.0" ou valor.conteudo == "1.0" ou valor.conteudo == "0.1" ou valor.conteudo == "0.2" ou valor.conteudo == "0.3" ou valor.conteudo == "0.4" ou valor.conteudo == "0.5" ou valor.conteudo == "0.6" ou valor.conteudo == "0.7" ou valor.conteudo == "0.8" ou valor.conteudo == "0.9";
     };
@@ -403,6 +438,7 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
             se (n.nome == "faixa" e nao faixa_tem_condicao(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S019", "Faixa responsiva precisa de pelo menos uma condição ambiental.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "faixa" e nao faixa_intervalo_valido(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S020", "Faixa responsiva possui limites inválidos ou contraditórios.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (n.nome == "quadro" e semantic_contar_argumentos(n.argumentos) == 1 e nao quadro_percentual_valido(n.argumentos[0].valor)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S021", "Quadro de animação exige percentual entre 0% e 100%.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (n.nome == "quadro" e nao quadro_propriedades_animaveis(n)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S022", "Quadro contém propriedade que não pode ser animada.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
             se (nsl_lista_contem(propriedades, n.nome)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
