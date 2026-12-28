@@ -110,6 +110,27 @@ funcao enum_valor_valido(nome: texto, valor: texto) -> booleano: {
         padrao: { retornar falso; };
     };
 };
+funcao contar_valores_gradiente(valores: lista_Value) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+funcao gradiente_valido(valor: Value) -> booleano: {
+    se (valor.tipo != ValueKind.Chamada): { retornar falso; };
+    se (valor.conteudo != "linear" e valor.conteudo != "radial"): { retornar falso; };
+    var possui_direcao: booleano = valor.conteudo == "radial";
+    var possui_cores: booleano = falso;
+    para (argumento em valor.itens): {
+        se (argumento.conteudo == "direcao" e contar_valores_gradiente(argumento.itens) == 1): {
+            se (argumento.itens[0].tipo == ValueKind.Numero ou argumento.itens[0].tipo == ValueKind.Identificador): { possui_direcao = verdadeiro; };
+        };
+        se (argumento.conteudo == "cores" e contar_valores_gradiente(argumento.itens) == 1): {
+            var lista_cores: Value = argumento.itens[0];
+            se (lista_cores.tipo == ValueKind.Lista e contar_valores_gradiente(lista_cores.itens) >= 2): { possui_cores = verdadeiro; };
+        };
+    };
+    retornar possui_direcao e possui_cores;
+};
 funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -> booleano: {
     se (nao tipo_valor_aceito(tipo, valor)): { retornar falso; };
     se (tipo == PropertyType.Numero e valor.tipo == ValueKind.Numero): {
@@ -125,7 +146,7 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     };
     se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Texto): { retornar cor_hex_valida(valor.conteudo); };
     se (tipo == PropertyType.Cor e valor.tipo == ValueKind.Chamada): { retornar valor.conteudo == "rgb" ou valor.conteudo == "rgba"; };
-    se (tipo == PropertyType.Gradiente): { retornar valor.conteudo == "linear" ou valor.conteudo == "radial"; };
+    se (tipo == PropertyType.Gradiente): { retornar gradiente_valido(valor); };
     retornar verdadeiro;
 };
 funcao tipo_valor_aceito(tipo: PropertyType, valor: Value) -> booleano: {
