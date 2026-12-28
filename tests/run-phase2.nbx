@@ -301,7 +301,7 @@ funcao principal() -> i32: {
         verificar(estilo_tokens_compostos.propriedades[1].valor.itens[1].itens[0].itens[0].conteudo == "#3157D5", "Resolvedor substitui tokens de cor dentro de gradientes");
     };
 
-    var fonte_token_tipo_ruim: texto = "nsl visual(token-tipo-ruim): { tokens(base): { espaco: \\"12dp\\"; }; estilo(card): { preenchimento: @tokens.base.espaco; }; };";
+    var fonte_token_tipo_ruim: texto = "nsl visual(token-tipo-ruim): { tokens(base): { espaco: \"12dp\"; }; estilo(card): { preenchimento: @tokens.base.espaco; }; };";
     var parse_token_tipo_ruim: ParseResult = parser_analisar(fonte_token_tipo_ruim, "<token-type-invalid>");
     se (parse_token_tipo_ruim.valido): {
         var sem_token_tipo_ruim: SemanticResult = semantic_analyze(parse_token_tipo_ruim.programa, "<token-type-invalid>");
