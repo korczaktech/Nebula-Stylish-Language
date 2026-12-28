@@ -6,6 +6,7 @@ importar nsl_ast(Argument);
 importar nsl_ast(StyleProgram);
 importar nsl_ast(SourcePosition);
 importar nsl_ast(SourceSpan);
+importar nsl_module_loader(ModuleProject);
 
 publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
 publico estrutura StyleProperty: {
@@ -18,6 +19,8 @@ publico estrutura StyleSet: { propriedades: lista_StyleProperty; };
 
 funcao anexar_propriedade(a: lista_StyleProperty, b: lista_StyleProperty) -> lista_StyleProperty: { retornar a + b; };
 funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+funcao anexar_nodes(a: lista_Node, b: lista_Node) -> lista_Node: { retornar a + b; };
+
 funcao contar_argumentos_estilo(valores: lista_Argument) -> u64: { var total: u64 = 0; para (v em valores): { total = total + 1; }; retornar total; };
 funcao propriedade_tem_nome(itens: lista_StyleProperty, nome: texto) -> booleano: {
     para (p em itens): { se (p.nome == nome): { retornar verdadeiro; }; };
@@ -240,6 +243,26 @@ publico funcao nsl_style_resolver_cascata(programa: StyleProgram, nome_estilo: t
         final = anexar_propriedade(final, [StyleProperty(nome = propriedade.nome, valor = valor, origem = propriedade.origem, prioridade = propriedade.prioridade)]);
     };
     retornar StyleSet(propriedades = final);
+};
+
+
+publico funcao nsl_style_resolver_projeto_cascata(projeto: ModuleProject, nome_estilo: texto, tipo_elemento: texto, referencia: texto, faixa_ativa: texto, estado_ativo: texto, tema_ativo: texto) -> StyleSet: {
+    var itens: lista_Node = [];
+    var raiz: texto = "visual";
+    var nome: texto = "projeto";
+    var intervalo: SourceSpan = SourceSpan(inicio = SourcePosition(linha = 0, coluna = 0, deslocamento = 0), fim = SourcePosition(linha = 0, coluna = 0, deslocamento = 0));
+    var primeiro: booleano = verdadeiro;
+    para (unidade em projeto.unidades): {
+        se (primeiro): {
+            raiz = unidade.programa.raiz;
+            nome = unidade.programa.nome;
+            intervalo = unidade.programa.intervalo;
+            primeiro = falso;
+        };
+        itens = anexar_nodes(itens, unidade.programa.itens);
+    };
+    var combinado: StyleProgram = StyleProgram(raiz = raiz, nome = nome, itens = itens, intervalo = intervalo);
+    retornar nsl_style_resolver_cascata(combinado, nome_estilo, tipo_elemento, referencia, faixa_ativa, estado_ativo, tema_ativo);
 };
 
 publico funcao nsl_style_resolver_tema(programa: StyleProgram, nome: texto, tema_ativo: texto) -> StyleSet: {
