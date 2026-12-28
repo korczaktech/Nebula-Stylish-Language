@@ -322,18 +322,44 @@ funcao propriedade_valor_valido(nome: texto, tipo: PropertyType, valor: Value) -
     se (tipo == PropertyType.Gradiente): { retornar gradiente_valido(valor); };
     retornar verdadeiro;
 };
+funcao semantic_valor_ref_resolver(valor: Value, itens: lista_Node, profundidade: u64) -> Value: {
+    se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    se (comeca_com(valor.conteudo, "@tokens.")): {
+        para (bloco_token em itens): {
+            se (bloco_token.tipo == NodeKind.DeclaracaoBloco e bloco_token.nome == "tokens" e semantic_contar_argumentos(bloco_token.argumentos) == 1): {
+                para (token em bloco_token.filhos): {
+                    se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco_token.argumentos[0].valor.conteudo + "." + token.nome): {
+                        retornar semantic_valor_ref_resolver(token.valor, itens, profundidade + 1);
+                    };
+                };
+            };
+        };
+    };
+    se (comeca_com(valor.conteudo, "@tema.")): {
+        para (bloco_tema em itens): {
+            se (bloco_tema.tipo == NodeKind.DeclaracaoBloco e bloco_tema.nome == "tema"): {
+                para (propriedade_tema em bloco_tema.filhos): {
+                    se (propriedade_tema.tipo == NodeKind.Propriedade e valor.conteudo == "@tema." + propriedade_tema.nome): {
+                        retornar semantic_valor_ref_resolver(propriedade_tema.valor, itens, profundidade + 1);
+                    };
+                };
+            };
+        };
+    };
+    retornar valor;
+};
 funcao tipo_valor_aceito(tipo: PropertyType, valor: Value) -> booleano: {
     combinar tipo: {
-        caso PropertyType.Texto: { retornar valor.tipo == ValueKind.Texto; };
-        caso PropertyType.Numero: { retornar valor.tipo == ValueKind.Numero; };
-        caso PropertyType.Booleano: { retornar valor.tipo == ValueKind.Booleano; };
+        caso PropertyType.Texto: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Numero: { retornar valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Booleano: { retornar valor.tipo == ValueKind.Booleano ou valor.tipo == ValueKind.Referencia; };
         caso PropertyType.Cor: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Referencia ou valor.tipo == ValueKind.Chamada; };
-        caso PropertyType.Dimensao: { retornar valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Identificador ou valor.tipo == ValueKind.Lista; };
-        caso PropertyType.Tempo: { retornar valor.tipo == ValueKind.Numero; };
-        caso PropertyType.Lista: { retornar valor.tipo == ValueKind.Lista; };
+        caso PropertyType.Dimensao: { retornar valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Identificador ou valor.tipo == ValueKind.Lista ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Tempo: { retornar valor.tipo == ValueKind.Numero ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Lista: { retornar valor.tipo == ValueKind.Lista ou valor.tipo == ValueKind.Referencia; };
         caso PropertyType.Referencia: { retornar valor.tipo == ValueKind.Referencia; };
-        caso PropertyType.Enum: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Identificador; };
-        caso PropertyType.Gradiente: { retornar valor.tipo == ValueKind.Chamada; };
+        caso PropertyType.Enum: { retornar valor.tipo == ValueKind.Texto ou valor.tipo == ValueKind.Identificador ou valor.tipo == ValueKind.Referencia; };
+        caso PropertyType.Gradiente: { retornar valor.tipo == ValueKind.Chamada ou valor.tipo == ValueKind.Referencia; };
         padrao: { retornar verdadeiro; };
     };
 };
@@ -566,6 +592,13 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
                     se (def.contexto == "transicao" e contexto != "transicao"): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em transição.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                     se (def.contexto == "adaptacao" e contexto != "adaptacao" e contexto != "faixa"): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' só pode ser usada em adaptação.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
                     se (def.contexto == "estilo" e nao contexto_estilo(contexto)): { erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S012", "Propriedade '" + n.nome + "' não é válida neste bloco.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+                };
+            };
+            se (n.valor.tipo == ValueKind.Referencia): {
+                var valor_referencia: Value = semantic_valor_ref_resolver(n.valor, raiz_itens, 0);
+                var definicao_referencia: PropertyDefinition = propriedade_buscar(n.nome);
+                se (valor_referencia.tipo != ValueKind.Referencia e definicao_referencia.tipo != PropertyType.Qualquer e nao propriedade_valor_valido(n.nome, definicao_referencia.tipo, valor_referencia)): {
+                    erros_acumulados = anexar_d(erros_acumulados, [diagnostico_erro("NSL-S028", "A referência usada em '" + n.nome + "' aponta para um valor de tipo incompatível.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]);
                 };
             };
             erros_acumulados = verificar_referencia(n.valor, raiz_itens, arquivo, erros_acumulados);
