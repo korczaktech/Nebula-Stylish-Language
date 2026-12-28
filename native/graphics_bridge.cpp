@@ -351,7 +351,7 @@ static int32_t draw_glyph_run(
         run.glyphs[i] = static_cast<SkGlyphID>(glyphs[i].glyph_id);
         const double x = cursor_x + static_cast<double>(glyphs[i].x_offset) / 64.0;
         const double y = cursor_y - static_cast<double>(glyphs[i].y_offset) / 64.0;
-        run.pos[i] = SkPoint::Make(static_cast<SkScalar>(x), static_cast<SkScalar>(y));
+        run.points()[i] = SkPoint::Make(static_cast<SkScalar>(x), static_cast<SkScalar>(y));
         cursor_x += static_cast<double>(glyphs[i].x_advance) / 64.0;
         cursor_y -= static_cast<double>(glyphs[i].y_advance) / 64.0;
     }
@@ -360,7 +360,6 @@ static int32_t draw_glyph_run(
     SkPaint paint;
     paint.setAntiAlias(true);
     paint.setColor(to_sk_color(argb));
-    paint.setTextEncoding(SkTextEncoding::kGlyphID);
     canvas->drawTextBlob(blob, static_cast<SkScalar>(origin_x), static_cast<SkScalar>(origin_y), paint);
     return 0;
 }
