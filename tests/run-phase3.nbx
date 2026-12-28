@@ -1,4 +1,5 @@
 importar sistema(exibir_linha);
+importar sistema(ler_arquivo);
 importar runtime_texto(substituir_texto);
 importar nsl_ast(ValueKind);
 importar nsl_ast(Value);
@@ -195,6 +196,12 @@ funcao principal() -> i32: {
         verificar(ast_roundtrip.tables.states[1].state_name == "pressionado", "Round-trip preserva estados da AST");
         verificar(ast_roundtrip.tables.adaptations[0].adaptation_name == "telas:compacta", "Round-trip preserva adaptações da AST");
         verificar(ast_roundtrip.tables.animations[0].property_name == "entrada.duracao", "Round-trip preserva animações da AST");
+    var app_v2_roundtrip: StyleIRCompleteBuildResult = nsl_style_ir_desserializar_com_tabelas(
+        ler_arquivo("tests/fixtures/app.nslir.v2")
+    );
+    verificar(app_v2_roundtrip.ok, "Round-trip aceita exportação real v2 da CLI");
+    verificar(app_v2_roundtrip.tables.modules[0].module_name == "base.nsl", "Round-trip preserva tabela de módulos");
+    verificar(app_v2_roundtrip.tables.references[0].target == "@tokens.base.primaria", "Round-trip preserva tabela de referências");
         var viewport_atualizado: NslRuntimeCompileResult = nsl_runtime_viewport_atualizar(
             contexto, 500, 800, 1000, "retrato"
         );
