@@ -715,8 +715,12 @@ publico funcao semantic_analyze(programa: StyleProgram, arquivo: texto) -> Seman
         erros = anexar_d(erros, [diagnostico_erro("NSL-S005", "Raiz inválida. Esperado 'programa-base' ou 'visual'.", arquivo, 1, 1)]);
     };
     se (programa.nome == ""): { erros = anexar_d(erros, [diagnostico_erro("NSL-S009", "O documento precisa de um identificador.", arquivo, 1, 1)]); };
+    exibir_linha("SEMANTIC: verificar_itens");
     erros = verificar_itens(programa.itens, programa.raiz, programa.raiz, programa.itens, arquivo, erros);
+    exibir_linha("SEMANTIC: itens ok");
     erros = semantic_detectar_ciclos_tokens(programa.itens, arquivo, erros);
+    exibir_linha("SEMANTIC: tokens ok");
     erros = semantic_detectar_ciclos_estilos(programa.itens, arquivo, erros);
+    exibir_linha("SEMANTIC: estilos ok");
     retornar SemanticResult(valido = semantic_contar_diagnosticos(erros) == 0, diagnosticos = erros, modulos = grafo);
 };
