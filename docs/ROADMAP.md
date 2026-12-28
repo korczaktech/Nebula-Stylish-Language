@@ -23,15 +23,17 @@ Critério: o compilador interpreta e valida documentos NSL e seus módulos, prod
 
 ## Fase 2 — Sistema completo de estilização (25%)
 
-- [ ] Tokens e referências em execução
-- [ ] Temas claros/escuros, cores e gradientes
-- [ ] Herança e precedência determinística
-- [ ] Estilos globais, reutilizáveis e locais
-- [ ] Flexbox, Grid, dimensionamento, posicionamento e overflow
-- [ ] Responsividade
-- [ ] Tipografia
-- [ ] Bordas, sombras e transformações
-- [ ] Estados visuais, animações e transições
+- [x] Tokens e referências em execução
+- [x] Temas claros/escuros, cores e gradientes
+- [x] Herança e precedência determinística
+- [x] Estilos globais, reutilizáveis e locais
+- [x] Flexbox, Grid, dimensionamento, posicionamento e overflow
+- [x] Responsividade
+- [x] Tipografia
+- [x] Bordas, sombras e transformações
+- [x] Estados visuais, animações e transições
+
+Critério: NSL descreve e resolve sistemas visuais completos sem depender de backend gráfico. Renderização e integração com NML permanecem na Fase 3.
 
 ## Fase 3 — Integração e execução (25%)
 
