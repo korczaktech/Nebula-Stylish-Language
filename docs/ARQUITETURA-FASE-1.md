@@ -29,7 +29,7 @@ diagnósticos estruturados
 
 ## Módulos Nebula
 
-Os módulos executáveis ficam diretamente em `source/` e usam prefixo `nsl_`. Essa disposição é intencional: o carregador de módulos do Nebula resolve imports a partir do diretório do arquivo e do diretório `source/`; manter os módulos NSL como irmãos permite reutilizar os módulos padrão `runtime_text` e `sistema` sem alterar o compilador Nebula.
+Os módulos executáveis ficam diretamente em `source/` e usam prefixo `nsl_`. Essa disposição é intencional: o carregador de módulos do Nebula resolve imports a partir do diretório do arquivo e do diretório `source/`; manter os módulos NSL como irmãos permite resolver todos os módulos próprios sem alterar o compilador Nebula. As operações primitivas de texto, caminho e I/O são chamadas diretamente pelas APIs nativas do Nebula; a NSL não copia nem redistribui a biblioteca padrão do compilador.
 
 - `nsl_tokens.nbx`: categorias de token, intervalos e construtores.
 - `nsl_scanner.nbx`: UTF-8, comentários, strings, números, unidades, referências e pontuação.

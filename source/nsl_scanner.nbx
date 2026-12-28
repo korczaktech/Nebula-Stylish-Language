@@ -3,13 +3,6 @@ importar nsl_tokens(Token);
 importar nsl_ast(SourcePosition);
 importar nsl_tokens(token_novo);
 importar nsl_tokens(posicao_nova);
-importar runtime_texto(caractere_em_byte);
-importar runtime_texto(tamanho_bytes_texto);
-importar runtime_texto(tamanho_bytes_car);
-importar runtime_texto(eh_espaco);
-importar runtime_texto(eh_alfabetico);
-importar runtime_texto(eh_digito_ascii);
-importar runtime_texto(car_para_texto);
 
 publico estrutura LexDiagnostic: {
     codigo: texto,

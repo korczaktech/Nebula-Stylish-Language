@@ -13,13 +13,6 @@ importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
 importar nsl_modules(modulo_grafo_vazio);
 importar nsl_module_loader(module_exported_ref_exists);
-importar runtime_texto(contem_texto);
-importar runtime_texto(comeca_com);
-importar runtime_texto(tamanho_bytes_texto);
-importar runtime_texto(caractere_em_byte);
-importar runtime_texto(tamanho_bytes_car);
-importar runtime_texto(eh_digito_ascii);
-importar runtime_texto(car_para_texto);
 
 publico estrutura SemanticResult: { valido: booleano, diagnosticos: lista_Diagnostic, modulos: ModuleGraph; };
 funcao anexar_d(a: lista_Diagnostic, b: lista_Diagnostic) -> lista_Diagnostic: { retornar a + b; };

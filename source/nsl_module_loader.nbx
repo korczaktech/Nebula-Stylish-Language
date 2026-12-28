@@ -7,14 +7,6 @@ importar nsl_diagnostics(Diagnostic);
 importar nsl_diagnostics(diagnostico_erro);
 importar nsl_modules(ModuleGraph);
 importar nsl_modules(modulo_grafo_vazio);
-importar runtime_texto(arquivo_existe);
-importar runtime_texto(diretorio_de);
-importar runtime_texto(juntar_caminho);
-importar runtime_texto(caminho_canonico);
-importar runtime_texto(caminho_dentro_de);
-importar runtime_texto(contem_texto);
-importar runtime_texto(comeca_com);
-importar sistema(ler_arquivo);
 
 publico estrutura ModuleUnit: {
     caminho: texto,
@@ -95,7 +87,7 @@ funcao loader_carregar(caminho: texto, profundidade: u64) -> booleano: {
         retornar falso;
     };
     loader_em_carga = anexar_texto(loader_em_carga, [canonico]);
-    var parse: ParseResult = parser_analisar(ler_arquivo(canonico), canonico);
+    var parse: ParseResult = parser_analisar([leitura](canonico), canonico);
     se (nao parse.valido): {
         loader_diagnosticos = anexar_d(loader_diagnosticos, parse.diagnosticos);
         loader_remover_em_carga(canonico);

@@ -7,8 +7,7 @@ importar nsl_semantic(semantic_analyze);
 importar nsl_module_loader(ModuleProject);
 importar nsl_module_loader(ModuleUnit);
 importar nsl_module_loader(module_project_load);
-importar sistema(exibir_linha);
-importar sistema(texto_de_u64);
+importar nsl_diagnostics(nsl_texto_de_u64);
 
 global variavel testes_falhas: u64 = 0;
 global variavel testes_total: u64 = 0;
@@ -21,7 +20,7 @@ funcao verificar(condicao: booleano, descricao: texto) -> vazio: {
     testes_total = testes_total + 1;
     se (nao condicao): {
         testes_falhas = testes_falhas + 1;
-        exibir_linha("FALHA: " + descricao);
+        exibir("FALHA: " + descricao);
     };
 };
 funcao principal() -> i32: {
@@ -126,9 +125,9 @@ funcao principal() -> i32: {
     verificar(nao importacao_ruim.valido, "Carregador rejeita arquivo importado ausente");
 
     se (testes_falhas == 0): {
-        exibir_linha("NSL tests: " + texto_de_u64(testes_total) + " verificações aprovadas.");
+        exibir("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
     };
-    exibir_linha("NSL tests: " + texto_de_u64(testes_falhas) + " falhas em " + texto_de_u64(testes_total) + " verificações.");
+    exibir("NSL tests: " + nsl_texto_de_u64(testes_falhas) + " falhas em " + nsl_texto_de_u64(testes_total) + " verificações.");
     retornar 1;
 };
