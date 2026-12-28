@@ -234,6 +234,7 @@ funcao nsl_runtime_u64_texto(valor: u64) -> texto: {
 };
 
 funcao nsl_runtime_fracao(progresso_milli: u64) -> d64: {
+    se (progresso_milli >= 1000): { retornar 1.0; };
     var digitos: texto = nsl_runtime_u64_texto(progresso_milli);
     enquanto (tamanho_lista_car(caracteres_texto(digitos)) < 3): {
         digitos = "0" + digitos;
@@ -243,7 +244,98 @@ funcao nsl_runtime_fracao(progresso_milli: u64) -> d64: {
     retornar resultado.valor;
 };
 
+funcao nsl_runtime_hex_nibble(valor: texto) -> u64: {
+    combinar valor: {
+        caso "0": { retornar 0; };
+        caso "1": { retornar 1; };
+        caso "2": { retornar 2; };
+        caso "3": { retornar 3; };
+        caso "4": { retornar 4; };
+        caso "5": { retornar 5; };
+        caso "6": { retornar 6; };
+        caso "7": { retornar 7; };
+        caso "8": { retornar 8; };
+        caso "9": { retornar 9; };
+        caso "a": { retornar 10; };
+        caso "A": { retornar 10; };
+        caso "b": { retornar 11; };
+        caso "B": { retornar 11; };
+        caso "c": { retornar 12; };
+        caso "C": { retornar 12; };
+        caso "d": { retornar 13; };
+        caso "D": { retornar 13; };
+        caso "e": { retornar 14; };
+        caso "E": { retornar 14; };
+        caso "f": { retornar 15; };
+        caso "F": { retornar 15; };
+        padrao: { retornar 0; };
+    };
+};
+
+funcao nsl_runtime_hex_byte(caracteres: lista_car, indice: u64) -> u64: {
+    var alto: u64 = nsl_runtime_hex_nibble(car_para_texto(caracteres[indice]));
+    var baixo: u64 = nsl_runtime_hex_nibble(car_para_texto(caracteres[indice + 1]));
+    retornar alto * 16 + baixo;
+};
+
+funcao nsl_runtime_hex_nibble_texto(valor: u64) -> texto: {
+    combinar valor: {
+        caso 0: { retornar "0"; };
+        caso 1: { retornar "1"; };
+        caso 2: { retornar "2"; };
+        caso 3: { retornar "3"; };
+        caso 4: { retornar "4"; };
+        caso 5: { retornar "5"; };
+        caso 6: { retornar "6"; };
+        caso 7: { retornar "7"; };
+        caso 8: { retornar "8"; };
+        caso 9: { retornar "9"; };
+        caso 10: { retornar "F"; };
+        caso 11: { retornar "B"; };
+        caso 12: { retornar "C"; };
+        caso 13: { retornar "D"; };
+        caso 14: { retornar "E"; };
+        caso 15: { retornar "F"; };
+        padrao: { retornar "0"; };
+    };
+};
+
+funcao nsl_runtime_hex_byte_texto(valor: u64) -> texto: {
+    retornar nsl_runtime_hex_nibble_texto(valor / 16) + nsl_runtime_hex_nibble_texto(valor % 16);
+};
+
+funcao nsl_runtime_interpolar_canal(inicio: u64, fim: u64, progresso_milli: u64) -> u64: {
+    se (fim >= inicio): { retornar inicio + ((fim - inicio) * progresso_milli / 1000); };
+    retornar inicio - ((inicio - fim) * progresso_milli / 1000);
+};
+
+funcao nsl_runtime_interpolar_cor(inicio: texto, fim: texto, progresso_milli: u64) -> texto: {
+    var a: lista_car = caracteres_texto(inicio);
+    var b: lista_car = caracteres_texto(fim);
+    var tamanho_a: u64 = tamanho_lista_car(a);
+    var tamanho_b: u64 = tamanho_lista_car(b);
+    se ((tamanho_a != 7 e tamanho_a != 9) ou tamanho_a != tamanho_b): {
+        se (progresso_milli >= 1000): { retornar fim; };
+        retornar inicio;
+    };
+    var canais: u64 = (tamanho_a - 1) / 2;
+    var resultado: texto = "#";
+    var indice: u64 = 0;
+    enquanto (indice < canais): {
+        var valor_a: u64 = nsl_runtime_hex_byte(a, 1 + indice * 2);
+        var valor_b: u64 = nsl_runtime_hex_byte(b, 1 + indice * 2);
+        resultado = resultado + nsl_runtime_hex_byte_texto(nsl_runtime_interpolar_canal(valor_a, valor_b, progresso_milli));
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
 funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: u64) -> texto: {
+    se (tamanho_lista_car(caracteres_texto(inicio)) == 7 ou tamanho_lista_car(caracteres_texto(inicio)) == 9): {
+        se (tamanho_lista_car(caracteres_texto(fim)) == tamanho_lista_car(caracteres_texto(inicio))): {
+            retornar nsl_runtime_interpolar_cor(inicio, fim, progresso_milli);
+        };
+    };
     var numero_inicio: texto = nsl_runtime_numero_prefixo(inicio);
     var numero_fim: texto = nsl_runtime_numero_prefixo(fim);
     se (numero_inicio == "" ou numero_fim == ""): {
