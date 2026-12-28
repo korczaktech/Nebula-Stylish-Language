@@ -13,6 +13,8 @@ importar nsl_module_loader(module_project_load);
 importar nsl_diagnostics(nsl_texto_de_u64);
 importar nsl_style_engine(StyleSet);
 importar nsl_style_engine(StyleProperty);
+importar nsl_style_engine(StylePriority);
+importar nsl_style_engine(nsl_style_prioridade);
 importar nsl_style_engine(nsl_style_resolver);
 importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
@@ -212,6 +214,16 @@ funcao principal() -> i32: {
         var camada_estado: StyleSet = nsl_style_declaracao(parse_fase2.programa.itens[3], "estado", 6);
         var camada_final: StyleSet = nsl_style_mesclar(camada_base, camada_estado);
         verificar(contar_propriedades_estilo(camada_final.propriedades) > 0, "Mesclagem de camadas mantém propriedades resolvidas");
+        verificar(camada_final.propriedades[0].prioridade == 6, "Camada de maior precedência substitui valor anterior");
+        verificar(nsl_style_prioridade(StylePriority.Estado) > nsl_style_prioridade(StylePriority.Responsivo), "Estados visuais possuem precedência superior à responsividade");
+    };
+
+    var fonte_recursos_fase2: texto = "nsl visual(recursos): { regra(botao, @botao.confirmar): { estado(sobreposto): { opacidade: 0.9; }; estado(pressionado): { escala: 0.97; }; estado(desabilitado): { opacidade: 0.5; }; }; animacao(entrada): { duracao: 200ms; atraso: 0ms; repeticoes: 1; curva: \"suave_saida\"; quadro(0%): { opacidade: 0; deslocamento_y: 12dp; }; quadro(100%): { opacidade: 1; deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\"fundo\", \"opacidade\", \"escala\"]; duracao: 150ms; curva: \"padrao\"; }; adaptacao(layout, @coluna.conteudo): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { direcao: \"coluna\"; preenchimento: 12dp; }; }; }; };";
+    var parse_recursos: ParseResult = parser_analisar(fonte_recursos_fase2, "<phase2-features>");
+    verificar(parse_recursos.valido, "Parser aceita estados, keyframes, transições e regras responsivas");
+    se (parse_recursos.valido): {
+        var sem_recursos: SemanticResult = semantic_analyze(parse_recursos.programa, "<phase2-features>");
+        verificar(sem_recursos.valido, "Semântica valida estados, animações, transições e adaptações");
     };
 
     var fonte_ciclo_estilos: texto = "nsl visual(ciclo-estilo): { estilo(a): { herda: @estilo.b; }; estilo(b): { herda: @estilo.a; }; };";
