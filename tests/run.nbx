@@ -402,14 +402,14 @@ funcao principal() -> i32: {
         verificar(nao sem_repeticoes_negativas.valido, "Semântica rejeita quantidade negativa de repetições");
     }; senao: { verificar(falso, "Parser aceita sintaxe de repetição inválida"); };
 
-    var fonte_gradiente_posicionado: texto = "nsl visual(gradiente-posicionado): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\\"#FFFFFF\\", 0%), parada(\\"#000000\\", 100%)]); }; };";
+    var fonte_gradiente_posicionado: texto = "nsl visual(gradiente-posicionado): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\"#FFFFFF\", 0%), parada(\"#000000\", 100%)]); }; };";
     var parse_gradiente_posicionado: ParseResult = parser_analisar(fonte_gradiente_posicionado, "<gradient-stops>");
     verificar(parse_gradiente_posicionado.valido, "Parser aceita paradas de gradiente com posições");
     se (parse_gradiente_posicionado.valido): {
         var sem_gradiente_posicionado: SemanticResult = semantic_analyze(parse_gradiente_posicionado.programa, "<gradient-stops>");
         verificar(sem_gradiente_posicionado.valido, "Semântica valida posições de paradas de gradiente");
     };
-    var fonte_gradiente_posicao_ruim: texto = "nsl visual(gradiente-posicao-ruim): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\\"#FFFFFF\\", 120%), \\"#000000\\"]); }; };";
+    var fonte_gradiente_posicao_ruim: texto = "nsl visual(gradiente-posicao-ruim): { estilo(fundo): { fundo_gradiente: linear(direcao: 90deg, cores: [parada(\"#FFFFFF\", 120%), \"#000000\"]); }; };";
     var parse_gradiente_posicao_ruim: ParseResult = parser_analisar(fonte_gradiente_posicao_ruim, "<gradient-stop-invalid>");
     se (parse_gradiente_posicao_ruim.valido): {
         var sem_gradiente_posicao_ruim: SemanticResult = semantic_analyze(parse_gradiente_posicao_ruim.programa, "<gradient-stop-invalid>");
