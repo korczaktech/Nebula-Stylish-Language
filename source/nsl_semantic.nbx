@@ -288,8 +288,9 @@ funcao propriedade_animavel(nome: texto) -> booleano: {
 funcao transicao_propriedades_validas(valor: Value) -> booleano: {
     se (valor.tipo != ValueKind.Lista ou contar_valores_gradiente(valor.itens) == 0): { retornar falso; };
     para (item_animado em valor.itens): {
-        se (item_animado.tipo == ValueKind.Referencia): { continuar; };
-        se (item_animado.tipo != ValueKind.Texto ou nao propriedade_animavel(item_animado.conteudo)): { retornar falso; };
+        se (item_animado.tipo != ValueKind.Referencia): {
+            se (item_animado.tipo != ValueKind.Texto ou nao propriedade_animavel(item_animado.conteudo)): { retornar falso; };
+        };
     };
     retornar verdadeiro;
 };
