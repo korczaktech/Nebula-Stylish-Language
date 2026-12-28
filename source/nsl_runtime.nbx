@@ -78,7 +78,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     };
     se (tema != "" e tema != "-" e nao nsl_tema_existe_projeto(projeto, tema)): {
         retornar NslRuntimeStyleResult(
-            ok = falso, text = "",
+            ok = falso, generation = nsl_runtime_style_generation, text = "",
             diagnostics = ["NSL-RT-002: tema nao encontrado: " + tema]
         );
     };
@@ -101,7 +101,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     );
     se (nao compilado.ok): {
         retornar NslRuntimeStyleResult(
-            ok = falso, text = "", diagnostics = compilado.diagnostics
+            ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = compilado.diagnostics
         );
     };
     var serializado: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
@@ -109,7 +109,7 @@ publico funcao nsl_runtime_emitir_style_ir_v2(
     );
     se (nao serializado.ok): {
         retornar NslRuntimeStyleResult(
-            ok = falso, text = "", diagnostics = serializado.diagnostics
+            ok = falso, generation = nsl_runtime_style_generation, text = "", diagnostics = serializado.diagnostics
         );
     };
     nsl_runtime_style_generation = nsl_runtime_style_generation + 1;
