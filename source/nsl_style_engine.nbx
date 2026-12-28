@@ -1,0 +1,129 @@
+importar nsl_ast(NodeKind);
+importar nsl_ast(ValueKind);
+importar nsl_ast(Value);
+importar nsl_ast(Node);
+importar nsl_ast(StyleProgram);
+
+publico sinonimo StylePriority: { Ambiente, Global, TipoElemento, Reutilizavel, ReferenciaDireta, Responsivo, Estado, };
+publico estrutura StyleProperty: {
+    nome: texto,
+    valor: Value,
+    origem: texto,
+    prioridade: u64;
+};
+publico estrutura StyleSet: { propriedades: lista_StyleProperty; };
+
+funcao anexar_propriedade(a: lista_StyleProperty, b: lista_StyleProperty) -> lista_StyleProperty: { retornar a + b; };
+funcao anexar_texto(a: lista_texto, b: lista_texto) -> lista_texto: { retornar a + b; };
+funcao propriedade_tem_nome(itens: lista_StyleProperty, nome: texto) -> booleano: {
+    para (p em itens): { se (p.nome == nome): { retornar verdadeiro; }; };
+    retornar falso;
+};
+funcao prioridade_maior_ou_igual(a: u64, b: u64) -> booleano: { retornar a >= b; };
+
+publico funcao nsl_style_vazio() -> StyleSet: { retornar StyleSet(propriedades = []); };
+
+publico funcao nsl_style_declaracao(no: Node, origem: texto, prioridade: u64) -> StyleSet: {
+    var resultado: lista_StyleProperty = [];
+    para (filho em no.filhos): {
+        se (filho.tipo == NodeKind.Propriedade e filho.nome != "herda"): {
+            resultado = anexar_propriedade(resultado, [StyleProperty(nome = filho.nome, valor = filho.valor, origem = origem, prioridade = prioridade)]);
+        };
+    };
+    retornar StyleSet(propriedades = resultado);
+};
+
+// A precedência é numérica e independente da ordem em que os blocos aparecem no arquivo.
+publico funcao nsl_style_mesclar(base: StyleSet, camada: StyleSet) -> StyleSet: {
+    var resultado: lista_StyleProperty = [];
+    para (anterior em base.propriedades): {
+        var substituida: booleano = falso;
+        para (nova em camada.propriedades): {
+            se (nova.nome == anterior.nome e prioridade_maior_ou_igual(nova.prioridade, anterior.prioridade)): { substituida = verdadeiro; };
+        };
+        se (nao substituida): { resultado = anexar_propriedade(resultado, [anterior]); };
+    };
+    para (nova em camada.propriedades): {
+        var existente: booleano = falso;
+        para (anterior em base.propriedades): { se (anterior.nome == nova.nome): { existente = verdadeiro; }; };
+        se (nao existente): { resultado = anexar_propriedade(resultado, [nova]); };
+        senao: {
+            var pode_inserir: booleano = verdadeiro;
+            para (anterior em base.propriedades): {
+                se (anterior.nome == nova.nome e nao prioridade_maior_ou_igual(nova.prioridade, anterior.prioridade)): { pode_inserir = falso; };
+            };
+            se (pode_inserir): { resultado = anexar_propriedade(resultado, [nova]); };
+        };
+    };
+    retornar StyleSet(propriedades = resultado);
+};
+
+funcao nsl_style_localizar_declaracao(itens: lista_Node, nome: texto) -> Node: {
+    para (n em itens): {
+        se (n.tipo == NodeKind.DeclaracaoBloco e n.nome == "estilo" e n.argumentos[0].valor.conteudo == nome): { retornar n; };
+    };
+    retornar Node(tipo = NodeKind.DeclaracaoBloco, nome = "", argumentos = [], propriedades = [], filhos = [], valor = Value(tipo = ValueKind.Nulo, conteudo = "", itens = [], intervalo = itens[0].intervalo), caminho = "", intervalo = itens[0].intervalo);
+};
+
+funcao nsl_style_ref_estilo(valor: Value) -> texto: {
+    se (valor.tipo == ValueKind.Referencia): { retornar valor.conteudo; };
+    retornar "";
+};
+
+funcao nsl_style_herdar_rec(programa: StyleProgram, nome: texto, pilha: lista_texto, prioridade: u64) -> StyleSet: {
+    var resultado: StyleSet = nsl_style_vazio();
+    se (propriedade_tem_nome([], nome) ou nome == ""): { retornar resultado; };
+    para (visitado em pilha): { se (visitado == nome): { retornar resultado; }; };
+    var no: Node = nsl_style_localizar_declaracao(programa.itens, nome);
+    se (no.nome == ""): { retornar resultado; };
+    var nova_pilha: lista_texto = anexar_texto(pilha, [nome]);
+    para (filho em no.filhos): {
+        se (filho.tipo == NodeKind.Propriedade e filho.nome == "herda" e filho.valor.tipo == ValueKind.Referencia): {
+            var referencia: texto = filho.valor.conteudo;
+            para (candidato em programa.itens): {
+                se (candidato.tipo == NodeKind.DeclaracaoBloco e candidato.nome == "estilo" e candidato.argumentos[0].valor.conteudo != ""): {
+                    se (referencia == "@estilo." + candidato.argumentos[0].valor.conteudo): {
+                        resultado = nsl_style_herdar_rec(programa, candidato.argumentos[0].valor.conteudo, nova_pilha, prioridade);
+                    };
+                };
+            };
+        };
+    };
+    var local: StyleSet = nsl_style_declaracao(no, nome, prioridade);
+    retornar nsl_style_mesclar(resultado, local);
+};
+
+publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleSet: {
+    retornar nsl_style_herdar_rec(programa, nome, [], 3);
+};
+
+// Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
+publico funcao nsl_valor_resolver(valor: Value, itens: lista_Node, profundidade: u64) -> Value: {
+    se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    para (bloco em itens): {
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tokens"): {
+            para (grupo em bloco.filhos): {
+                se (grupo.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + bloco.argumentos[0].valor.conteudo + "." + grupo.nome): {
+                    retornar nsl_valor_resolver(grupo.valor, itens, profundidade + 1);
+                };
+            };
+            para (grupo em bloco.filhos): {
+                se (grupo.tipo == NodeKind.DeclaracaoBloco e grupo.nome == "tokens" e grupo.argumentos[0].valor.conteudo == bloco.argumentos[0].valor.conteudo): {
+                    para (token em grupo.filhos): {
+                        se (token.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + grupo.argumentos[0].valor.conteudo + "." + token.nome): {
+                            retornar nsl_valor_resolver(token.valor, itens, profundidade + 1);
+                        };
+                    };
+                };
+            };
+        };
+        se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema"): {
+            para (token em bloco.filhos): {
+                se (token.tipo == NodeKind.Propriedade e (valor.conteudo == "@tema." + token.nome)): {
+                    retornar nsl_valor_resolver(token.valor, itens, profundidade + 1);
+                };
+            };
+        };
+    };
+    retornar valor;
+};
