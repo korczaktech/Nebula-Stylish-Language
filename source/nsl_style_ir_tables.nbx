@@ -423,6 +423,8 @@ publico funcao nsl_ir_tabelas_validar(tabelas: StyleIRSpecializedTables, quantid
         se (nao nsl_ir_tabela_ref_valida(entrada_recurso.node_id, entrada_recurso.property_index, quantidade_properties) ou entrada_recurso.resource_value == ""): { retornar falso; };
     };
     retornar verdadeiro;
+};
+
 funcao nsl_ir_contar_tabelas(tabelas: StyleIRSpecializedTables) -> u64: {
     var total: u64 = 0;
     para (x em tabelas.colors): { total = total + 1; };
