@@ -364,6 +364,13 @@ funcao principal() -> i32: {
         verificar(nao sem_transicao_nao_animavel.valido, "Semântica rejeita propriedade não animável em transição");
     }; senao: { verificar(falso, "Parser aceita sintaxe da transição inválida"); };
 
+    var fonte_faixas_sobrepostas: texto = "nsl visual(faixas-sobrepostas): { adaptacao(botao, @botao.x): { faixa(a): { largura_minima_tela: 400dp; largura_maxima_tela: 800dp; aplicar: { opacidade: 0.8; }; }; faixa(b): { largura_minima_tela: 600dp; largura_maxima_tela: 900dp; aplicar: { opacidade: 0.9; }; }; }; };";
+    var parse_faixas_sobrepostas: ParseResult = parser_analisar(fonte_faixas_sobrepostas, "<overlapping-ranges>");
+    se (parse_faixas_sobrepostas.valido): {
+        var sem_faixas_sobrepostas: SemanticResult = semantic_analyze(parse_faixas_sobrepostas.programa, "<overlapping-ranges>");
+        verificar(nao sem_faixas_sobrepostas.valido, "Semântica rejeita faixas responsivas sobrepostas");
+    }; senao: { verificar(falso, "Parser aceita sintaxe de faixas sobrepostas"); };
+
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
         retornar 0;
