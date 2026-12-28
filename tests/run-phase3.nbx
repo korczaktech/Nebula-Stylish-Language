@@ -155,7 +155,7 @@ funcao principal() -> i32: {
     verificar(adaptado.properties[0].name == "cor_fundo", "Adaptador normaliza fundo para cor_fundo");
     verificar(adaptado.properties[0].element_id == 42, "Adaptador preserva ID de destino");
 
-    var fonte_runtime: texto = "nsl visual(runtime): { tokens(base): { primaria: \"#3157D5\"; espaco: 8dp; }; estilo(botao): { fundo: \"#112233\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; animacao(entrada): { duracao: 1000ms; atraso: 100ms; repeticoes: 0; quadro(0%): { opacidade: 0; }; quadro(100%): { opacidade: 1; }; }; tema(claro): {}; };";
+    var fonte_runtime: texto = "nsl visual(runtime): { tokens(base): { primaria: \"#3157D5\"; espaco: 8dp; }; estilo(botao): { fundo: \"#112233\"; familia_fonte: \"Inter\"; tamanho_fonte: 14dp; imagem: \"assets/button.png\"; }; regra(acao, @botao.confirmar): { fundo: \"#FF0000\"; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(telas, @botao.confirmar): { faixa(compacta): { largura_maxima: 600dp; aplicar: { largura: 100%; }; }; }; animacao(entrada): { duracao: 1000ms; atraso: 100ms; repeticoes: 0; quadro(0%): { opacidade: 0; }; quadro(100%): { opacidade: 1; }; }; tema(claro): {}; };";
     var parse_runtime: ParseResult = parser_analisar(fonte_runtime, "<runtime-phase3>");
     verificar(parse_runtime.valido, "Parser aceita fixture de runtime");
     se (parse_runtime.valido): {
@@ -182,6 +182,9 @@ funcao principal() -> i32: {
         verificar(tabelas_ast.states[1].state_name == "pressionado", "AST popula tabela de estados declarativos");
         verificar(tabelas_ast.adaptations[0].adaptation_name == "telas:compacta", "AST popula tabela de adaptações e breakpoints");
         verificar(tabelas_ast.animations[0].property_name == "entrada.duracao", "AST popula tabela de animações e keyframes");
+        verificar(tabelas_ast.typography[0].property_name == "familia_fonte", "AST resolvida popula tabela tipográfica");
+        verificar(tabelas_ast.resources[0].resource_value == "assets/button.png", "AST popula tabela de recursos");
+        verificar(tabelas_ast.rules[0].origin != "", "AST preserva origem e prioridade de regras");
         var ast_wire: StyleIRCompleteTextResult = nsl_style_ir_serializar_com_tabelas(
             runtime_inicial.styles, tabelas_ast
         );
