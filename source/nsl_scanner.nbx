@@ -1,11 +1,10 @@
-importar runtime_texto(caractere_em_byte);
-importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(tamanho_bytes_car);
 importar runtime_texto(eh_espaco);
 importar runtime_texto(eh_alfabetico);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
-importar sistema(exibir_linha);
 importar nsl_tokens(TokenKind);
 importar nsl_tokens(Token);
 importar nsl_ast(SourcePosition);
@@ -27,14 +26,16 @@ publico estrutura LexResult: {
 estrutura ScannerState: {
     codigo: texto,
     arquivo: texto,
+    caracteres: lista_car,
     tamanho: u64,
     indice: u64,
+    deslocamento_bytes: u64,
     linha: u64,
     coluna: u64,
     tokens: lista_Token,
     diagnosticos: lista_LexDiagnostic;
 };
-global variavel scanner_estado: ScannerState = ScannerState(codigo = "", arquivo = "", tamanho = 0, indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
+global variavel scanner_estado: ScannerState = ScannerState(codigo = "", arquivo = "", caracteres = [], tamanho = 0, indice = 0, deslocamento_bytes = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
 funcao anexar_token(a: lista_Token, b: lista_Token) -> lista_Token: { retornar a + b; };
 funcao anexar_diagnostico(a: lista_LexDiagnostic, b: lista_LexDiagnostic) -> lista_LexDiagnostic: { retornar a + b; };
 funcao scanner_contar_diagnosticos(valores: lista_LexDiagnostic) -> u64: {
@@ -43,13 +44,21 @@ funcao scanner_contar_diagnosticos(valores: lista_LexDiagnostic) -> u64: {
     retornar total;
 };
 funcao scanner_existe() -> booleano: { retornar scanner_estado.indice < scanner_estado.tamanho; };
-funcao scanner_atual() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice); };
-funcao scanner_proximo() -> car: { retornar caractere_em_byte(scanner_estado.codigo, scanner_estado.indice + 1); };
+funcao scanner_atual() -> car: { retornar scanner_estado.caracteres[scanner_estado.indice]; };
+funcao scanner_proximo() -> car: {
+    se (scanner_estado.indice + 1 < scanner_estado.tamanho): { retornar scanner_estado.caracteres[scanner_estado.indice + 1]; };
+    retornar ' ';
+};
 funcao scanner_avancar() -> car: {
     var c: car = scanner_atual();
-    scanner_estado.indice = scanner_estado.indice + tamanho_bytes_car(c);
+    scanner_estado.indice = scanner_estado.indice + 1;
+    scanner_estado.deslocamento_bytes = scanner_estado.deslocamento_bytes + tamanho_bytes_car(c);
     se (c == '\r'): {
-        se (scanner_existe() e scanner_atual() == '\n'): { scanner_estado.indice = scanner_estado.indice + 1; };
+        se (scanner_existe() e scanner_atual() == '\n'): {
+            var lf: car = scanner_atual();
+            scanner_estado.indice = scanner_estado.indice + 1;
+            scanner_estado.deslocamento_bytes = scanner_estado.deslocamento_bytes + tamanho_bytes_car(lf);
+        };
         scanner_estado.linha = scanner_estado.linha + 1;
         scanner_estado.coluna = 1;
     };
@@ -59,7 +68,9 @@ funcao scanner_avancar() -> car: {
     };
     retornar c;
 };
-funcao scanner_posicao() -> SourcePosition: { retornar posicao_nova(scanner_estado.linha, scanner_estado.coluna, scanner_estado.indice); };
+funcao scanner_posicao() -> SourcePosition: {
+    retornar posicao_nova(scanner_estado.linha, scanner_estado.coluna, scanner_estado.deslocamento_bytes);
+};
 funcao scanner_erro(codigo: texto, mensagem: texto, linha: u64, coluna: u64) -> vazio: {
     scanner_estado.diagnosticos = anexar_diagnostico(scanner_estado.diagnosticos, [LexDiagnostic(codigo = codigo, mensagem = mensagem, linha = linha, coluna = coluna, arquivo = scanner_estado.arquivo)]);
 };
@@ -75,9 +86,8 @@ funcao scanner_comentario_linha() -> vazio: {
 funcao scanner_comentario_bloco(linha: u64, coluna: u64) -> vazio: {
     scanner_avancar(); scanner_avancar();
     var fechado: booleano = falso;
-    exibir_linha("SCAN B");
     enquanto (scanner_existe()): {
-        se (scanner_atual() == '*' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '/'): {
+        se (scanner_atual() == '*' e scanner_proximo() == '/'): {
             scanner_avancar(); scanner_avancar(); fechado = verdadeiro; parar;
         };
         scanner_avancar();
@@ -110,11 +120,16 @@ funcao scanner_string(inicio: SourcePosition) -> vazio: {
 };
 funcao scanner_palavra(inicio: SourcePosition) -> vazio: {
     var valor: texto = "";
+    var ultimo: car = ' ';
     enquanto (scanner_existe()): {
         var c: car = scanner_atual();
-        se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-'): { valor = valor + car_para_texto(scanner_avancar()); };
+        se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-'): {
+            ultimo = scanner_avancar();
+            valor = valor + car_para_texto(ultimo);
+        };
         senao: { parar; };
     };
+    se (ultimo == '-'): { scanner_erro("NSL-L008", "Identificador não pode terminar com hífen.", inicio.linha, inicio.coluna); };
     combinar valor: {
         caso "nsl": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
         caso "programa-base": { scanner_adicionar(TokenKind.PalavraReservada, valor, inicio); };
@@ -145,28 +160,38 @@ funcao scanner_referencia(inicio: SourcePosition) -> vazio: {
     scanner_avancar();
     se (nao scanner_existe() ou nao eh_alfabetico(scanner_atual())): {
         scanner_erro("NSL-L006", "Referência exige identificador após '@'.", inicio.linha, inicio.coluna);
-    }; senao: {
+    };
+    senao: {
+        var ponto_anterior: booleano = falso;
         enquanto (scanner_existe()): {
             var c: car = scanner_atual();
-            se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-' ou c == '.'): { valor = valor + car_para_texto(scanner_avancar()); };
-            senao: { parar; };
+            se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_' ou c == '-'): {
+                valor = valor + car_para_texto(scanner_avancar());
+                ponto_anterior = falso;
+            };
+            senao: {
+                se (c == '.' e nao ponto_anterior): {
+                    valor = valor + car_para_texto(scanner_avancar());
+                    ponto_anterior = verdadeiro;
+                };
+                senao: { parar; };
+            };
         };
+        se (ponto_anterior): { scanner_erro("NSL-L009", "Referência não pode terminar com ponto.", inicio.linha, inicio.coluna); };
     };
     scanner_adicionar(TokenKind.Referencia, valor, inicio);
 };
 publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
-    exibir_linha("SCAN A");
-    var tamanho_local: u64 = tamanho_bytes_texto(codigo);
-    exibir_linha("SCAN A2");
-    scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, tamanho = tamanho_local, indice = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
+    var caracteres: lista_car = caracteres_texto(codigo);
+    scanner_estado = ScannerState(codigo = codigo, arquivo = arquivo, caracteres = caracteres, tamanho = tamanho_lista_car(caracteres), indice = 0, deslocamento_bytes = 0, linha = 1, coluna = 1, tokens = [], diagnosticos = []);
     enquanto (scanner_existe()): {
         scanner_espacos();
         se (nao scanner_existe()): { parar; };
         var inicio: SourcePosition = scanner_posicao();
         var c: car = scanner_atual();
-        se (c == '/' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '/'): { scanner_comentario_linha(); };
+        se (c == '/' e scanner_proximo() == '/'): { scanner_comentario_linha(); };
         senao: {
-            se (c == '/' e scanner_estado.indice + 1 < scanner_estado.tamanho e scanner_proximo() == '*'): { scanner_comentario_bloco(inicio.linha, inicio.coluna); };
+            se (c == '/' e scanner_proximo() == '*'): { scanner_comentario_bloco(inicio.linha, inicio.coluna); };
             senao: {
                 se (c == '"'): { scanner_string(inicio); };
                 senao: {
@@ -174,12 +199,13 @@ publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
                     senao: {
                         se (eh_alfabetico(c) ou c == '_'): { scanner_palavra(inicio); };
                         senao: {
-                            se (eh_digito_ascii(c) ou (c == '-' e scanner_estado.indice + 1 < scanner_estado.tamanho e eh_digito_ascii(scanner_proximo()))): { scanner_numero(inicio); };
+                            se (eh_digito_ascii(c) ou (c == '-' e scanner_proximo() != ' ' e eh_digito_ascii(scanner_proximo()))): { scanner_numero(inicio); };
                             senao: {
                                 var simbolo: texto = car_para_texto(scanner_avancar());
                                 se (simbolo == "{" ou simbolo == "}" ou simbolo == "(" ou simbolo == ")" ou simbolo == "[" ou simbolo == "]" ou simbolo == ":" ou simbolo == ";" ou simbolo == "," ou simbolo == "."): {
                                     scanner_adicionar(TokenKind.Simbolo, simbolo, inicio);
-                                }; senao: { scanner_erro("NSL-L007", "Caractere não reconhecido: '" + simbolo + "'.", inicio.linha, inicio.coluna); };
+                                };
+                                senao: { scanner_erro("NSL-L007", "Caractere não reconhecido: '" + simbolo + "'.", inicio.linha, inicio.coluna); };
                             };
                         };
                     };
@@ -187,10 +213,7 @@ publico funcao scanner_tokenizar(codigo: texto, arquivo: texto) -> LexResult: {
             };
         };
     };
-    exibir_linha("SCAN C");
     var fim: SourcePosition = scanner_posicao();
     scanner_estado.tokens = anexar_token(scanner_estado.tokens, [token_novo(TokenKind.FimArquivo, "", fim, fim)]);
-    exibir_linha("SCAN D");
-    exibir_linha("SCAN E");
     retornar LexResult(valido = scanner_contar_diagnosticos(scanner_estado.diagnosticos) == 0, tokens = scanner_estado.tokens, diagnosticos = scanner_estado.diagnosticos);
 };

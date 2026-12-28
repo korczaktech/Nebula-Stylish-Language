@@ -1,7 +1,6 @@
 importar runtime_texto(comeca_com);
-importar runtime_texto(tamanho_bytes_texto);
-importar runtime_texto(caractere_em_byte);
-importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(eh_digito_ascii);
 importar runtime_texto(car_para_texto);
 importar nsl_catalog(PropertyType);
@@ -43,19 +42,19 @@ funcao declaracao_chave(n: Node) -> texto: {
     retornar chave;
 };
 funcao sufixo_numero(valor: texto) -> texto: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
     var indice: u64 = 0;
-    var total: u64 = tamanho_bytes_texto(valor);
-    se (total > 0 e caractere_em_byte(valor, 0) == '-'): { indice = 1; };
+    se (total > 0 e caracteres[0] == '-'): { indice = 1; };
     enquanto (indice < total): {
-        var c: car = caractere_em_byte(valor, indice);
-        se (eh_digito_ascii(c) ou c == '.'): { indice = indice + tamanho_bytes_car(c); };
+        var c: car = caracteres[indice];
+        se (eh_digito_ascii(c) ou c == '.'): { indice = indice + 1; };
         senao: { parar; };
     };
     var sufixo: texto = "";
     enquanto (indice < total): {
-        var c: car = caractere_em_byte(valor, indice);
-        sufixo = sufixo + car_para_texto(c);
-        indice = indice + tamanho_bytes_car(c);
+        sufixo = sufixo + car_para_texto(caracteres[indice]);
+        indice = indice + 1;
     };
     retornar sufixo;
 };
@@ -74,12 +73,13 @@ funcao valor_dimensao_valido(valor: Value) -> booleano: {
     retornar falso;
 };
 funcao cor_hex_valida(valor: texto) -> booleano: {
-    var total: u64 = tamanho_bytes_texto(valor);
+    var caracteres: lista_car = caracteres_texto(valor);
+    var total: u64 = tamanho_lista_car(caracteres);
     se (total != 4 e total != 5 e total != 7 e total != 9): { retornar falso; };
-    se (caractere_em_byte(valor, 0) != '#'): { retornar falso; };
+    se (caracteres[0] != '#'): { retornar falso; };
     var indice: u64 = 1;
     enquanto (indice < total): {
-        var c: car = caractere_em_byte(valor, indice);
+        var c: car = caracteres[indice];
         var caractere_hex: texto = car_para_texto(c);
         se (nao eh_digito_ascii(c) e nao comeca_com("abcdef", caractere_hex) e nao comeca_com("ABCDEF", caractere_hex)): { retornar falso; };
         indice = indice + 1;
