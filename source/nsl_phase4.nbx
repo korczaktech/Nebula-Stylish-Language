@@ -582,7 +582,7 @@ funcao nsl_ir_contar_nos(values: lista_StyleIRNode) -> u64: {
     var total: u64 = 0; para (x em values): { total = total + 1; }; retornar total;
 };
 funcao nsl_ir_contar_props(values: lista_StyleIRProperty) -> u64: {
-    var total: u64 = 0; para (x in values): { total = total + 1; }; retornar total;
+    var total: u64 = 0; para (x em values): { total = total + 1; }; retornar total;
 };
 
 publico funcao nsl_a11y_lut(channel: u64) -> u64: {
