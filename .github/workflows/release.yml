@@ -43,10 +43,31 @@ jobs:
         run: |
           test "$(cat VERSION)" = "${{ steps.version.outputs.version }}"
 
+      - name: Build Nebula compiler toolchain
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/korczaktech/Nebula.git external/NebulaCompiler
+          cd external/NebulaCompiler
+          test -x build/nebula-stage2
+          build/nebula-stage2 check source/main.nbx
+          build/nebula-stage2 emit-c source/main.nbx -o "$RUNNER_TEMP/nebula.c"
+          cc -std=c11 -O2 "$RUNNER_TEMP/nebula.c" -o "$RUNNER_TEMP/nebula" -lm
+          chmod 0755 "$RUNNER_TEMP/nebula"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p source/Nebula/source
+          cp -a external/NebulaCompiler/source/. source/Nebula/source/
+      - name: Build standalone NSL CLI
+        shell: bash
+        run: |
+          NEBULA="$RUNNER_TEMP/nebula" bash tools/build-native-cli.sh "$RUNNER_TEMP/nsl"
+          "$RUNNER_TEMP/nsl" --version
+          NSL_BIN="$RUNNER_TEMP/nsl" bash tests/test-native-cli.sh
       - name: Build source package and checksums
         shell: bash
         run: |
           mkdir -p dist
+          install -m 0755 "$RUNNER_TEMP/nsl" dist/nsl-linux-x86_64
           VERSION="${{ steps.version.outputs.version }}"
           mkdir -p "dist/stage/nsl-$VERSION"
           tar -C . --exclude=.git --exclude=dist -cf - . | tar -C "dist/stage/nsl-$VERSION" -xf -
