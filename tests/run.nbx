@@ -17,6 +17,7 @@ importar nsl_style_engine(StylePriority);
 importar nsl_style_engine(nsl_style_prioridade);
 importar nsl_style_engine(nsl_style_resolver);
 importar nsl_style_engine(nsl_style_resolver_tema);
+importar nsl_style_engine(nsl_style_resolver_cascata);
 importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
 importar nsl_style_engine(nsl_valor_resolver);
@@ -283,6 +284,18 @@ funcao principal() -> i32: {
         var sem_gradiente_stop_ruim: SemanticResult = semantic_analyze(parse_gradiente_stop_ruim.programa, "<invalid-gradient-stop>");
         verificar(nao sem_gradiente_stop_ruim.valido, "Semântica rejeita parada de gradiente que não é cor");
     }; senao: { verificar(falso, "Parser aceita sintaxe de parada de gradiente inválida"); };
+
+    var fonte_cascata: texto = "nsl visual(cascata): { estilo(global): { opacidade: 0.2; }; estilo(botao): { opacidade: 0.4; }; estilo(base): { preenchimento: 8dp; }; regra(botao, @botao.confirmar): { opacidade: 0.8; estado(pressionado): { opacidade: 0.5; }; }; adaptacao(botao, @botao.confirmar): { faixa(compacta): { largura_maxima_tela: 599dp; aplicar: { preenchimento: 12dp; }; }; }; };";
+    var parse_cascata: ParseResult = parser_analisar(fonte_cascata, "<cascade>");
+    verificar(parse_cascata.valido, "Parser aceita camadas globais, de tipo, referência, responsividade e estado");
+    se (parse_cascata.valido): {
+        var sem_cascata: SemanticResult = semantic_analyze(parse_cascata.programa, "<cascade>");
+        verificar(sem_cascata.valido, "Semântica aceita as camadas da cascata");
+        var estilo_cascata: StyleSet = nsl_style_resolver_cascata(parse_cascata.programa, "base", "botao", "@botao.confirmar", "compacta", "pressionado", "");
+        verificar(estilo_cascata.propriedades[0].valor.conteudo == "0.5", "Estado visual prevalece sobre a regra direta");
+        verificar(estilo_cascata.propriedades[0].prioridade == 6, "Resultado final registra precedência do estado");
+        verificar(estilo_cascata.propriedades[1].nome == "preenchimento" e estilo_cascata.propriedades[1].valor.conteudo == "12dp", "Faixa responsiva substitui propriedade reutilizável");
+    };
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
