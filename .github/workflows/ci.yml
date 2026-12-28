@@ -40,8 +40,15 @@ jobs:
       - name: Run NSL conformance tests
         shell: bash
         run: |
+          set +e
           output="$(nebula run tests/run.nbx 2>&1)"
+          status=$?
+          set -e
           printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then
+            echo "NSL conformance test process exited with status $status."
+            exit "$status"
+          fi
           if printf '%s\n' "$output" | grep -Eq 'NSL tests: [1-9][0-9]* falhas'; then
             echo "NSL conformance tests reported failures."
             exit 1
