@@ -396,6 +396,75 @@ funcao nsl_runtime_kind_valor(tipo: ValueKind) -> texto: {
     };
 };
 
+funcao nsl_runtime_propriedade_animavel(nome: texto) -> booleano: {
+    retornar nome == "opacidade" ou nome == "escala" ou nome == "rotacao" ou
+        nome == "deslocamento_x" ou nome == "deslocamento_y" ou
+        nome == "posicao_x" ou nome == "posicao_y" ou
+        nome == "fundo" ou nome == "cor_texto" ou nome == "cor_borda" ou
+        nome == "largura_borda" ou nome == "raio";
+};
+
+funcao nsl_runtime_no_id(documento: StyleIRDocument, element_id: u64) -> u64: {
+    para (no_estilo em documento.nodes): {
+        se (no_estilo.element_id == element_id): { retornar no_estilo.id; };
+    };
+    retornar 0;
+};
+
+funcao nsl_runtime_buscar_propriedade(documento: StyleIRDocument, node_id: u64, nome: texto) -> StyleIRProperty: {
+    para (propriedade_estilo em documento.properties): {
+        se (propriedade_estilo.node_id == node_id e propriedade_estilo.name == nome): {
+            retornar propriedade_estilo;
+        };
+    };
+    retornar StyleIRProperty(node_id = 0, name = "", value_kind = "", value = "", priority = 0, origin = "", source_line = 0);
+};
+
+publico funcao nsl_runtime_transicao_criar(
+    antes: StyleIRDocument,
+    depois: StyleIRDocument,
+    element_id: u64,
+    duration_ms: u64,
+    delay_ms: u64
+) -> NslRuntimeAnimationCompileResult: {
+    se (nao antes.valid ou nao depois.valid ou element_id == 0 ou duration_ms == 0): {
+        retornar NslRuntimeAnimationCompileResult(ok = falso,
+            animation = NslRuntimeAnimation(element_id = 0, duration_ms = 0, delay_ms = 0,
+                repeat_count = 0, elapsed_ms = 0, alternate = falso, lifecycle = "invalid", keyframes = []),
+            diagnostics = ["NSL-RT-011: documentos, elemento ou duração inválidos para transição."]);
+    };
+    var id_antes: u64 = nsl_runtime_no_id(antes, element_id);
+    var id_depois: u64 = nsl_runtime_no_id(depois, element_id);
+    se (id_antes == 0 ou id_depois == 0): {
+        retornar NslRuntimeAnimationCompileResult(ok = falso,
+            animation = NslRuntimeAnimation(element_id = element_id, duration_ms = duration_ms, delay_ms = delay_ms,
+                repeat_count = 0, elapsed_ms = 0, alternate = falso, lifecycle = "invalid", keyframes = []),
+            diagnostics = ["NSL-RT-012: elemento ausente em um dos estados da transição."]);
+    };
+    var keyframes: lista_NslRuntimeKeyframe = [];
+    para (propriedade_antes em antes.properties): {
+        se (propriedade_antes.node_id == id_antes e nsl_runtime_propriedade_animavel(propriedade_antes.name)): {
+            var propriedade_depois: StyleIRProperty = nsl_runtime_buscar_propriedade(depois, id_depois, propriedade_antes.name);
+            se (propriedade_depois.node_id != 0 e propriedade_depois.value_kind == propriedade_antes.value_kind): {
+                keyframes = keyframes + [
+                    NslRuntimeKeyframe(property = propriedade_antes.name, percentage = 0, value_kind = propriedade_antes.value_kind, value = propriedade_antes.value),
+                    NslRuntimeKeyframe(property = propriedade_antes.name, percentage = 100, value_kind = propriedade_depois.value_kind, value = propriedade_depois.value)
+                ];
+            };
+        };
+    };
+    var animacao: NslRuntimeAnimation = NslRuntimeAnimation(
+        element_id = element_id, duration_ms = duration_ms, delay_ms = delay_ms,
+        repeat_count = 0, elapsed_ms = 0, alternate = falso,
+        lifecycle = "created", keyframes = keyframes
+    );
+    se (nao nsl_runtime_animacao_validar(animacao)): {
+        retornar NslRuntimeAnimationCompileResult(ok = falso, animation = animacao,
+            diagnostics = ["NSL-RT-013: nenhum par de propriedades compatíveis pode ser interpolado."]);
+    };
+    retornar NslRuntimeAnimationCompileResult(ok = verdadeiro, animation = animacao, diagnostics = []);
+};
+
 publico funcao nsl_runtime_animacao_compilar(
     programa: StyleProgram,
     nome: texto,
