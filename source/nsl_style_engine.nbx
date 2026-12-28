@@ -119,6 +119,20 @@ publico funcao nsl_style_resolver(programa: StyleProgram, nome: texto) -> StyleS
 // Resolve referências de tokens e temas sem depender de um renderer ou de uma plataforma.
 publico funcao nsl_valor_resolver_tema(valor: Value, itens: lista_Node, tema_ativo: texto, profundidade: u64) -> Value: {
     se (valor.tipo != ValueKind.Referencia ou profundidade >= 32): { retornar valor; };
+    // Sobrescritas do tema ativo têm prioridade sobre tokens globais.
+    para (tema_prioritario em itens): {
+        se (tema_prioritario.tipo == NodeKind.DeclaracaoBloco e tema_prioritario.nome == "tema" e contar_argumentos_estilo(tema_prioritario.argumentos) > 0 e tema_prioritario.argumentos[0].valor.conteudo == tema_ativo): {
+            para (grupo_prioritario em tema_prioritario.filhos): {
+                se (grupo_prioritario.tipo == NodeKind.DeclaracaoBloco e grupo_prioritario.nome == "tokens" e contar_argumentos_estilo(grupo_prioritario.argumentos) > 0): {
+                    para (token_prioritario em grupo_prioritario.filhos): {
+                        se (token_prioritario.tipo == NodeKind.Propriedade e valor.conteudo == "@tokens." + grupo_prioritario.argumentos[0].valor.conteudo + "." + token_prioritario.nome): {
+                            retornar nsl_valor_resolver_tema(token_prioritario.valor, itens, tema_ativo, profundidade + 1);
+                        };
+                    };
+                };
+            };
+        };
+    };
     para (bloco em itens): {
         se (bloco.tipo == NodeKind.DeclaracaoBloco e bloco.nome == "tema" e contar_argumentos_estilo(bloco.argumentos) > 0 e bloco.argumentos[0].valor.conteudo == tema_ativo): {
             para (grupo_tema em bloco.filhos): {
