@@ -27,7 +27,7 @@ importar runtime_texto(substituir_texto);
 publico estrutura StyleIRColorEntry: {
     node_id: u64,
     property_index: u64,
-    argb: u32;
+    argb: u64;
 };
 publico estrutura StyleIRDimensionEntry: {
     node_id: u64,
