@@ -22,6 +22,8 @@ importar nsl_style_engine(nsl_style_resolver_ambiente);
 importar nsl_style_engine(nsl_style_resolver_cascata_estados);
 importar nsl_style_engine(nsl_style_resolver_projeto_cascata);
 importar nsl_style_engine(nsl_style_resolver_referencia);
+importar nsl_style_engine(nsl_animacao_resolver);
+importar nsl_style_engine(nsl_transicao_resolver);
 importar nsl_style_engine(nsl_style_mesclar);
 importar nsl_style_engine(nsl_style_declaracao);
 importar nsl_style_engine(nsl_valor_resolver);
@@ -422,6 +424,20 @@ funcao principal() -> i32: {
         var sem_gradiente_ordem_ruim: SemanticResult = semantic_analyze(parse_gradiente_ordem_ruim.programa, "<gradient-order-invalid>");
         verificar(nao sem_gradiente_ordem_ruim.valido, "Semântica rejeita posições de gradiente fora de ordem");
     }; senao: { verificar(falso, "Parser aceita sintaxe de posições de gradiente inválidas"); };
+
+    var fonte_animacao_resolver: texto = "nsl visual(animacao-resolver): { tokens(base): { deslocamento: 12dp; }; animacao(entrada): { duracao: 200ms; quadro(0%): { deslocamento_y: @tokens.base.deslocamento; }; quadro(100%): { deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\\"opacidade\\", \\"escala\\"]; duracao: 150ms; }; };";
+    var parse_animacao_resolver: ParseResult = parser_analisar(fonte_animacao_resolver, "<animation-resolver>");
+    verificar(parse_animacao_resolver.valido, "Parser aceita animação e transição com referências tipadas");
+    se (parse_animacao_resolver.valido): {
+        var sem_animacao_resolver: SemanticResult = semantic_analyze(parse_animacao_resolver.programa, "<animation-resolver>");
+        verificar(sem_animacao_resolver.valido, "Semântica valida referências dimensionais em keyframes");
+        var animacao_resolvida: Node = nsl_animacao_resolver(parse_animacao_resolver.programa, "entrada", "");
+        verificar(animacao_resolvida.nome == "animacao", "Resolvedor localiza definição de animação");
+        verificar(animacao_resolvida.filhos[1].filhos[0].valor.conteudo == "12dp", "Resolvedor substitui token dimensional no keyframe");
+        var transicao_resolvida: Node = nsl_transicao_resolver(parse_animacao_resolver.programa, "suave", "");
+        verificar(transicao_resolvida.nome == "transicao", "Resolvedor localiza definição de transição");
+        verificar(transicao_resolvida.filhos[0].valor.tipo == ValueKind.Lista, "Resolvedor preserva a lista tipada de propriedades da transição");
+    };
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
