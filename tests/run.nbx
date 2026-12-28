@@ -425,7 +425,7 @@ funcao principal() -> i32: {
         verificar(nao sem_gradiente_ordem_ruim.valido, "Semântica rejeita posições de gradiente fora de ordem");
     }; senao: { verificar(falso, "Parser aceita sintaxe de posições de gradiente inválidas"); };
 
-    var fonte_animacao_resolver: texto = "nsl visual(animacao-resolver): { tokens(base): { deslocamento: 12dp; }; animacao(entrada): { duracao: 200ms; quadro(0%): { deslocamento_y: @tokens.base.deslocamento; }; quadro(100%): { deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\\"opacidade\\", \\"escala\\"]; duracao: 150ms; }; };";
+    var fonte_animacao_resolver: texto = "nsl visual(animacao-resolver): { tokens(base): { deslocamento: 12dp; }; animacao(entrada): { duracao: 200ms; quadro(0%): { deslocamento_y: @tokens.base.deslocamento; }; quadro(100%): { deslocamento_y: 0dp; }; }; transicao(suave): { propriedades: [\"opacidade\", \"escala\"]; duracao: 150ms; }; };";
     var parse_animacao_resolver: ParseResult = parser_analisar(fonte_animacao_resolver, "<animation-resolver>");
     verificar(parse_animacao_resolver.valido, "Parser aceita animação e transição com referências tipadas");
     se (parse_animacao_resolver.valido): {
