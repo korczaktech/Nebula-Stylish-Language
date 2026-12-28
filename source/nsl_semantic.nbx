@@ -27,7 +27,7 @@ funcao semantic_contar_argumentos(valores: lista_Argument) -> u64: {
     para (valor em valores): { total = total + 1; };
     retornar total;
 };
-funcao lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
+funcao nsl_lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
     para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; };
     retornar falso;
 };
@@ -167,14 +167,14 @@ funcao verificar_itens(itens: lista_Node, contexto: texto, raiz: texto, raiz_ite
     var propriedades: lista_texto = [];
     para (n em itens): {
         se (n.tipo == NodeKind.DeclaracaoBloco ou n.tipo == NodeKind.DeclaracaoSimples): {
-            se (lista_contem(nomes, declaracao_chave(n))): { saida = anexar_d(saida, [diagnostico_erro("NSL-S004", "Declaração duplicada no mesmo escopo: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nsl_lista_contem(nomes, declaracao_chave(n))): { saida = anexar_d(saida, [diagnostico_erro("NSL-S004", "Declaração duplicada no mesmo escopo: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             nomes = anexar_t(nomes, [declaracao_chave(n)]);
             se (nao declaracao_conhecida(n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S007", "Declaração desconhecida: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (contexto == raiz e nao declaracao_contexto_valido(raiz, n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S010", "Declaração '" + n.nome + "' não é permitida na raiz '" + raiz + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             se (nao argumentos_validos(n)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S011", "Quantidade de argumentos inválida para '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
         };
         se (n.tipo == NodeKind.Propriedade): {
-            se (lista_contem(propriedades, n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
+            se (nsl_lista_contem(propriedades, n.nome)): { saida = anexar_d(saida, [diagnostico_erro("NSL-S001", "Propriedade duplicada: '" + n.nome + "'.", arquivo, n.intervalo.inicio.linha, n.intervalo.inicio.coluna)]); };
             propriedades = anexar_t(propriedades, [n.nome]);
             var def: PropertyDefinition = propriedade_buscar(n.nome);
             se (contexto == "tokens" ou contexto == "tema" ou contexto == "namespace"): {
