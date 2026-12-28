@@ -37,6 +37,7 @@ importar nsl_phase4(nsl_acessibilidade_contraste);
 importar nsl_phase4(nsl_acessibilidade_escalar_fonte);
 importar nsl_phase4(nsl_acessibilidade_movimento_reduzido);
 importar nsl_phase4(nsl_backend_selecionar);
+importar nsl_phase4(nsl_zenithos_frame_validar);
 importar nsl_phase4(nsl_css_exportar);
 importar nsl_phase4(nsl_css_contem);
 importar nsl_phase4(nsl_style_ir_inspecionar);
@@ -121,6 +122,10 @@ funcao principal() -> i32: {
     verificar(backend.ok e backend.backend == "skia-cpu", "seleção usa CPU como fallback");
     platform.text_shaping = falso;
     verificar(nao nsl_backend_selecionar(platform, falso).ok, "seleção rejeita backend sem shaping");
+    verificar(nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0, 0], 2, 2, 2, 1), "adaptador ZenithOS aceita DisplayInfo e FrameRequest compatíveis");
+    verificar(nao nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0], 2, 2, 2, 1), "adaptador ZenithOS rejeita buffer truncado");
+    verificar(nao nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0, 0], 3, 2, 2, 1), "adaptador ZenithOS rejeita dimensões divergentes");
+    verificar(nao nsl_zenithos_frame_validar([2, 2, 2, 1], [0, 0, 0, 0], 2, 2, 2, 2), "adaptador ZenithOS rejeita formato de pixel não suportado");
 
     var ir: StyleIRBuildResult = nsl_style_ir_compilar(bindings);
     var css: NslCssExportResult = nsl_css_exportar(ir.document);
