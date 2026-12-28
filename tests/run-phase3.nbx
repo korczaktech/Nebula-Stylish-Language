@@ -28,6 +28,7 @@ importar nsl_style_runtime(NslRuntimeAnimationResult);
 importar nsl_style_runtime(NslRuntimeAnimationCompileResult);
 importar nsl_style_runtime(nsl_runtime_animacao_compilar);
 importar nsl_style_runtime(nsl_runtime_animacao_aplicar);
+importar nsl_style_runtime(nsl_runtime_transicao_criar);
 importar nsl_style_runtime(nsl_runtime_compilar);
 importar nsl_style_runtime(nsl_runtime_viewport_atualizar);
 importar nsl_style_runtime(nsl_runtime_estado_atualizar);
@@ -178,6 +179,27 @@ funcao principal() -> i32: {
     verificar(cor_meio.ok e cor_meio.frame.properties[0].value == "#7F7F7F", "Runtime interpola canais de cores hexadecimais");
     var cor_final: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(cor_meio.animation, 500);
     verificar(cor_final.frame.properties[0].value == "#FFFFFF", "Runtime chega exatamente ao valor final da animação");
+    var estilo_antes: StyleSet = StyleSet(propriedades = [
+        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "0", itens = [], intervalo = intervalo), origem = "estado:normal", prioridade = 1)
+    ]);
+    var estilo_depois: StyleSet = StyleSet(propriedades = [
+        StyleProperty(nome = "opacidade", valor = Value(tipo = ValueKind.Numero, conteudo = "1", itens = [], intervalo = intervalo), origem = "estado:selecionado", prioridade = 6)
+    ]);
+    var ir_antes: StyleIRBuildResult = nsl_style_ir_compilar([
+        StyleIRBinding(element_id = 77, tag = "botao", reference = "@botao.selecionar", styles = estilo_antes)
+    ]);
+    var ir_depois: StyleIRBuildResult = nsl_style_ir_compilar([
+        StyleIRBinding(element_id = 77, tag = "botao", reference = "@botao.selecionar", styles = estilo_depois)
+    ]);
+    var transicao: NslRuntimeAnimationCompileResult = nsl_runtime_transicao_criar(
+        ir_antes.document, ir_depois.document, 77, 1000, 0
+    );
+    verificar(transicao.ok, "Runtime cria transição a partir da diferença entre estilos");
+    var transicao_meio: NslRuntimeAnimationResult = nsl_runtime_animacao_avancar(
+        transicao.animation, 500
+    );
+    verificar(transicao_meio.ok e transicao_meio.frame.properties[0].value != "0" e
+        transicao_meio.frame.properties[0].value != "1", "Transição interpola propriedades entre estados");
 
     se (testes_falhas == 0): {
         exibir_linha("NSL tests: " + nsl_texto_de_u64(testes_total) + " verificações aprovadas.");
