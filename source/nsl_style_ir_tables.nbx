@@ -387,51 +387,51 @@ publico funcao nsl_style_ir_serializar_com_tabelas(
     };
     var saida: texto = base.text;
     var quantidade_registros: u64 = 0;
-    para (x in tabelas.colors): {
+    para (x em tabelas.colors): {
         saida = saida + "C|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.argb) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.dimensions): {
+    para (x em tabelas.dimensions): {
         saida = saida + "D|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.magnitude_text) + "|" + nsl_style_ir_escapar(x.unit) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.tokens): {
+    para (x em tabelas.tokens): {
         saida = saida + "T|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.token_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.rules): {
+    para (x em tabelas.rules): {
         saida = saida + "R|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_numero_para_texto(x.priority) + "|" + nsl_style_ir_escapar(x.origin) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.layouts): {
+    para (x em tabelas.layouts): {
         saida = saida + "L|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.typography): {
+    para (x em tabelas.typography): {
         saida = saida + "Y|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.animations): {
+    para (x em tabelas.animations): {
         saida = saida + "A|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.states): {
+    para (x em tabelas.states): {
         saida = saida + "S|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.state_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.adaptations): {
+    para (x em tabelas.adaptations): {
         saida = saida + "B|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.adaptation_name) + "|" + nsl_style_ir_escapar(x.property_name) + "|" + nsl_style_ir_escapar(x.value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.references): {
+    para (x em tabelas.references): {
         saida = saida + "F|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.target) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.modules): {
+    para (x em tabelas.modules): {
         saida = saida + "M|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.module_name) + "|" + nsl_style_ir_escapar(x.source) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
-    para (x in tabelas.resources): {
+    para (x em tabelas.resources): {
         saida = saida + "Q|" + nsl_style_ir_numero_para_texto(x.node_id) + "|" + nsl_style_ir_numero_para_texto(x.property_index) + "|" + nsl_style_ir_escapar(x.resource_name) + "|" + nsl_style_ir_escapar(x.resource_value) + "\n";
         quantidade_registros = quantidade_registros + 1;
     };
