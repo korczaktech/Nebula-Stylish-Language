@@ -788,3 +788,31 @@ publico funcao nsl_ir_tabelas_compilar_com_ast(
     };
     retornar tabelas;
 };
+
+
+publico funcao nsl_ir_tabelas_resumo(tabelas: StyleIRSpecializedTables) -> texto: {
+    var cores: u64 = 0; para (x em tabelas.colors): { cores = cores + 1; };
+    var dimensoes: u64 = 0; para (x em tabelas.dimensions): { dimensoes = dimensoes + 1; };
+    var tokens: u64 = 0; para (x em tabelas.tokens): { tokens = tokens + 1; };
+    var regras: u64 = 0; para (x em tabelas.rules): { regras = regras + 1; };
+    var layouts: u64 = 0; para (x em tabelas.layouts): { layouts = layouts + 1; };
+    var tipografia: u64 = 0; para (x em tabelas.typography): { tipografia = tipografia + 1; };
+    var animacoes: u64 = 0; para (x em tabelas.animations): { animacoes = animacoes + 1; };
+    var estados: u64 = 0; para (x em tabelas.states): { estados = estados + 1; };
+    var adaptacoes: u64 = 0; para (x em tabelas.adaptations): { adaptacoes = adaptacoes + 1; };
+    var referencias: u64 = 0; para (x em tabelas.references): { referencias = referencias + 1; };
+    var modulos: u64 = 0; para (x em tabelas.modules): { modulos = modulos + 1; };
+    var recursos: u64 = 0; para (x em tabelas.resources): { recursos = recursos + 1; };
+    retornar "C=" + nsl_style_ir_numero_para_texto(cores) +
+        " D=" + nsl_style_ir_numero_para_texto(dimensoes) +
+        " T=" + nsl_style_ir_numero_para_texto(tokens) +
+        " R=" + nsl_style_ir_numero_para_texto(regras) +
+        " L=" + nsl_style_ir_numero_para_texto(layouts) +
+        " Y=" + nsl_style_ir_numero_para_texto(tipografia) +
+        " A=" + nsl_style_ir_numero_para_texto(animacoes) +
+        " S=" + nsl_style_ir_numero_para_texto(estados) +
+        " B=" + nsl_style_ir_numero_para_texto(adaptacoes) +
+        " F=" + nsl_style_ir_numero_para_texto(referencias) +
+        " M=" + nsl_style_ir_numero_para_texto(modulos) +
+        " Q=" + nsl_style_ir_numero_para_texto(recursos);
+};
