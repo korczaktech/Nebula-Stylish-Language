@@ -24,6 +24,7 @@ importar runtime_texto(converter_d64);
 importar runtime_texto(ResultadoDecimal);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(remover_prefixo);
+importar runtime_texto(comeca_com);
 
 publico estrutura NslRuntimeElement: {
     element_id: u64,
@@ -290,7 +291,7 @@ funcao nsl_runtime_hex_nibble_texto(valor: u64) -> texto: {
         caso 7: { retornar "7"; };
         caso 8: { retornar "8"; };
         caso 9: { retornar "9"; };
-        caso 10: { retornar "F"; };
+        caso 10: { retornar "A"; };
         caso 11: { retornar "B"; };
         caso 12: { retornar "C"; };
         caso 13: { retornar "D"; };
@@ -331,7 +332,7 @@ funcao nsl_runtime_interpolar_cor(inicio: texto, fim: texto, progresso_milli: u6
 };
 
 funcao nsl_runtime_interpolar_valor(inicio: texto, fim: texto, progresso_milli: u64) -> texto: {
-    se (tamanho_lista_car(caracteres_texto(inicio)) == 7 ou tamanho_lista_car(caracteres_texto(inicio)) == 9): {
+    se (comeca_com(inicio, "#") e (tamanho_lista_car(caracteres_texto(inicio)) == 7 ou tamanho_lista_car(caracteres_texto(inicio)) == 9)): {
         se (tamanho_lista_car(caracteres_texto(fim)) == tamanho_lista_car(caracteres_texto(inicio))): {
             retornar nsl_runtime_interpolar_cor(inicio, fim, progresso_milli);
         };
