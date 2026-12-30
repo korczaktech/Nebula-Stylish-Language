@@ -40,6 +40,7 @@ importar nsl_phase4(nsl_backend_selecionar);
 importar nsl_phase4(nsl_zenithos_frame_validar);
 importar nsl_phase4(nsl_css_exportar);
 importar nsl_phase4(nsl_css_contem);
+importar nsl_phase4(nsl_css_valor_normalizar);
 importar nsl_phase4(nsl_style_ir_inspecionar);
 importar nsl_phase4(nsl_style_ir_debug);
 importar nsl_diagnostics(nsl_texto_de_u64);
@@ -144,6 +145,9 @@ funcao principal() -> i32: {
     var css: NslCssExportResult = nsl_css_exportar(ir.document);
     verificar(css.ok e css.css != "", "exportador web opcional produz CSS a partir da Style-IR");
     verificar(nsl_css_contem(css.css, "background-color") e nsl_css_contem(css.css, "border-radius"), "exportador mapeia propriedades visuais");
+    verificar(nsl_css_valor_normalizar("direcao", "coluna") == "column", "exportador converte direção declarativa para CSS");
+    verificar(nsl_css_valor_normalizar("alinhar_itens", "centro") == "center", "exportador converte alinhamento declarativo para CSS");
+    verificar(nsl_css_valor_normalizar("distribuir", "espaco_entre") == "space-between", "exportador converte distribuição declarativa para CSS");
     var unsafe_props: lista_StyleProperty = [StyleProperty(nome = "fundo", valor = Value(tipo = ValueKind.Texto, conteudo = "#FFFFFF; display:none", itens = [], intervalo = span), origem = "teste", prioridade = 1)];
     var unsafe_ir: StyleIRBuildResult = nsl_style_ir_compilar([StyleIRBinding(element_id = 8, tag = "cartao", reference = "", styles = StyleSet(propriedades = unsafe_props))]);
     var safe_css: NslCssExportResult = nsl_css_exportar(unsafe_ir.document);
