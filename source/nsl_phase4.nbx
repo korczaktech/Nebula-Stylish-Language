@@ -498,6 +498,55 @@ funcao nsl_a11y_lista_contar(valores: lista_u64) -> u64: {
     retornar total;
 };
 
+publico funcao nsl_css_valor_normalizar(nome: texto, valor: texto) -> texto: {
+    combinar nome: {
+        caso "modo_layout": {
+            se (valor == "grade"): { retornar "grid"; };
+            retornar valor;
+        };
+        caso "direcao": {
+            combinar valor: {
+                caso "linha": { retornar "row"; };
+                caso "coluna": { retornar "column"; };
+                caso "linha_reversa": { retornar "row-reverse"; };
+                caso "coluna_reversa": { retornar "column-reverse"; };
+                padrao: { retornar valor; };
+            };
+        };
+        caso "alinhar_itens": {
+            combinar valor: {
+                caso "inicio": { retornar "flex-start"; };
+                caso "centro": { retornar "center"; };
+                caso "fim": { retornar "flex-end"; };
+                caso "esticar": { retornar "stretch"; };
+                caso "base": { retornar "baseline"; };
+                padrao: { retornar valor; };
+            };
+        };
+        caso "distribuir": {
+            combinar valor: {
+                caso "inicio": { retornar "flex-start"; };
+                caso "centro": { retornar "center"; };
+                caso "fim": { retornar "flex-end"; };
+                caso "espaco_entre": { retornar "space-between"; };
+                caso "espaco_ao_redor": { retornar "space-around"; };
+                caso "espaco_uniforme": { retornar "space-evenly"; };
+                padrao: { retornar valor; };
+            };
+        };
+        caso "overflow": {
+            combinar valor: {
+                caso "visivel": { retornar "visible"; };
+                caso "oculto": { retornar "hidden"; };
+                caso "rolagem": { retornar "scroll"; };
+                caso "automatico": { retornar "auto"; };
+                padrao: { retornar valor; };
+            };
+        };
+        padrao: { retornar valor; };
+    };
+};
+
 publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult: {
     var css: texto = "/* Gerado por NSL; exportação web opcional. */\n";
     var diagnosticos: lista_texto = [];
@@ -541,7 +590,7 @@ publico funcao nsl_css_exportar(document: StyleIRDocument) -> NslCssExportResult
                     se (nsl_css_contem(property.value, ";") ou nsl_css_contem(property.value, "{") ou nsl_css_contem(property.value, "}")): {
                         diagnosticos = diagnosticos + ["NSL-CSS-002: valor recusado por segurança na propriedade " + property.name];
                     }; senao: {
-                        css = css + "  " + nome_css + ": " + property.value + ";\n";
+                        css = css + "  " + nome_css + ": " + nsl_css_valor_normalizar(property.name, property.value) + ";\n";
                     };
                 };
             };
